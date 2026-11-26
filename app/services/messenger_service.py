@@ -17,6 +17,7 @@ import os
 import re
 from datetime import datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
+from typing import Optional
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -119,6 +120,133 @@ def resolve_active_page_connection(page_id: str) -> m.IntegrationConnection | No
     )
 
 
+def call_meta_graph_api(endpoint: str, method: str = 'POST', data: Optional[dict] = None, token: Optional[str] = None, timeout: int = 15) -> dict:
+    """
+    Executes an HTTP call to Meta Graph API.
+    Raises DomainError on failure or timeout without leaking secrets.
+    """
+    base_url = get_graph_base_url()
+    url = f"{base_url.rstrip('/')}/{endpoint.lstrip('/')}"
+    headers = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Bizora-Messenger/1.0',
+    }
+    if token:
+        headers['Authorization'] = f'Bearer {token}'
+
+    body = json.dumps(data).encode('utf-8') if data is not None else None
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            res_body = response.read().decode('utf-8')
+            return json.loads(res_body) if res_body else {}
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode('utf-8', errors='ignore')
+        logger.warning("Meta Graph API error status=%s response=%s", e.code, error_body)
+        try:
+            err_json = json.loads(error_body)
+            err_msg = err_json.get('error', {}).get('message', 'Meta API request failed.')
+            err_code = err_json.get('error', {}).get('code')
+            if err_code in (190, 102):
+                raise DomainError('EXPIRED_TOKEN', 'Facebook Page access token has expired. Please reconnect.')
+        except (json.JSONDecodeError, AttributeError):
+            err_msg = 'Meta API request failed.'
+        raise DomainError('META_REJECTED', f"Meta API error ({e.code}): {err_msg}")
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        logger.warning("Meta Graph API connectivity error: %s", str(e))
+        raise DomainError('TIMEOUT', 'Meta API timed out or is unreachable.')
+
+
+def enrich_messenger_user_profile(
+    connection: m.IntegrationConnection,
+    psid: str,
+    participant: Optional[m.ConversationParticipant] = None,
+) -> Optional[dict]:
+    """
+    Enrich customer profile from Meta Graph User Profile API:
+    GET /{PSID}?fields=first_name,last_name,profile_pic
+    Safely stores name in ConversationParticipant.display_name and metadata without raising errors.
+    """
+    enc_token = (connection.config or {}).get('page_access_token_enc') if connection else None
+    if not connection or not enc_token or not psid:
+        return None
+
+    try:
+        page_token = decrypt_token(enc_token)
+        profile_data = call_meta_graph_api(
+            endpoint=f"{urllib.parse.quote(str(psid))}?fields=first_name,last_name,profile_pic",
+            method='GET',
+            token=page_token,
+            timeout=5,
+        )
+    except Exception as e:
+        logger.debug("Failed to fetch Meta user profile: %s", type(e).__name__)
+        return None
+
+    if not isinstance(profile_data, dict):
+        return None
+
+    first_name = (profile_data.get('first_name') or '').strip()
+    last_name = (profile_data.get('last_name') or '').strip()
+    profile_pic = (profile_data.get('profile_pic') or '').strip()
+    full_name = f"{first_name} {last_name}".strip() or first_name or last_name
+
+    short_id = str(psid)[-4:] if len(str(psid)) >= 4 else str(psid)
+    resolved_name = full_name or f"Messenger User ·{short_id}"
+
+    if participant:
+        try:
+            participant.display_name = resolved_name
+            participant.metadata = {
+                **(participant.metadata or {}),
+                'first_name': first_name,
+                'last_name': last_name,
+                'profile_pic': profile_pic,
+                'profile_enriched_at': timezone.now().isoformat(),
+            }
+            participant.save(update_fields=['display_name', 'metadata'])
+        except Exception as e:
+            logger.debug("Failed to save enriched profile: %s", type(e).__name__)
+
+    return {
+        'first_name': first_name,
+        'last_name': last_name,
+        'full_name': full_name,
+        'profile_pic': profile_pic,
+    }
+
+
+def send_messenger_action(connection: m.IntegrationConnection, psid: str, action: str = 'mark_seen') -> bool:
+    """
+    Send sender_action ('mark_seen', 'typing_on', 'typing_off') to Meta Graph API.
+    Enabled via MESSENGER_TYPING_INDICATORS setting (default False).
+    Fails silently if disabled or error occurs.
+    """
+    if not getattr(settings, 'MESSENGER_TYPING_INDICATORS', False):
+        return False
+    enc_token = (connection.config or {}).get('page_access_token_enc') if connection else None
+    if not connection or not enc_token or not psid:
+        return False
+    try:
+        page_token = decrypt_token(enc_token)
+        payload = {
+            'recipient': {'id': str(psid)},
+            'sender_action': action,
+        }
+        call_meta_graph_api(
+            endpoint='me/messages',
+            method='POST',
+            data=payload,
+            token=page_token,
+            timeout=5,
+        )
+        return True
+    except Exception as e:
+        logger.debug("Failed to send sender action '%s': %s", action, type(e).__name__)
+        return False
+
+
 @transaction.atomic
 def ingest_messenger_text_message(
     connection: m.IntegrationConnection,
@@ -182,15 +310,18 @@ def ingest_messenger_text_message(
             conversation.save(update_fields=['last_message_at', 'updated_at'])
 
     # 2. Ensure ConversationParticipant exists for customer PSID
-    m.ConversationParticipant.objects.get_or_create(
+    short_psid = sender_id[-4:] if len(sender_id) >= 4 else sender_id
+    participant, p_created = m.ConversationParticipant.objects.get_or_create(
         conversation=conversation,
         participant_type='CUSTOMER',
         external_user_id=str(sender_id),
         defaults={
-            'display_name': f'Messenger User ({sender_id[:8]})' if len(sender_id) > 8 else f'Messenger User {sender_id}',
+            'display_name': f'Messenger User ·{short_psid}',
             'joined_at': sent_at,
         },
     )
+    if p_created or (participant.display_name and participant.display_name.startswith('Messenger User (')):
+        enrich_messenger_user_profile(connection, sender_id, participant=participant)
 
     # 3. Persist Message with provider-backed deduplication
     existing_message = m.Message.objects.filter(
@@ -307,44 +438,6 @@ def process_messenger_webhook_payload(payload: dict) -> dict:
         'ignored': ignored_count,
         'status': 'ok',
     }
-
-
-def call_meta_graph_api(endpoint: str, method: str = 'POST', data: Optional[dict] = None, token: Optional[str] = None, timeout: int = 15) -> dict:
-    """
-    Executes an HTTP call to Meta Graph API.
-    Raises DomainError on failure or timeout without leaking secrets.
-    """
-    base_url = get_graph_base_url()
-    url = f"{base_url.rstrip('/')}/{endpoint.lstrip('/')}"
-    headers = {
-        'Content-Type': 'application/json',
-        'User-Agent': 'Bizora-Messenger/1.0',
-    }
-    if token:
-        headers['Authorization'] = f'Bearer {token}'
-
-    body = json.dumps(data).encode('utf-8') if data is not None else None
-    req = urllib.request.Request(url, data=body, headers=headers, method=method)
-
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
-            res_body = response.read().decode('utf-8')
-            return json.loads(res_body) if res_body else {}
-    except urllib.error.HTTPError as e:
-        error_body = e.read().decode('utf-8', errors='ignore')
-        logger.warning("Meta Graph API error status=%s response=%s", e.code, error_body)
-        try:
-            err_json = json.loads(error_body)
-            err_msg = err_json.get('error', {}).get('message', 'Meta API request failed.')
-            err_code = err_json.get('error', {}).get('code')
-            if err_code in (190, 102):
-                raise DomainError('EXPIRED_TOKEN', 'Facebook Page access token has expired. Please reconnect.')
-        except (json.JSONDecodeError, AttributeError):
-            err_msg = 'Meta API request failed.'
-        raise DomainError('META_REJECTED', f"Meta API error ({e.code}): {err_msg}")
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        logger.warning("Meta Graph API connectivity error: %s", str(e))
-        raise DomainError('TIMEOUT', 'Meta API timed out or is unreachable.')
 
 
 def send_messenger_reply(conversation: m.Conversation, text: str, user, idempotency_key: Optional[str] = None) -> m.Message:

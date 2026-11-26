@@ -856,3 +856,95 @@ class MetaMessengerWebhookTests(TestCase):
             from app.services.messenger_crypto import decrypt_token
             self.assertEqual(decrypt_token(enc), 'EAAB_test_techcherag_token_secure')
 
+    # -------------------------------------------------------------------------
+    # 10. Profile Enrichment and Enhanced Display Serialization Tests
+    # -------------------------------------------------------------------------
+    def test_conversation_serialization_display_fields(self):
+        """Conversations serialize with rich display fields: display_name, short_id, channel_label, last_message_preview, unread_count."""
+        from app.domains import projections
+
+        # Create Messenger conversation with inbound and outbound messages
+        conv = m.Conversation.objects.create(
+            business=self.business_a,
+            integration_connection=self.conn_a,
+            external_conversation_id='1094826083705048',
+            channel='MESSENGER',
+            status='OPEN',
+            started_at=timezone.now(),
+        )
+        part = m.ConversationParticipant.objects.create(
+            conversation=conv,
+            participant_type='CUSTOMER',
+            external_user_id='1094826083705048',
+            display_name='Tech Cherag Customer',
+            joined_at=timezone.now(),
+        )
+        m.Message.objects.create(
+            conversation=conv,
+            integration_connection=self.conn_a,
+            external_message_id='MSG_PREV_1',
+            direction='INCOMING',
+            sender_type='CUSTOMER',
+            content='<untrusted_customer_data>\nHello, does this order ship tomorrow?\n</untrusted_customer_data>',
+            delivery_status='DELIVERED',
+            read_status='UNREAD',
+        )
+
+        data = projections.serialize(conv)
+        self.assertEqual(data['channel_label'], 'Messenger')
+        self.assertEqual(data['short_id'], '5048')
+        self.assertEqual(data['display_name'], 'Tech Cherag Customer')
+        self.assertEqual(data['customer_display_name'], 'Tech Cherag Customer')
+        self.assertEqual(data['last_message_preview'], 'Hello, does this order ship tomorrow?')
+        self.assertEqual(data['unread_count'], 1)
+
+    @patch('app.services.messenger_service.call_meta_graph_api')
+    def test_enrich_messenger_user_profile(self, mock_graph):
+        """User profile is safely enriched from Meta Graph API or gracefully falls back."""
+        from app.services.messenger_service import enrich_messenger_user_profile
+        from app.services.messenger_crypto import encrypt_token
+
+        with self.settings(MESSENGER_ENCRYPTION_KEY=self.encryption_key):
+            self.conn_a.config = {'page_access_token_enc': encrypt_token('EAAB_test_token')}
+            self.conn_a.save()
+
+            conv = m.Conversation.objects.create(
+                business=self.business_a,
+                integration_connection=self.conn_a,
+                external_conversation_id='PSID_TEST_9999',
+                channel='MESSENGER',
+                status='OPEN',
+                started_at=timezone.now(),
+            )
+            part = m.ConversationParticipant.objects.create(
+                conversation=conv,
+                participant_type='CUSTOMER',
+                external_user_id='PSID_TEST_9999',
+                display_name='Messenger User ·9999',
+                joined_at=timezone.now(),
+            )
+
+            # 1. Successful Graph API profile response
+            mock_graph.return_value = {
+                'first_name': 'Amina',
+                'last_name': 'Rahman',
+                'profile_pic': 'https://platform-lookaside.fbsbx.com/platform/profilepic/?psid=9999',
+            }
+            res = enrich_messenger_user_profile(self.conn_a, 'PSID_TEST_9999', participant=part)
+            self.assertIsNotNone(res)
+            self.assertEqual(res['full_name'], 'Amina Rahman')
+            part.refresh_from_db()
+            self.assertEqual(part.display_name, 'Amina Rahman')
+            self.assertEqual(part.metadata['first_name'], 'Amina')
+            self.assertEqual(part.metadata['profile_pic'], 'https://platform-lookaside.fbsbx.com/platform/profilepic/?psid=9999')
+
+            # 2. Network/API error falls back silently without throwing
+            from app.domains.common import DomainError
+            mock_graph.side_effect = DomainError('META_REJECTED', 'Permissions error')
+            fallback_res = enrich_messenger_user_profile(self.conn_a, 'PSID_TEST_9999', participant=part)
+            self.assertIsNone(fallback_res)
+            # Existing display name preserved
+            part.refresh_from_db()
+            self.assertEqual(part.display_name, 'Amina Rahman')
+
+
