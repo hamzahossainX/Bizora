@@ -192,31 +192,50 @@ export default function Support({
     setComposerBanner({ type: '', text: '' })
 
     try {
-      const endpoint =
-        composerMode === 'message' ? `businesses/${businessId}/messages` : `businesses/${businessId}/notes`
-      const payload =
-        composerMode === 'message'
-          ? {
-              conversation: activeConversation.id,
-              direction: 'OUTBOUND',
+      if (composerMode === 'message' && activeConversation.channel === 'MESSENGER') {
+        // Human-initiated live Messenger reply via Checkpoint B endpoint
+        await clientApi(
+          `businesses/${businessId}/conversations/${activeConversation.id}/messenger/reply/`,
+          {
+            method: 'POST',
+            headers: { 'Idempotency-Key': idempotencyKey },
+            body: {
               content: composerContent.trim(),
-              delivery_status: 'PENDING',
-            }
-          : {
-              conversation: activeConversation.id,
-              content: composerContent.trim(),
-            }
+            },
+          }
+        )
+        setComposerBanner({
+          type: 'success',
+          text: 'Message sent to customer via Facebook Messenger.',
+        })
+      } else {
+        const endpoint =
+          composerMode === 'message' ? `businesses/${businessId}/messages` : `businesses/${businessId}/notes`
+        const payload =
+          composerMode === 'message'
+            ? {
+                conversation: activeConversation.id,
+                direction: 'OUTBOUND',
+                content: composerContent.trim(),
+                delivery_status: 'PENDING',
+              }
+            : {
+                conversation: activeConversation.id,
+                content: composerContent.trim(),
+              }
 
-      await clientApi(endpoint, {
-        method: 'POST',
-        headers: { 'Idempotency-Key': idempotencyKey },
-        body: { data: payload },
-      })
+        await clientApi(endpoint, {
+          method: 'POST',
+          headers: { 'Idempotency-Key': idempotencyKey },
+          body: { data: payload },
+        })
 
-      setComposerBanner({
-        type: 'success',
-        text: composerMode === 'message' ? 'Draft saved — not sent to customer.' : 'Internal note saved.',
-      })
+        setComposerBanner({
+          type: 'success',
+          text: composerMode === 'message' ? 'Draft saved — not sent to customer.' : 'Internal note saved.',
+        })
+      }
+
       setComposerContent('')
       setIdempotencyKey(newIdempotencyKey())
 
@@ -750,14 +769,18 @@ export default function Support({
                     </div>
 
                     <span className="font-mono text-caption text-muted" style={{ fontWeight: 600 }}>
-                      Saved — not sent
+                      {composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
+                        ? 'Facebook Messenger Live Reply'
+                        : 'Saved — not sent'}
                     </span>
                   </div>
 
                   <Textarea
                     placeholder={
                       composerMode === 'message'
-                        ? 'Draft message (recorded for omnichannel record, not transmitted)...'
+                        ? activeConversation?.channel === 'MESSENGER'
+                          ? 'Type your reply to send directly to the customer on Facebook Messenger...'
+                          : 'Draft message (recorded for omnichannel record, not transmitted)...'
                         : 'Record confidential team note regarding this customer...'
                     }
                     value={composerContent}
@@ -768,7 +791,12 @@ export default function Support({
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">
-                      Execution status: <span className="font-mono">SIMULATED / PREPARED</span>
+                      Execution status:{' '}
+                      <span className="font-mono">
+                        {composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
+                          ? 'LIVE SEND (META GRAPH API)'
+                          : 'SIMULATED / PREPARED'}
+                      </span>
                     </span>
                     <Button
                       type="submit"
@@ -777,9 +805,13 @@ export default function Support({
                       icon={Send}
                       loading={sendingComposer}
                       disabled={!composerContent.trim() || !canWrite}
-                      title={!canWrite ? 'Requires Operator role' : 'Save draft record'}
+                      title={!canWrite ? 'Requires Operator role' : composerMode === 'message' && activeConversation?.channel === 'MESSENGER' ? 'Send reply' : 'Save draft record'}
                     >
-                      {composerMode === 'message' ? 'Save Draft' : 'Record Note'}
+                      {composerMode === 'message'
+                        ? activeConversation?.channel === 'MESSENGER'
+                          ? 'Send Reply'
+                          : 'Save Draft'
+                        : 'Record Note'}
                     </Button>
                   </div>
                 </form>
