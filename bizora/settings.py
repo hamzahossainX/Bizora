@@ -60,6 +60,14 @@ ALLOWED_HOSTS = [
 
 # Application definition
 
+# Meta / Facebook Messenger Integration Settings
+META_GRAPH_API_VERSION = os.environ.get("META_GRAPH_API_VERSION", "v27.0")
+META_APP_ID = os.environ.get("META_APP_ID")
+META_APP_SECRET = os.environ.get("META_APP_SECRET")
+META_VERIFY_TOKEN = os.environ.get("META_VERIFY_TOKEN")
+META_OAUTH_CONFIG_ID = os.environ.get("META_OAUTH_CONFIG_ID")
+MESSENGER_ENCRYPTION_KEY = os.environ.get("MESSENGER_ENCRYPTION_KEY")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
