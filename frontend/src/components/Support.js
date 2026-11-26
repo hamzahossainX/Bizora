@@ -221,13 +221,113 @@ export default function Support({
   }, [businessId, selectedConvId])
 
   const messagesEndRef = useRef(null)
+  const messagesContainerRef = useRef(null)
+  const prevMsgCountRef = useRef(convContext?.messages?.results?.length || 0)
+  const [hasNewMessagesChip, setHasNewMessagesChip] = useState(false)
 
-  // Auto-scroll to latest message on context update
+  // Smart auto-scroll: only scroll if user is already near the bottom; otherwise show chip
   useEffect(() => {
-    if (convContext?.messages?.results?.length) {
+    const count = convContext?.messages?.results?.length || 0
+    const prevCount = prevMsgCountRef.current
+    prevMsgCountRef.current = count
+    if (count === 0) {
+      setHasNewMessagesChip(false)
+      return
+    }
+    const container = messagesContainerRef.current
+    const isNearBottom = !container || container.scrollHeight - container.scrollTop - container.clientHeight < 80
+    if (isNearBottom) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+      setHasNewMessagesChip(false)
+    } else if (count > prevCount) {
+      setHasNewMessagesChip(true)
     }
   }, [convContext?.messages?.results])
+
+  // Mark open conversation as read when selected
+  useEffect(() => {
+    if (!businessId || !selectedConvId || !canWrite) return
+    const target = allConversations.find((c) => String(c.id) === String(selectedConvId))
+    if (!target || !target.unread_count) return
+
+    clientApi(`businesses/${businessId}/conversations/${selectedConvId}/mark-read`, {
+      method: 'POST',
+      timeoutMs: 5000,
+    })
+      .then(() => {
+        setConversationsState((prev) => {
+          const list = prev?.results || (Array.isArray(prev) ? prev : [])
+          const updated = list.map((c) =>
+            String(c.id) === String(selectedConvId) ? { ...c, unread_count: 0 } : c,
+          )
+          return prev?.results ? { ...prev, results: updated } : updated
+        })
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('bizora:support-unread-updated'))
+        }
+      })
+      .catch(() => null)
+  }, [businessId, selectedConvId, canWrite])
+
+  // Visibility-aware 7s polling for conversation list and active thread
+  useEffect(() => {
+    if (!businessId || activeTab !== 'inbox') return
+
+    let cancelled = false
+    let timer = null
+    let backoffMs = 7000
+
+    const pollInbox = async () => {
+      if (cancelled) return
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      try {
+        const listPromise = clientApi(
+          `businesses/${businessId}/conversations?page_size=50&ordering=newest`,
+          { timeoutMs: 5000 },
+        )
+        const ctxPromise = selectedConvId
+          ? clientApi(`businesses/${businessId}/conversations/${selectedConvId}/context`, {
+              timeoutMs: 5000,
+            })
+          : Promise.resolve(null)
+
+        const [listData, ctxData] = await Promise.all([listPromise, ctxPromise])
+        if (cancelled) return
+        if (listData) {
+          setConversationsState(listData)
+          setConversationsLoadError('')
+        }
+        if (ctxData) setConvContext(ctxData)
+        backoffMs = 7000
+      } catch {
+        backoffMs = Math.min(backoffMs * 2, 60000)
+      }
+      if (!cancelled && typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        timer = setTimeout(pollInbox, backoffMs)
+      }
+    }
+
+    timer = setTimeout(pollInbox, 7000)
+
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        clearTimeout(timer)
+        return
+      }
+      clearTimeout(timer)
+      backoffMs = 7000
+      pollInbox()
+    }
+
+    window.addEventListener('focus', onFocusOrVisible)
+    document.addEventListener('visibilitychange', onFocusOrVisible)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      window.removeEventListener('focus', onFocusOrVisible)
+      document.removeEventListener('visibilitychange', onFocusOrVisible)
+    }
+  }, [businessId, activeTab, selectedConvId])
 
   // Filter conversations in inbox
   const filteredConversations = useMemo(() => {
@@ -872,7 +972,31 @@ export default function Support({
                 </div>
 
                 {/* Messages & Events Stream */}
-                <div className="inbox-thread-messages">
+                <div
+                  className="inbox-thread-messages"
+                  ref={messagesContainerRef}
+                  onScroll={(e) => {
+                    const el = e.currentTarget
+                    if (el.scrollHeight - el.scrollTop - el.clientHeight < 80 && hasNewMessagesChip) {
+                      setHasNewMessagesChip(false)
+                    }
+                  }}
+                >
+                  {hasNewMessagesChip && (
+                    <div style={{ position: 'sticky', top: 'var(--space-2)', zIndex: 5, textAlign: 'center' }}>
+                      <button
+                        type="button"
+                        className="badge badge-primary"
+                        style={{ cursor: 'pointer', padding: '4px 10px' }}
+                        onClick={() => {
+                          messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+                          setHasNewMessagesChip(false)
+                        }}
+                      >
+                        New messages ↓
+                      </button>
+                    </div>
+                  )}
                   {loadingContext ? (
                     <div
                       style={{ padding: 'var(--space-4)', textAlign: 'center' }}

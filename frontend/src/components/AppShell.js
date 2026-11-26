@@ -233,27 +233,65 @@ export default function AppShell({ session, business, children }) {
     if (!business?.id) return
 
     let cancelled = false
+    let timer = null
+    let backoffMs = 7000
+
     const fetchBadge = async () => {
+      if (cancelled) return
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       try {
-        const data = await clientApi(`businesses/${business.id}/conversations?page_size=50&ordering=newest`)
+        const data = await clientApi(`businesses/${business.id}/support/unread-count`, {
+          timeoutMs: 5000,
+        })
         if (cancelled) return
-        setSupportBadgeCount(computeSupportBadgeCount(data?.results || []))
+        const count = Number(data?.unread_conversations) || 0
+        setSupportBadgeCount(count)
+        backoffMs = 7000
       } catch {
-        // Silently retain current count on background refresh failure
+        // Exponential backoff on errors up to 60s
+        backoffMs = Math.min(backoffMs * 2, 60000)
+      }
+      if (!cancelled && typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        timer = setTimeout(fetchBadge, backoffMs)
       }
     }
 
     fetchBadge()
 
-    const onFocus = () => {
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        clearTimeout(timer)
+        return
+      }
+      clearTimeout(timer)
+      backoffMs = 7000
       fetchBadge()
     }
-    window.addEventListener('focus', onFocus)
+
+    const onUnreadUpdated = () => {
+      clearTimeout(timer)
+      backoffMs = 7000
+      fetchBadge()
+    }
+
+    window.addEventListener('focus', onFocusOrVisible)
+    document.addEventListener('visibilitychange', onFocusOrVisible)
+    window.addEventListener('bizora:support-unread-updated', onUnreadUpdated)
     return () => {
       cancelled = true
-      window.removeEventListener('focus', onFocus)
+      clearTimeout(timer)
+      window.removeEventListener('focus', onFocusOrVisible)
+      document.removeEventListener('visibilitychange', onFocusOrVisible)
+      window.removeEventListener('bizora:support-unread-updated', onUnreadUpdated)
     }
   }, [business?.id])
+
+  // Update browser tab title with live unread count
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const cleanTitle = document.title.replace(/^\(\d+\)\s*/, '')
+    document.title = supportBadgeCount > 0 ? `(${supportBadgeCount}) ${cleanTitle}` : cleanTitle
+  }, [supportBadgeCount, pathname])
 
   // Refs
   const menuButton = useRef(null)

@@ -35,14 +35,26 @@ test('computeSupportBadgeCount accurately calculates unread messages or open cas
   assert.equal(computeSupportBadgeCount(convsResolved), 0)
 })
 
-test('AppShell source does not hard-code Support badge to 3 and listens for focus refresh', () => {
+test('AppShell source does not hard-code Support badge to 3, polls unread-count, and updates tab title', () => {
   const appShellSource = read('../src/components/AppShell.js')
 
   // Verify badge: '3' is NOT in NAVIGATION_GROUPS for support
   assert.doesNotMatch(appShellSource, /key:\s*'support'[\s\S]*?badge:\s*'3'/)
 
-  // Verify dynamic badge state and focus listener
+  // Verify lightweight unread-count endpoint, 7s polling, visibility pause, backoff, and tab title
   assert.match(appShellSource, /supportBadgeCount/)
+  assert.match(appShellSource, /support\/unread-count/)
+  assert.match(appShellSource, /7000/)
+  assert.match(appShellSource, /visibilitychange/)
   assert.match(appShellSource, /window\.addEventListener\('focus',/)
-  assert.match(appShellSource, /computeSupportBadgeCount/)
+  assert.match(appShellSource, /document\.title = supportBadgeCount > 0/)
+})
+
+test('Support component marks threads read, polls at 7s, and shows New messages chip when scrolled up', () => {
+  const supportSource = read('../src/components/Support.js')
+  assert.match(supportSource, /\/mark-read/)
+  assert.match(supportSource, /bizora:support-unread-updated/)
+  assert.match(supportSource, /visibilitychange/)
+  assert.match(supportSource, /7000/)
+  assert.match(supportSource, /New messages/)
 })
