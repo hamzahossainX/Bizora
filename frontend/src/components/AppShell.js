@@ -40,6 +40,7 @@ import { QuickSearchDialog } from '@/components/shell/QuickSearchDialog'
 import { BizoraLogo } from '@/components/ui/BizoraLogo'
 import { clientApi } from '@/lib/clientApi'
 import { MANAGER_ROLES } from '@/lib/catalog'
+import { computeSupportBadgeCount } from '@/lib/supportBadge'
 
 // Navigation groups configuration per DESIGN_SPEC.md and docs/frontend.md section 3.0
 const NAVIGATION_GROUPS = [
@@ -70,7 +71,6 @@ const NAVIGATION_GROUPS = [
         label: 'Support',
         getPath: (id) => `/business/${id}/support`,
         icon: Headphones,
-        badge: '3',
       },
       {
         key: 'growth',
@@ -227,6 +227,33 @@ export default function AppShell({ session, business, children }) {
   const [logoutError, setLogoutError] = useState('')
   const [theme, setTheme] = useState('light')
   const [mounted, setMounted] = useState(false)
+  const [supportBadgeCount, setSupportBadgeCount] = useState(0)
+
+  useEffect(() => {
+    if (!business?.id) return
+
+    let cancelled = false
+    const fetchBadge = async () => {
+      try {
+        const data = await clientApi(`businesses/${business.id}/conversations?page_size=50&ordering=newest`)
+        if (cancelled) return
+        setSupportBadgeCount(computeSupportBadgeCount(data?.results || []))
+      } catch {
+        // Silently retain current count on background refresh failure
+      }
+    }
+
+    fetchBadge()
+
+    const onFocus = () => {
+      fetchBadge()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      cancelled = true
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [business?.id])
 
   // Refs
   const menuButton = useRef(null)
@@ -456,7 +483,13 @@ export default function AppShell({ session, business, children }) {
                     const Icon = item.icon
                     const href = item.getPath(business?.id || '1')
                     const active = isItemActive(item.key, pathname, business?.id || '1')
-                    const tooltipText = item.badge ? `${item.label} (${item.badge})` : item.label
+                    const badge =
+                      item.key === 'support'
+                        ? supportBadgeCount > 0
+                          ? String(supportBadgeCount)
+                          : null
+                        : item.badge
+                    const tooltipText = badge ? `${item.label} (${badge})` : item.label
 
                     const navLink = (
                       <Link
@@ -469,7 +502,7 @@ export default function AppShell({ session, business, children }) {
                       >
                         <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="nav-icon" />
                         <span className="nav-label">{item.label}</span>
-                        {item.badge && <span className="nav-badge">{item.badge}</span>}
+                        {badge && <span className="nav-badge">{badge}</span>}
                       </Link>
                     )
 
