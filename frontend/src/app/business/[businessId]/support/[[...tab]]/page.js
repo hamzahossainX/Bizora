@@ -40,6 +40,13 @@ export default async function SupportWorkspacePage({ params, searchParams }) {
     })),
   ])
 
+  const firstConvId = conversationsRes.data?.results?.[0]?.id
+  const contextRes = firstConvId
+    ? await serverApi(businessApiPath(businessId, `conversations/${firstConvId}/context`)).catch(() => ({
+        data: null,
+      }))
+    : { data: null }
+
   return (
     <div className="workspace-page stack-lg">
       <PageHeader
@@ -61,6 +68,7 @@ export default async function SupportWorkspacePage({ params, searchParams }) {
         queueData={queueRes.data}
         callsData={callsRes.data}
         resolvedCount={resolvedRes.data?.count}
+        initialContext={contextRes.data}
       />
     </div>
   )

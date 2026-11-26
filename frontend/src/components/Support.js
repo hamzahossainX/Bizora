@@ -90,6 +90,7 @@ export default function Support({
   queueData,
   callsData,
   resolvedCount,
+  initialContext,
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -120,7 +121,7 @@ export default function Support({
   const [inboxSearch, setInboxSearch] = useState('')
   const [selectedConvId, setSelectedConvId] = useState(allConversations[0]?.id || null)
 
-  const [convContext, setConvContext] = useState(null)
+  const [convContext, setConvContext] = useState(initialContext || null)
   const [loadingContext, setLoadingContext] = useState(false)
   const [contextError, setContextError] = useState('')
 
@@ -156,10 +157,22 @@ export default function Support({
   // Mobile navigation between conversation list & thread
   const [mobileThreadOpen, setMobileThreadOpen] = useState(false)
 
+  // Auto-select first conversation on initial load if none selected
+  useEffect(() => {
+    if (!selectedConvId && allConversations.length > 0) {
+      setSelectedConvId(allConversations[0].id)
+    }
+  }, [allConversations, selectedConvId])
+
   // Load conversation context when selected
   useEffect(() => {
     if (!selectedConvId) {
       setConvContext(null)
+      return
+    }
+
+    if (initialContext && String(initialContext.conversation?.id) === String(selectedConvId) && !convContext) {
+      setConvContext(initialContext)
       return
     }
 
@@ -626,6 +639,7 @@ export default function Support({
                         }
                       }}
                       className={`inbox-conv-item ${isSelected ? 'is-selected' : ''}`}
+                      data-conversation-id={conv.id}
                     >
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
                         <Avatar
