@@ -87,6 +87,7 @@ export default function Support({
   businessId,
   activeTab = 'inbox',
   conversationsData,
+  conversationsError: initialConversationsError = '',
   queueData,
   callsData,
   resolvedCount,
@@ -115,8 +116,20 @@ export default function Support({
   // ==========================================
   // INBOX STATE
   // ==========================================
+  const [conversationsState, setConversationsState] = useState(conversationsData)
+  const [conversationsLoadError, setConversationsLoadError] = useState(initialConversationsError)
+  const [retryingConversations, setRetryingConversations] = useState(false)
+
+  useEffect(() => {
+    setConversationsState(conversationsData)
+  }, [conversationsData])
+
+  useEffect(() => {
+    setConversationsLoadError(initialConversationsError)
+  }, [initialConversationsError])
+
   const allConversations =
-    conversationsData?.results || (Array.isArray(conversationsData) ? conversationsData : [])
+    conversationsState?.results || (Array.isArray(conversationsState) ? conversationsState : [])
   const [selectedChannel, setSelectedChannel] = useState('ALL')
   const [inboxSearch, setInboxSearch] = useState('')
   const [selectedConvId, setSelectedConvId] = useState(allConversations[0]?.id || null)
@@ -124,6 +137,22 @@ export default function Support({
   const [convContext, setConvContext] = useState(initialContext || null)
   const [loadingContext, setLoadingContext] = useState(false)
   const [contextError, setContextError] = useState('')
+
+  const refreshConversations = async () => {
+    if (!businessId) return
+    setRetryingConversations(true)
+    setConversationsLoadError('')
+    try {
+      const data = await clientApi(`businesses/${businessId}/conversations?page_size=50&ordering=newest`, {
+        timeoutMs: 5000,
+      })
+      setConversationsState(data)
+    } catch (err) {
+      setConversationsLoadError(err?.message || 'Failed to load conversations.')
+    } finally {
+      setRetryingConversations(false)
+    }
+  }
 
   // Composer state
   const [composerMode, setComposerMode] = useState('message') // 'message' | 'note'
@@ -715,6 +744,20 @@ export default function Support({
                     </div>
                   )
                 })
+              ) : conversationsLoadError ? (
+                <div style={{ padding: 'var(--space-4)' }} className="stack-sm">
+                  <Banner variant="danger" title="Could not load conversations">
+                    {conversationsLoadError}
+                  </Banner>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={refreshConversations}
+                    loading={retryingConversations}
+                  >
+                    Retry
+                  </Button>
+                </div>
               ) : (
                 <div style={{ padding: 'var(--space-4)' }}>
                   <EmptyState
