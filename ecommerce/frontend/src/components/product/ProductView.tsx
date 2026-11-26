@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Truck, Banknote, ShieldCheck } from 'lucide-react';
 import ProductGallery from './ProductGallery';
 import VariantPicker from './VariantPicker';
 import StockBadge from './StockBadge';
@@ -103,6 +104,31 @@ export default function ProductView({ product, store, children }: ProductViewPro
           currencyFormat={formatMoney}
         />
         {children}
+
+        {/* Delivery & Cash on Delivery Highlights */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-y border-border py-4 my-2 text-caption">
+          <div className="flex items-center gap-2.5 text-fg">
+            <Truck size={18} className="text-accent shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-fg">Fast Delivery</p>
+              <p className="text-fg-muted">2–3 days in Dhaka</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 text-fg">
+            <Banknote size={18} className="text-accent shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-fg">Cash on Delivery</p>
+              <p className="text-fg-muted">Pay at doorstep</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 text-fg">
+            <ShieldCheck size={18} className="text-accent shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-fg">Easy Returns</p>
+              <p className="text-fg-muted">7-day replacement</p>
+            </div>
+          </div>
+        </div>
 
         {freeThreshold && (
           <p className="text-body-sm text-fg-muted border-t border-border pt-4">

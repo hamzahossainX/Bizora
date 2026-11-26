@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Dialog } from 'radix-ui';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useUiStore } from '@/stores/ui-store';
 import { browserApi } from '@/lib/api/browser';
 import { formatMoney } from '@/lib/format/money';
@@ -176,209 +176,214 @@ export default function SearchDialog() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: duration.base }}
-                className="fixed inset-0 z-(--aur-z-drawer) overflow-y-auto bg-overlay px-4 pt-24"
-              >
-                <Dialog.Content asChild aria-describedby={undefined}>
-                  <motion.div
-                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                    animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                    exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                    transition={{ duration: duration.base }}
-                    className="mx-auto w-full max-w-2xl rounded-lg bg-surface shadow-float focus:outline-none"
-                  >
-                    <Dialog.Title className="sr-only">Search</Dialog.Title>
-
-                    <div className="flex items-center gap-3 border-b border-border px-4">
-                      <Search
-                        size={20}
-                        strokeWidth={1.5}
-                        aria-hidden="true"
-                        className="shrink-0 text-fg-muted"
-                      />
-                      <label className="sr-only" htmlFor="site-search">
-                        Search products
-                      </label>
-                      <input
-                        id="site-search"
-                        type="search"
-                        role="combobox"
-                        aria-expanded={status === 'results'}
-                        aria-controls="search-results"
-                        aria-autocomplete="list"
-                        aria-activedescendant={activeId}
-                        autoComplete="off"
-                        placeholder="Search mugs, linen, lamps…"
-                        value={q}
-                        onChange={onChange}
-                        onKeyDown={onInputKeyDown}
-                        className="h-14 min-w-0 flex-1 bg-transparent text-body-lg text-fg placeholder:text-fg-muted focus:outline-none"
-                      />
-                      <kbd className="hidden shrink-0 items-center rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-caption text-fg-muted sm:inline-flex">
-                        Esc
-                      </kbd>
-                    </div>
-
-                    <div className="max-h-96 overflow-y-auto p-3">
-                      {status === 'idle' && (
-                        <div className="space-y-3 p-1">
-                          <h2 className="text-label text-fg-muted">Popular</h2>
-                          <ul className="flex flex-wrap gap-2">
-                            {POPULAR.map((chip) => (
-                              <li key={chip.href}>
-                                <Link
-                                  href={chip.href}
-                                  onClick={() => handleOpenChange(false)}
-                                  className="inline-flex min-h-11 items-center rounded-pill border border-border px-4 text-body-sm text-fg transition-colors hover:bg-surface-2"
-                                >
-                                  {chip.label}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {status === 'loading' && (
-                        <div className="space-y-2" aria-busy="true">
-                          <Skeleton className="h-12 rounded-md" />
-                          <Skeleton className="h-12 rounded-md" />
-                          <Skeleton className="h-12 rounded-md" />
-                        </div>
-                      )}
-
-                      {status === 'empty' && (
-                        <p className="p-3 text-body text-fg-muted">
-                          Nothing found for “{trimmed}”. Try a shorter word.
-                        </p>
-                      )}
-
-                      {status === 'error' && (
-                        <p className="p-3 text-body text-fg-muted">
-                          Search is unavailable right now.
-                        </p>
-                      )}
-
-                      {status === 'results' && data && (
-                        <ul
-                          id="search-results"
-                          role="listbox"
-                          aria-label="Suggestions"
-                          className="space-y-3"
-                        >
-                          {data.products.length > 0 && (
-                            <li role="group" aria-label="Products">
-                              <div
-                                aria-hidden="true"
-                                className="px-3 pb-1 text-label text-fg-muted"
-                              >
-                                Products
-                              </div>
-                              <ul role="none">
-                                {data.products.map((p, i) => {
-                                  const { opt, selected } = optionAt(i);
-                                  return (
-                                    <li
-                                      key={p.slug}
-                                      id={opt?.id}
-                                      role="option"
-                                      aria-selected={selected}
-                                      className={selected ? 'rounded-md bg-surface-2' : undefined}
-                                    >
-                                      <button
-                                        type="button"
-                                        tabIndex={-1}
-                                        onClick={() => choose(`/products/${p.slug}`)}
-                                        className={optionClass}
-                                      >
-                                        {p.image ? (
-                                          <Image
-                                            src={p.image.url}
-                                            alt=""
-                                            width={40}
-                                            height={50}
-                                            className="h-12 w-10 shrink-0 rounded-sm object-cover"
-                                          />
-                                        ) : (
-                                          <span
-                                            aria-hidden="true"
-                                            className="h-12 w-10 shrink-0 rounded-sm bg-surface-2"
-                                          />
-                                        )}
-                                        <span className="flex-1 truncate">{p.name}</span>
-                                        <span className="shrink-0 text-body-sm text-fg-muted">
-                                          {formatMoney(p.price)}
-                                        </span>
-                                      </button>
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </li>
-                          )}
-
-                          {data.categories.length > 0 && (
-                            <li role="group" aria-label="Categories">
-                              <div
-                                aria-hidden="true"
-                                className="px-3 pb-1 text-label text-fg-muted"
-                              >
-                                Categories
-                              </div>
-                              <ul role="none">
-                                {data.categories.map((c, i) => {
-                                  const { opt, selected } = optionAt(data.products.length + i);
-                                  return (
-                                    <li
-                                      key={c.slug}
-                                      id={opt?.id}
-                                      role="option"
-                                      aria-selected={selected}
-                                      className={selected ? 'rounded-md bg-surface-2' : undefined}
-                                    >
-                                      <button
-                                        type="button"
-                                        tabIndex={-1}
-                                        onClick={() => choose(`/shop?category=${c.slug}`)}
-                                        className={optionClass}
-                                      >
-                                        {c.name}
-                                      </button>
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </li>
-                          )}
-
-                          {(() => {
-                            const { opt, selected } = optionAt(
-                              data.products.length + data.categories.length,
-                            );
-                            return (
-                              <li
-                                id={opt?.id}
-                                role="option"
-                                aria-selected={selected}
-                                className={`border-t border-border pt-2 ${selected ? 'rounded-md bg-surface-2' : ''}`}
-                              >
-                                <button
-                                  type="button"
-                                  tabIndex={-1}
-                                  onClick={() => choose(shopHref(trimmed))}
-                                  className={`${optionClass} font-medium`}
-                                >
-                                  See all results for “{trimmed}”
-                                </button>
-                              </li>
-                            );
-                          })()}
-                        </ul>
-                      )}
-                    </div>
-                  </motion.div>
-                </Dialog.Content>
-              </motion.div>
+                className="fixed inset-0 z-(--aur-z-overlay) bg-overlay backdrop-blur-xs"
+              />
             </Dialog.Overlay>
+
+            <Dialog.Content asChild aria-describedby={undefined} forceMount>
+              <div className="fixed inset-0 z-(--aur-z-drawer) overflow-y-auto px-4 pt-16 sm:pt-24 flex justify-center items-start pointer-events-none">
+                <motion.div
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                  animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                  transition={{ duration: duration.base }}
+                  className="pointer-events-auto mx-auto w-full max-w-2xl rounded-lg bg-surface shadow-float focus:outline-none"
+                >
+                  <Dialog.Title className="sr-only">Search</Dialog.Title>
+
+                  <div className="flex items-center gap-3 border-b border-border px-4">
+                    <Search
+                      size={20}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className="shrink-0 text-fg-muted"
+                    />
+                    <label className="sr-only" htmlFor="site-search">
+                      Search products
+                    </label>
+                    <input
+                      id="site-search"
+                      type="search"
+                      autoFocus
+                      role="combobox"
+                      aria-expanded={status === 'results'}
+                      aria-controls="search-results"
+                      aria-autocomplete="list"
+                      aria-activedescendant={activeId}
+                      autoComplete="off"
+                      placeholder="Search mugs, linen, lamps…"
+                      value={q}
+                      onChange={onChange}
+                      onKeyDown={onInputKeyDown}
+                      className="h-14 min-w-0 flex-1 bg-transparent text-body-lg text-fg placeholder:text-fg-muted focus:outline-none"
+                    />
+                    <kbd className="hidden shrink-0 items-center rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-caption text-fg-muted sm:inline-flex">
+                      Esc
+                    </kbd>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenChange(false)}
+                      aria-label="Close search"
+                      className="p-1.5 rounded-full text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors sm:hidden"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  <div className="max-h-96 overflow-y-auto p-3">
+                    {status === 'idle' && (
+                      <div className="space-y-3 p-1">
+                        <h2 className="text-label text-fg-muted">Popular</h2>
+                        <ul className="flex flex-wrap gap-2">
+                          {POPULAR.map((chip) => (
+                            <li key={chip.href}>
+                              <Link
+                                href={chip.href}
+                                onClick={() => handleOpenChange(false)}
+                                className="inline-flex min-h-11 items-center rounded-pill border border-border px-4 text-body-sm text-fg transition-colors hover:bg-surface-2"
+                              >
+                                {chip.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {status === 'loading' && (
+                      <div className="space-y-2" aria-busy="true">
+                        <Skeleton className="h-12 rounded-md" />
+                        <Skeleton className="h-12 rounded-md" />
+                        <Skeleton className="h-12 rounded-md" />
+                      </div>
+                    )}
+
+                    {status === 'empty' && (
+                      <p className="p-3 text-body text-fg-muted">
+                        Nothing found for “{trimmed}”. Try a shorter word.
+                      </p>
+                    )}
+
+                    {status === 'error' && (
+                      <p className="p-3 text-body text-fg-muted">
+                        Search is unavailable right now.
+                      </p>
+                    )}
+
+                    {status === 'results' && data && (
+                      <ul
+                        id="search-results"
+                        role="listbox"
+                        aria-label="Suggestions"
+                        className="space-y-3"
+                      >
+                        {data.products.length > 0 && (
+                          <li role="group" aria-label="Products">
+                            <div aria-hidden="true" className="px-3 pb-1 text-label text-fg-muted">
+                              Products
+                            </div>
+                            <ul role="none">
+                              {data.products.map((p, i) => {
+                                const { opt, selected } = optionAt(i);
+                                return (
+                                  <li
+                                    key={p.slug}
+                                    id={opt?.id}
+                                    role="option"
+                                    aria-selected={selected}
+                                    className={selected ? 'rounded-md bg-surface-2' : undefined}
+                                  >
+                                    <button
+                                      type="button"
+                                      tabIndex={-1}
+                                      onClick={() => choose(`/products/${p.slug}`)}
+                                      className={optionClass}
+                                    >
+                                      {p.image ? (
+                                        <Image
+                                          src={p.image.url}
+                                          alt=""
+                                          width={40}
+                                          height={50}
+                                          className="h-12 w-10 shrink-0 rounded-sm object-cover"
+                                        />
+                                      ) : (
+                                        <span
+                                          aria-hidden="true"
+                                          className="h-12 w-10 shrink-0 rounded-sm bg-surface-2"
+                                        />
+                                      )}
+                                      <span className="flex-1 truncate">{p.name}</span>
+                                      <span className="shrink-0 text-body-sm text-fg-muted">
+                                        {formatMoney(p.price)}
+                                      </span>
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </li>
+                        )}
+
+                        {data.categories.length > 0 && (
+                          <li role="group" aria-label="Categories">
+                            <div aria-hidden="true" className="px-3 pb-1 text-label text-fg-muted">
+                              Categories
+                            </div>
+                            <ul role="none">
+                              {data.categories.map((c, i) => {
+                                const { opt, selected } = optionAt(data.products.length + i);
+                                return (
+                                  <li
+                                    key={c.slug}
+                                    id={opt?.id}
+                                    role="option"
+                                    aria-selected={selected}
+                                    className={selected ? 'rounded-md bg-surface-2' : undefined}
+                                  >
+                                    <button
+                                      type="button"
+                                      tabIndex={-1}
+                                      onClick={() => choose(`/shop?category=${c.slug}`)}
+                                      className={optionClass}
+                                    >
+                                      {c.name}
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </li>
+                        )}
+
+                        {(() => {
+                          const { opt, selected } = optionAt(
+                            data.products.length + data.categories.length,
+                          );
+                          return (
+                            <li
+                              id={opt?.id}
+                              role="option"
+                              aria-selected={selected}
+                              className={`border-t border-border pt-2 ${selected ? 'rounded-md bg-surface-2' : ''}`}
+                            >
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                onClick={() => choose(shopHref(trimmed))}
+                                className={`${optionClass} font-medium`}
+                              >
+                                See all results for “{trimmed}”
+                              </button>
+                            </li>
+                          );
+                        })()}
+                      </ul>
+                    )}
+                  </div>
+                </motion.div>
+              </div>
+            </Dialog.Content>
           </Dialog.Portal>
         )}
       </AnimatePresence>
