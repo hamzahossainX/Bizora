@@ -200,7 +200,11 @@ export default function Support({
       return
     }
 
-    if (initialContext && String(initialContext.conversation?.id) === String(selectedConvId) && !convContext) {
+    if (
+      initialContext &&
+      String(initialContext.conversation?.id) === String(selectedConvId) &&
+      !convContext
+    ) {
       setConvContext(initialContext)
       return
     }
@@ -235,7 +239,8 @@ export default function Support({
       return
     }
     const container = messagesContainerRef.current
-    const isNearBottom = !container || container.scrollHeight - container.scrollTop - container.clientHeight < 80
+    const isNearBottom =
+      !container || container.scrollHeight - container.scrollTop - container.clientHeight < 80
     if (isNearBottom) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
       setHasNewMessagesChip(false)
@@ -281,10 +286,9 @@ export default function Support({
       if (cancelled) return
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       try {
-        const listPromise = clientApi(
-          `businesses/${businessId}/conversations?page_size=50&ordering=newest`,
-          { timeoutMs: 5000 },
-        )
+        const listPromise = clientApi(`businesses/${businessId}/conversations?page_size=50&ordering=newest`, {
+          timeoutMs: 5000,
+        })
         const ctxPromise = selectedConvId
           ? clientApi(`businesses/${businessId}/conversations/${selectedConvId}/context`, {
               timeoutMs: 5000,
@@ -335,11 +339,7 @@ export default function Support({
       if (selectedChannel !== 'ALL' && conv.channel !== selectedChannel) return false
       if (inboxSearch) {
         const q = inboxSearch.toLowerCase()
-        const custName =
-          conv.customer_display_name ||
-          conv.display_name ||
-          conv.customer?.display_name ||
-          ''
+        const custName = conv.customer_display_name || conv.display_name || conv.customer?.display_name || ''
         const subject = conv.subject || ''
         const extId = conv.external_conversation_id || ''
         const prev = conv.last_message_preview || ''
@@ -386,10 +386,14 @@ export default function Support({
         msg.direction === 'INBOUND' || msg.direction === 'INCOMING' || msg.sender_type === 'CUSTOMER'
       const prevIsCustomer =
         prevMsg &&
-        (prevMsg.direction === 'INBOUND' || prevMsg.direction === 'INCOMING' || prevMsg.sender_type === 'CUSTOMER')
+        (prevMsg.direction === 'INBOUND' ||
+          prevMsg.direction === 'INCOMING' ||
+          prevMsg.sender_type === 'CUSTOMER')
       const nextIsCustomer =
         nextMsg &&
-        (nextMsg.direction === 'INBOUND' || nextMsg.direction === 'INCOMING' || nextMsg.sender_type === 'CUSTOMER')
+        (nextMsg.direction === 'INBOUND' ||
+          nextMsg.direction === 'INCOMING' ||
+          nextMsg.sender_type === 'CUSTOMER')
 
       const sameSenderAsPrev =
         prevMsg &&
@@ -420,10 +424,11 @@ export default function Support({
   const messengerWindowInfo = useMemo(() => {
     if (!activeConversation || activeConversation.channel !== 'MESSENGER') return null
     const msgs = convContext?.messages?.results || []
-    const lastInbound = [...msgs].reverse().find(
-      (m) => m.direction === 'INBOUND' || m.direction === 'INCOMING' || m.sender_type === 'CUSTOMER'
-    )
-    const anchorTime = lastInbound?.created_at || activeConversation.last_inbound_at || activeConversation.started_at
+    const lastInbound = [...msgs]
+      .reverse()
+      .find((m) => m.direction === 'INBOUND' || m.direction === 'INCOMING' || m.sender_type === 'CUSTOMER')
+    const anchorTime =
+      lastInbound?.created_at || activeConversation.last_inbound_at || activeConversation.started_at
     if (!anchorTime) {
       return { isOpen: true, label: 'Standard 24h window active' }
     }
@@ -457,16 +462,13 @@ export default function Support({
     try {
       if (composerMode === 'message' && activeConversation.channel === 'MESSENGER') {
         // Human-initiated live Messenger reply via Checkpoint B endpoint
-        await clientApi(
-          `businesses/${businessId}/conversations/${activeConversation.id}/messenger/reply`,
-          {
-            method: 'POST',
-            headers: { 'Idempotency-Key': idempotencyKey },
-            body: {
-              content: composerContent.trim(),
-            },
-          }
-        )
+        await clientApi(`businesses/${businessId}/conversations/${activeConversation.id}/messenger/reply`, {
+          method: 'POST',
+          headers: { 'Idempotency-Key': idempotencyKey },
+          body: {
+            content: composerContent.trim(),
+          },
+        })
         setComposerBanner({
           type: 'success',
           text: 'Message sent to customer via Facebook Messenger.',
@@ -784,7 +786,9 @@ export default function Support({
                               {custName}
                             </span>
                             <span className="text-caption font-mono text-muted">
-                              {conv.last_message_at || conv.started_at ? relativeTime(conv.last_message_at || conv.started_at) : '—'}
+                              {conv.last_message_at || conv.started_at
+                                ? relativeTime(conv.last_message_at || conv.started_at)
+                                : '—'}
                             </span>
                           </div>
 
@@ -798,7 +802,7 @@ export default function Support({
                             }}
                           >
                             <span className={`channel-badge ${chConfig.className || 'badge-outline'}`}>
-                              <ChannelIcon size={10} />
+                              <ChannelIcon size={12} />
                               {chConfig.label}
                             </span>
 
@@ -806,7 +810,7 @@ export default function Support({
                               <span
                                 className="text-caption font-semibold"
                                 style={{
-                                  fontSize: '11px',
+                                  fontSize: 'var(--text-caption)',
                                   color:
                                     conv.priority === 'URGENT'
                                       ? 'var(--color-danger)'
@@ -824,7 +828,7 @@ export default function Support({
                                   marginLeft: 'auto',
                                   padding: '1px 6px',
                                   borderRadius: '10px',
-                                  fontSize: '11px',
+                                  fontSize: 'var(--text-caption)',
                                   fontWeight: 600,
                                 }}
                               >
@@ -906,17 +910,30 @@ export default function Support({
                           gap: 'var(--space-2)',
                         }}
                       >
-                        <h2 className="font-semibold text-card" style={{ margin: 0, fontSize: 'var(--text-card)' }}>
+                        <h2
+                          className="font-semibold text-card"
+                          style={{ margin: 0, fontSize: 'var(--text-card)' }}
+                        >
                           {activeConversation.customer_display_name ||
                             activeConversation.display_name ||
                             `Customer #${activeConversation.customer?.id || activeConversation.customer || '—'}`}
                         </h2>
-                        <span className={`channel-badge ${(CHANNEL_CONFIG[activeConversation.channel] || {}).className || 'badge-outline'}`}>
-                          {React.createElement((CHANNEL_CONFIG[activeConversation.channel] || {}).icon || MessageSquare, { size: 11 })}
-                          {(CHANNEL_CONFIG[activeConversation.channel] || {}).label || activeConversation.channel || 'Channel'}
+                        <span
+                          className={`channel-badge ${(CHANNEL_CONFIG[activeConversation.channel] || {}).className || 'badge-outline'}`}
+                        >
+                          {React.createElement(
+                            (CHANNEL_CONFIG[activeConversation.channel] || {}).icon || MessageSquare,
+                            { size: 11 },
+                          )}
+                          {(CHANNEL_CONFIG[activeConversation.channel] || {}).label ||
+                            activeConversation.channel ||
+                            'Channel'}
                         </span>
                         {activeConversation.short_id && (
-                          <span className="badge badge-outline font-mono text-caption" style={{ padding: '1px 6px' }}>
+                          <span
+                            className="badge badge-outline font-mono text-caption"
+                            style={{ padding: '1px 6px' }}
+                          >
                             ·{activeConversation.short_id}
                           </span>
                         )}
@@ -983,7 +1000,9 @@ export default function Support({
                   }}
                 >
                   {hasNewMessagesChip && (
-                    <div style={{ position: 'sticky', top: 'var(--space-2)', zIndex: 5, textAlign: 'center' }}>
+                    <div
+                      style={{ position: 'sticky', top: 'var(--space-2)', zIndex: 5, textAlign: 'center' }}
+                    >
                       <button
                         type="button"
                         className="badge badge-primary"
@@ -1040,7 +1059,9 @@ export default function Support({
                             >
                               <span className="font-semibold text-caption">
                                 {isCustomer
-                                  ? activeConversation.customer_display_name || activeConversation.display_name || 'Customer'
+                                  ? activeConversation.customer_display_name ||
+                                    activeConversation.display_name ||
+                                    'Customer'
                                   : msg.sender_name || 'Support Agent'}
                               </span>
                               <span className="font-mono text-caption text-muted">
@@ -1116,7 +1137,12 @@ export default function Support({
                   <div className="inbox-ai-badge-row">
                     <span
                       className="text-caption text-muted"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '11px' }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: 'var(--text-caption)',
+                      }}
                     >
                       <Sparkles size={12} style={{ color: 'var(--color-text-muted)' }} />
                       AI Intelligence Copilot: Idle · Grounded inference adapter unmounted
@@ -1197,7 +1223,15 @@ export default function Support({
                     aria-label="Composer input"
                   />
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 'var(--space-2)',
+                    }}
+                  >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span className="text-caption text-muted">
                         Execution status:{' '}
@@ -1207,8 +1241,33 @@ export default function Support({
                             : 'SIMULATED / PREPARED'}
                         </span>
                       </span>
-                      <span className="text-caption text-muted font-mono" style={{ fontSize: '11px' }}>
-                        Press <kbd style={{ padding: '1px 4px', background: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)', borderRadius: 3 }}>Enter ↵</kbd> to send, <kbd style={{ padding: '1px 4px', background: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)', borderRadius: 3 }}>Shift + Enter</kbd> for new line
+                      <span
+                        className="text-caption text-muted font-mono"
+                        style={{ fontSize: 'var(--text-caption)' }}
+                      >
+                        Press{' '}
+                        <kbd
+                          style={{
+                            padding: '1px 4px',
+                            background: 'var(--color-surface-subtle)',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: 3,
+                          }}
+                        >
+                          Enter ↵
+                        </kbd>{' '}
+                        to send,{' '}
+                        <kbd
+                          style={{
+                            padding: '1px 4px',
+                            background: 'var(--color-surface-subtle)',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: 3,
+                          }}
+                        >
+                          Shift + Enter
+                        </kbd>{' '}
+                        for new line
                       </span>
                     </div>
 
@@ -1219,7 +1278,13 @@ export default function Support({
                       icon={Send}
                       loading={sendingComposer}
                       disabled={!composerContent.trim() || !canWrite}
-                      title={!canWrite ? 'Requires Operator role' : composerMode === 'message' && activeConversation?.channel === 'MESSENGER' ? 'Send reply to customer' : 'Save draft record'}
+                      title={
+                        !canWrite
+                          ? 'Requires Operator role'
+                          : composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
+                            ? 'Send reply to customer'
+                            : 'Save draft record'
+                      }
                     >
                       {composerMode === 'message'
                         ? activeConversation?.channel === 'MESSENGER'
@@ -1283,7 +1348,11 @@ export default function Support({
                   <span className="font-semibold text-caption text-secondary">METADATA &amp; STATUS</span>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Channel</span>
-                    <span className="font-mono text-caption">{(CHANNEL_CONFIG[activeConversation.channel] || {}).label || activeConversation.channel || '—'}</span>
+                    <span className="font-mono text-caption">
+                      {(CHANNEL_CONFIG[activeConversation.channel] || {}).label ||
+                        activeConversation.channel ||
+                        '—'}
+                    </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Priority</span>
@@ -1349,7 +1418,11 @@ export default function Support({
                   <span className="font-semibold text-caption text-secondary">CONTACT DETAILS</span>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Channel</span>
-                    <span className="font-mono text-caption">{(CHANNEL_CONFIG[activeConversation?.channel] || {}).label || activeConversation?.channel || '—'}</span>
+                    <span className="font-mono text-caption">
+                      {(CHANNEL_CONFIG[activeConversation?.channel] || {}).label ||
+                        activeConversation?.channel ||
+                        '—'}
+                    </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Short ID</span>
@@ -1357,11 +1430,15 @@ export default function Support({
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Started</span>
-                    <span className="font-mono text-caption">{activeConversation?.started_at ? relativeTime(activeConversation.started_at) : '—'}</span>
+                    <span className="font-mono text-caption">
+                      {activeConversation?.started_at ? relativeTime(activeConversation.started_at) : '—'}
+                    </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Priority</span>
-                    <span className="font-mono text-caption font-semibold">{activeConversation?.priority || 'NORMAL'}</span>
+                    <span className="font-mono text-caption font-semibold">
+                      {activeConversation?.priority || 'NORMAL'}
+                    </span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Status</span>
@@ -1371,12 +1448,20 @@ export default function Support({
 
                 <div className="divider" style={{ margin: 'var(--space-3) 0' }} />
 
-                <div className="surface card-padding" style={{ background: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}>
+                <div
+                  className="surface card-padding"
+                  style={{
+                    background: 'var(--color-surface-subtle)',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--color-border)',
+                  }}
+                >
                   <h5 className="font-semibold text-caption" style={{ margin: 0, marginBottom: 4 }}>
                     Unlinked Channel Contact
                   </h5>
                   <p className="text-caption text-muted" style={{ margin: 0, fontSize: '12px' }}>
-                    No CRM customer profile is linked to this thread yet. Future messages from this contact will arrive here automatically.
+                    No CRM customer profile is linked to this thread yet. Future messages from this contact
+                    will arrive here automatically.
                   </p>
                 </div>
               </div>

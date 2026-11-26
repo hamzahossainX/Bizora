@@ -2019,12 +2019,12 @@ td small {
 
 .sidebar .bizora-brand-text,
 .sidebar-brand .bizora-brand-text {
-  color: var(--color-nav-text-active, #ffffff);
+  color: var(--color-nav-text-active);
 }
 
 .sidebar .bizora-brand-dot,
 .sidebar-brand .bizora-brand-dot {
-  color: var(--color-nav-indicator, #7fb0e8);
+  color: var(--color-nav-indicator);
 }
 
 .workspace-top-actions {
@@ -3962,37 +3962,43 @@ td small {
 
 .channel-badge {
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  border-radius: 4px;
+  gap: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
 }
 
 .channel-badge-messenger {
-  background-color: #1877F2;
-  color: #FFFFFF;
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary-subtle);
 }
 
 .channel-badge-whatsapp {
-  background-color: #25D366;
-  color: #FFFFFF;
+  background-color: var(--color-success-subtle);
+  color: var(--color-success-text);
+  border-color: var(--color-success-subtle);
 }
 
 .channel-badge-email {
-  background-color: #4B5563;
-  color: #FFFFFF;
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
 }
 
 .channel-badge-web_chat {
-  background-color: #0284C7;
-  color: #FFFFFF;
+  background-color: var(--color-info-subtle);
+  color: var(--color-info-text);
+  border-color: var(--color-info-subtle);
 }
 
 .channel-badge-sms {
-  background-color: #D97706;
-  color: #FFFFFF;
+  background-color: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+  border-color: var(--color-warning-subtle);
 }
 
 .inbox-context {

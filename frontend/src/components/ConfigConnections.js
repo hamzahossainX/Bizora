@@ -58,7 +58,11 @@ export default function ConfigConnections({ businessId, role, timezone }) {
   }, [businessId])
 
   const handleDisconnectMessenger = async () => {
-    if (!confirm('Are you sure you want to disconnect Facebook Messenger? Historical threads will be preserved, but you will not receive new messages.')) {
+    if (
+      !confirm(
+        'Are you sure you want to disconnect Facebook Messenger? Historical threads will be preserved, but you will not receive new messages.',
+      )
+    ) {
       return
     }
     setMessengerActionLoading(true)
@@ -105,11 +109,19 @@ export default function ConfigConnections({ businessId, role, timezone }) {
 
       {/* Facebook Messenger Dedicated Integration Card */}
       <div className="card" style={{ padding: 'var(--space-4, 16px)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '8px',
+          }}
+        >
           <div>
             <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Facebook Page Messenger</h3>
             <p className="text-caption text-secondary" style={{ margin: '4px 0 0 0' }}>
-              Connect your official Facebook Page for inbound messaging and human agent replies in the Support Unified Inbox.
+              Connect your official Facebook Page for inbound messaging and human agent replies in the Support
+              Unified Inbox.
             </p>
           </div>
           {messengerStatus && (
@@ -123,11 +135,21 @@ export default function ConfigConnections({ businessId, role, timezone }) {
           </div>
         )}
 
-        <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+        <div
+          style={{
+            marginTop: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
           <div>
             {messengerStatus?.connected ? (
               <span className="text-caption font-mono">
-                Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID: {messengerStatus.page_id})
+                Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID:{' '}
+                {messengerStatus.page_id})
               </span>
             ) : (
               <span className="text-caption text-secondary">
@@ -180,4 +202,3 @@ export default function ConfigConnections({ businessId, role, timezone }) {
     </div>
   )
 }
-

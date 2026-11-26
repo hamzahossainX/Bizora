@@ -173,7 +173,9 @@ export default function GraphSnapshots({ businessId, timezone, canManage = false
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <h4 className="section-title">Saved snapshots</h4>
-            <p className="muted">Save a stable copy of the current business graph or an individual journey.</p>
+            <p className="muted">
+              Save a stable copy of the current business graph or an individual journey.
+            </p>
           </div>
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             {canManage && (
@@ -324,7 +326,12 @@ export default function GraphSnapshots({ businessId, timezone, canManage = false
             </Banner>
           )}
           <div className="button-row" style={{ justifyContent: 'flex-end' }}>
-            <Button type="button" variant="secondary" disabled={createBusy} onClick={() => setCreateOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={createBusy}
+              onClick={() => setCreateOpen(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={createBusy} isLoading={createBusy}>

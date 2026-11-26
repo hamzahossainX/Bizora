@@ -12,23 +12,20 @@ const CHANNEL_ICONS = {
 }
 
 const CHANNEL_COLORS = {
-  MESSENGER: '#1877F2',
-  WHATSAPP: '#25D366',
-  EMAIL: '#4B5563',
-  WEB_CHAT: '#0284C7',
-  SMS: '#D97706',
+  MESSENGER: { bg: 'var(--color-primary-subtle)', color: 'var(--color-primary-text)' },
+  WHATSAPP: { bg: 'var(--color-success-subtle)', color: 'var(--color-success-text)' },
+  EMAIL: { bg: 'var(--color-surface-subtle)', color: 'var(--color-text-secondary)' },
+  WEB_CHAT: { bg: 'var(--color-info-subtle)', color: 'var(--color-info-text)' },
+  SMS: { bg: 'var(--color-warning-subtle)', color: 'var(--color-warning-text)' },
 }
 
 const BG_PALETTE = [
-  '#1D4ED8', // blue-700
-  '#047857', // emerald-700
-  '#B45309', // amber-700
-  '#6D28D9', // purple-700
-  '#BE185D', // pink-700
-  '#0E7490', // cyan-700
-  '#4338CA', // indigo-700
-  '#C2410C', // orange-700
-  '#0F766E', // teal-700
+  { bg: 'var(--color-primary-subtle)', color: 'var(--color-primary-text)' },
+  { bg: 'var(--color-success-subtle)', color: 'var(--color-success-text)' },
+  { bg: 'var(--color-warning-subtle)', color: 'var(--color-warning-text)' },
+  { bg: 'var(--color-danger-subtle)', color: 'var(--color-danger-text)' },
+  { bg: 'var(--color-info-subtle)', color: 'var(--color-info-text)' },
+  { bg: 'var(--color-surface-subtle)', color: 'var(--color-text)' },
 ]
 
 function getDeterministicColor(str) {
@@ -58,9 +55,9 @@ function getInitials(name) {
 }
 
 const SIZES = {
-  sm: { size: 30, fontSize: '11px', badgeSize: 12, badgeIconSize: 7 },
-  md: { size: 40, fontSize: '14px', badgeSize: 16, badgeIconSize: 9 },
-  lg: { size: 52, fontSize: '18px', badgeSize: 18, badgeIconSize: 11 },
+  sm: { size: 30, fontSize: 'var(--text-caption, 12px)', badgeSize: 12, badgeIconSize: 8 },
+  md: { size: 40, fontSize: 'var(--text-body, 14px)', badgeSize: 16, badgeIconSize: 9 },
+  lg: { size: 52, fontSize: 'var(--text-section, 18px)', badgeSize: 18, badgeIconSize: 11 },
 }
 
 export function Avatar({
@@ -76,9 +73,17 @@ export function Avatar({
   const [imgError, setImgError] = useState(false)
   const conf = SIZES[size] || SIZES.md
   const initials = getInitials(name)
-  const bgColor = getDeterministicColor(name)
+  const colorSpec = getDeterministicColor(name)
+  const palette =
+    typeof colorSpec === 'object' && colorSpec !== null
+      ? colorSpec
+      : { bg: colorSpec || 'var(--color-surface-subtle)', color: 'var(--color-text)' }
   const ChannelIcon = channel ? CHANNEL_ICONS[channel.toUpperCase()] : null
-  const channelBg = channel ? CHANNEL_COLORS[channel.toUpperCase()] : null
+  const rawChannelBg = channel ? CHANNEL_COLORS[channel.toUpperCase()] : null
+  const channelBadgeSpec =
+    typeof rawChannelBg === 'object' && rawChannelBg !== null
+      ? rawChannelBg
+      : { bg: rawChannelBg || 'var(--color-surface-subtle)', color: 'var(--color-text)' }
 
   return (
     <div
@@ -93,8 +98,9 @@ export function Avatar({
         minWidth: conf.size,
         minHeight: conf.size,
         borderRadius: '50%',
-        backgroundColor: src && !imgError ? 'var(--color-surface-subtle)' : bgColor,
-        color: '#FFFFFF',
+        backgroundColor: src && !imgError ? 'var(--color-surface-subtle)' : palette.bg,
+        color: src && !imgError ? 'var(--color-text)' : palette.color,
+        border: '1px solid var(--color-border-subtle)',
         fontWeight: 600,
         fontSize: conf.fontSize,
         lineHeight: 1,
@@ -122,7 +128,7 @@ export function Avatar({
         <span>{initials}</span>
       )}
 
-      {showChannelBadge && ChannelIcon && channelBg && (
+      {showChannelBadge && ChannelIcon && rawChannelBg && (
         <span
           className="avatar-channel-badge"
           style={{
@@ -132,12 +138,12 @@ export function Avatar({
             width: conf.badgeSize,
             height: conf.badgeSize,
             borderRadius: '50%',
-            backgroundColor: channelBg,
-            border: '2px solid var(--color-surface, #FFFFFF)',
+            backgroundColor: channelBadgeSpec.bg,
+            border: '2px solid var(--color-surface)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#FFFFFF',
+            color: channelBadgeSpec.color,
           }}
           title={channel}
           aria-hidden="true"
