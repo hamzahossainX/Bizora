@@ -6,6 +6,8 @@ import ProductGallery from './ProductGallery';
 import VariantPicker from './VariantPicker';
 import StockBadge from './StockBadge';
 import ProductDetails from './ProductDetails';
+import AddToCart from './AddToCart';
+import StickyAddToCart from './StickyAddToCart';
 import { Price } from '@/components/ui/Price';
 import { Badge } from '@/components/ui/Badge';
 import { formatMoney } from '@/lib/format/money';
@@ -104,7 +106,13 @@ export default function ProductView({ product, store, children }: ProductViewPro
 
         <StockBadge status={selectedVariant.stockStatus} />
 
-        <div data-add-to-cart-slot>{children}</div>
+        <AddToCart
+          product={product}
+          variant={selectedVariant}
+          maxPerLine={store.maxQuantityPerLine}
+          currencyFormat={formatMoney}
+        />
+        {children}
 
         {freeThreshold && (
           <p className="text-body-sm text-fg-muted border-t border-border pt-4">
@@ -114,6 +122,8 @@ export default function ProductView({ product, store, children }: ProductViewPro
 
         <ProductDetails product={product} store={store} />
       </div>
+
+      <StickyAddToCart product={product} variant={selectedVariant} />
     </div>
   );
 }
