@@ -54,6 +54,13 @@ export default function MobileNav({ categories }: { categories: Category[] }) {
                 <div className="flex-1 overflow-y-auto px-6 py-6">
                   <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
                     <Link
+                      href="/"
+                      onClick={close}
+                      className="rounded-lg px-3 py-3 text-body-lg font-medium text-fg hover:bg-surface-2 transition-colors"
+                    >
+                      Home
+                    </Link>
+                    <Link
                       href="/shop"
                       onClick={close}
                       className="rounded-lg px-3 py-3 text-body-lg font-medium text-fg hover:bg-surface-2 transition-colors"
@@ -70,6 +77,13 @@ export default function MobileNav({ categories }: { categories: Category[] }) {
                         {cat.name}
                       </Link>
                     ))}
+                    <Link
+                      href="/#about"
+                      onClick={close}
+                      className="rounded-lg px-3 py-3 text-body-lg font-medium text-fg hover:bg-surface-2 transition-colors"
+                    >
+                      About
+                    </Link>
                     <div className="my-4 border-t border-border" />
                     <Link
                       href="/account"
