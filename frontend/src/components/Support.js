@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import {
@@ -13,6 +13,7 @@ import {
   Send,
   FileText,
   Clock,
+  Check,
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
@@ -28,6 +29,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import {
+  Avatar,
   DataTable,
   StatusChip,
   SeverityChip,
@@ -59,6 +61,26 @@ const CHANNELS = [
   { id: 'WEB_CHAT', label: 'Web Chat', icon: Globe },
   { id: 'SMS', label: 'SMS', icon: Radio },
 ]
+
+const CHANNEL_CONFIG = {
+  MESSENGER: { label: 'Messenger', className: 'channel-badge-messenger', icon: MessageSquare },
+  WHATSAPP: { label: 'WhatsApp', className: 'channel-badge-whatsapp', icon: MessageSquare },
+  EMAIL: { label: 'Email', className: 'channel-badge-email', icon: Mail },
+  WEB_CHAT: { label: 'Web Chat', className: 'channel-badge-web_chat', icon: Globe },
+  SMS: { label: 'SMS', className: 'channel-badge-sms', icon: Radio },
+}
+
+function formatDividerDate(dateStr) {
+  if (!dateStr) return 'Unknown'
+  const d = new Date(dateStr)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const msgDay = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const diffDays = Math.round((today - msgDay) / (1000 * 60 * 60 * 24))
+  if (diffDays === 0) return 'Today'
+  if (diffDays === 1) return 'Yesterday'
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
 
 export default function Support({
   business = {},
@@ -156,19 +178,34 @@ export default function Support({
       })
   }, [businessId, selectedConvId])
 
+  const messagesEndRef = useRef(null)
+
+  // Auto-scroll to latest message on context update
+  useEffect(() => {
+    if (convContext?.messages?.results?.length) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [convContext?.messages?.results])
+
   // Filter conversations in inbox
   const filteredConversations = useMemo(() => {
     return allConversations.filter((conv) => {
       if (selectedChannel !== 'ALL' && conv.channel !== selectedChannel) return false
       if (inboxSearch) {
         const q = inboxSearch.toLowerCase()
-        const custName = conv.customer_display_name || conv.customer?.display_name || ''
+        const custName =
+          conv.customer_display_name ||
+          conv.display_name ||
+          conv.customer?.display_name ||
+          ''
         const subject = conv.subject || ''
         const extId = conv.external_conversation_id || ''
+        const prev = conv.last_message_preview || ''
         if (
           !custName.toLowerCase().includes(q) &&
           !subject.toLowerCase().includes(q) &&
-          !extId.toLowerCase().includes(q)
+          !extId.toLowerCase().includes(q) &&
+          !prev.toLowerCase().includes(q)
         ) {
           return false
         }
@@ -182,6 +219,90 @@ export default function Support({
       allConversations.find((c) => String(c.id) === String(selectedConvId)) || allConversations[0] || null
     )
   }, [allConversations, selectedConvId])
+
+  // Group consecutive messages and insert date dividers
+  const groupedMessages = useMemo(() => {
+    const msgs = convContext?.messages?.results || []
+    const items = []
+    let lastDateStr = null
+
+    for (let i = 0; i < msgs.length; i++) {
+      const msg = msgs[i]
+      const dateStr = msg.created_at ? new Date(msg.created_at).toDateString() : null
+      if (dateStr && dateStr !== lastDateStr) {
+        items.push({ type: 'divider', date: msg.created_at, id: `div-${msg.id || i}` })
+        lastDateStr = dateStr
+      }
+
+      const prevMsg = i > 0 ? msgs[i - 1] : null
+      const nextMsg = i < msgs.length - 1 ? msgs[i + 1] : null
+
+      const prevDateStr = prevMsg?.created_at ? new Date(prevMsg.created_at).toDateString() : null
+      const nextDateStr = nextMsg?.created_at ? new Date(nextMsg.created_at).toDateString() : null
+
+      const isCustomer =
+        msg.direction === 'INBOUND' || msg.direction === 'INCOMING' || msg.sender_type === 'CUSTOMER'
+      const prevIsCustomer =
+        prevMsg &&
+        (prevMsg.direction === 'INBOUND' || prevMsg.direction === 'INCOMING' || prevMsg.sender_type === 'CUSTOMER')
+      const nextIsCustomer =
+        nextMsg &&
+        (nextMsg.direction === 'INBOUND' || nextMsg.direction === 'INCOMING' || nextMsg.sender_type === 'CUSTOMER')
+
+      const sameSenderAsPrev =
+        prevMsg &&
+        prevDateStr === dateStr &&
+        isCustomer === prevIsCustomer &&
+        Math.abs(new Date(msg.created_at) - new Date(prevMsg.created_at)) < 5 * 60 * 1000
+
+      const sameSenderAsNext =
+        nextMsg &&
+        nextDateStr === dateStr &&
+        isCustomer === nextIsCustomer &&
+        Math.abs(new Date(nextMsg.created_at) - new Date(msg.created_at)) < 5 * 60 * 1000
+
+      items.push({
+        type: 'message',
+        message: msg,
+        id: msg.id,
+        isFirstInGroup: !sameSenderAsPrev,
+        isLastInGroup: !sameSenderAsNext,
+        isCustomer,
+      })
+    }
+
+    return items
+  }, [convContext?.messages?.results])
+
+  // Calculate 24-hour Messenger window
+  const messengerWindowInfo = useMemo(() => {
+    if (!activeConversation || activeConversation.channel !== 'MESSENGER') return null
+    const msgs = convContext?.messages?.results || []
+    const lastInbound = [...msgs].reverse().find(
+      (m) => m.direction === 'INBOUND' || m.direction === 'INCOMING' || m.sender_type === 'CUSTOMER'
+    )
+    const anchorTime = lastInbound?.created_at || activeConversation.last_inbound_at || activeConversation.started_at
+    if (!anchorTime) {
+      return { isOpen: true, label: 'Standard 24h window active' }
+    }
+    const anchorMs = new Date(anchorTime).getTime()
+    const elapsedMs = Date.now() - anchorMs
+    const remainingMs = 24 * 60 * 60 * 1000 - elapsedMs
+
+    if (remainingMs <= 0) {
+      return {
+        isOpen: false,
+        label: '24h messaging window closed · Meta requires customer re-engagement',
+      }
+    }
+
+    const hours = Math.floor(remainingMs / (1000 * 60 * 60))
+    const minutes = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60))
+    return {
+      isOpen: true,
+      label: `${hours}h ${minutes}m remaining to reply`,
+    }
+  }, [activeConversation, convContext?.messages?.results])
 
   // Handle Send Message / Note
   const handleSendDraft = async (e) => {
@@ -474,8 +595,20 @@ export default function Support({
                   const isSelected = String(conv.id) === String(selectedConvId)
                   const custName =
                     conv.customer_display_name ||
+                    conv.display_name ||
                     conv.customer?.display_name ||
-                    `Customer #${conv.customer?.id || conv.customer || '—'}`
+                    (conv.channel === 'MESSENGER'
+                      ? `Messenger User ·${conv.short_id || '—'}`
+                      : conv.channel === 'WHATSAPP'
+                        ? `WhatsApp ·${conv.short_id || '—'}`
+                        : `Customer #${conv.customer?.id || conv.customer || '—'}`)
+
+                  const chConfig = CHANNEL_CONFIG[conv.channel] || {
+                    label: conv.channel_label || conv.channel || 'Inbox',
+                    className: 'badge-outline',
+                    icon: MessageSquare,
+                  }
+                  const ChannelIcon = chConfig.icon
 
                   return (
                     <div
@@ -494,55 +627,77 @@ export default function Support({
                       }}
                       className={`inbox-conv-item ${isSelected ? 'is-selected' : ''}`}
                     >
-                      <div className="inbox-conv-item-top">
-                        <span className="font-semibold text-body truncate" style={{ maxWidth: '180px' }}>
-                          {custName}
-                        </span>
-                        <span className="text-caption font-mono text-muted">
-                          {conv.started_at ? relativeTime(conv.started_at) : '—'}
-                        </span>
-                      </div>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
+                        <Avatar
+                          name={custName}
+                          src={conv.avatar_url}
+                          channel={conv.channel}
+                          size="md"
+                          showChannelBadge
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div className="inbox-conv-item-top">
+                            <span className="font-semibold text-body truncate" style={{ maxWidth: '160px' }}>
+                              {custName}
+                            </span>
+                            <span className="text-caption font-mono text-muted">
+                              {conv.last_message_at || conv.started_at ? relativeTime(conv.last_message_at || conv.started_at) : '—'}
+                            </span>
+                          </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          flexWrap: 'wrap',
-                          gap: 'var(--space-2)',
-                        }}
-                      >
-                        <span
-                          className="badge badge-outline font-mono text-caption"
-                          style={{ padding: '1px 6px' }}
-                        >
-                          {conv.channel || 'INBOX'}
-                        </span>
-                        {conv.priority && (
-                          <span
-                            className="text-caption font-semibold"
+                          <div
                             style={{
-                              color:
-                                conv.priority === 'URGENT'
-                                  ? 'var(--color-danger)'
-                                  : conv.priority === 'HIGH'
-                                    ? 'var(--color-warning)'
-                                    : 'var(--color-text-muted)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: 'var(--space-1)',
+                              marginTop: 2,
                             }}
                           >
-                            {conv.priority}
-                          </span>
-                        )}
-                        <span
-                          className="text-caption font-mono text-secondary"
-                          style={{ marginLeft: 'auto' }}
-                        >
-                          {conv.status}
-                        </span>
-                      </div>
+                            <span className={`channel-badge ${chConfig.className || 'badge-outline'}`}>
+                              <ChannelIcon size={10} />
+                              {chConfig.label}
+                            </span>
 
-                      <p className="text-caption text-secondary truncate" style={{ margin: 0, marginTop: 2 }}>
-                        {conv.subject || 'Direct customer thread'}
-                      </p>
+                            {conv.priority && conv.priority !== 'NORMAL' && (
+                              <span
+                                className="text-caption font-semibold"
+                                style={{
+                                  fontSize: '11px',
+                                  color:
+                                    conv.priority === 'URGENT'
+                                      ? 'var(--color-danger)'
+                                      : 'var(--color-warning)',
+                                }}
+                              >
+                                {conv.priority}
+                              </span>
+                            )}
+
+                            {conv.unread_count > 0 && (
+                              <span
+                                className="badge badge-primary font-mono"
+                                style={{
+                                  marginLeft: 'auto',
+                                  padding: '1px 6px',
+                                  borderRadius: '10px',
+                                  fontSize: '11px',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {conv.unread_count}
+                              </span>
+                            )}
+                          </div>
+
+                          <p
+                            className="text-caption text-secondary truncate"
+                            style={{ margin: 0, marginTop: 4, fontSize: '12px' }}
+                          >
+                            {conv.last_message_preview || conv.subject || 'Direct customer thread'}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   )
                 })
@@ -564,7 +719,7 @@ export default function Support({
                 {/* Thread Header */}
                 <div className="inbox-thread-header">
                   <div
-                    style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}
+                    style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}
                   >
                     {/* Back button on mobile */}
                     <button
@@ -577,6 +732,14 @@ export default function Support({
                       <ChevronRight size={18} style={{ transform: 'rotate(180deg)' }} />
                     </button>
 
+                    <Avatar
+                      name={activeConversation.customer_display_name || activeConversation.display_name}
+                      src={activeConversation.avatar_url}
+                      channel={activeConversation.channel}
+                      size="md"
+                      showChannelBadge
+                    />
+
                     <div>
                       <div
                         style={{
@@ -586,14 +749,20 @@ export default function Support({
                           gap: 'var(--space-2)',
                         }}
                       >
-                        <h2 className="font-semibold text-card" style={{ margin: 0 }}>
+                        <h2 className="font-semibold text-card" style={{ margin: 0, fontSize: 'var(--text-card)' }}>
                           {activeConversation.customer_display_name ||
-                            activeConversation.customer?.display_name ||
+                            activeConversation.display_name ||
                             `Customer #${activeConversation.customer?.id || activeConversation.customer || '—'}`}
                         </h2>
-                        <span className="badge badge-outline font-mono text-caption">
-                          {activeConversation.channel || 'CHANNEL'}
+                        <span className={`channel-badge ${(CHANNEL_CONFIG[activeConversation.channel] || {}).className || 'badge-outline'}`}>
+                          {React.createElement((CHANNEL_CONFIG[activeConversation.channel] || {}).icon || MessageSquare, { size: 11 })}
+                          {(CHANNEL_CONFIG[activeConversation.channel] || {}).label || activeConversation.channel || 'Channel'}
                         </span>
+                        {activeConversation.short_id && (
+                          <span className="badge badge-outline font-mono text-caption" style={{ padding: '1px 6px' }}>
+                            ·{activeConversation.short_id}
+                          </span>
+                        )}
                         <StatusChip status={activeConversation.status || 'OPEN'} size="sm" />
                       </div>
                       <span className="text-caption text-secondary">
@@ -656,36 +825,72 @@ export default function Support({
                     </div>
                   ) : contextError ? (
                     <Banner variant="danger">{contextError}</Banner>
-                  ) : convContext?.messages?.results?.length > 0 ? (
-                    convContext.messages.results.map((msg) => {
-                      const isCustomer = msg.direction === 'INBOUND' || msg.sender_type === 'CUSTOMER'
+                  ) : groupedMessages.length > 0 ? (
+                    groupedMessages.map((item) => {
+                      if (item.type === 'divider') {
+                        return (
+                          <div key={item.id} className="inbox-date-divider">
+                            <span>{formatDividerDate(item.date)}</span>
+                          </div>
+                        )
+                      }
+
+                      const msg = item.message
+                      const isCustomer = item.isCustomer
                       const cleanContent = stripUntrusted(msg.content || '')
 
                       return (
-                        <div key={msg.id} className={`inbox-msg-bubble ${isCustomer ? 'customer' : 'agent'}`}>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 'var(--space-2)',
-                              marginBottom: 4,
-                            }}
-                          >
-                            <span className="font-semibold text-caption">
-                              {isCustomer
-                                ? activeConversation.customer_display_name || 'Customer'
-                                : msg.sender_name || 'Support Agent'}
-                            </span>
-                            <span className="font-mono text-caption text-muted">
-                              {msg.created_at ? relativeTime(msg.created_at) : '—'}
-                            </span>
+                        <div
+                          key={msg.id}
+                          className={`inbox-msg-bubble ${isCustomer ? 'customer' : 'agent'}`}
+                          style={{
+                            marginBottom: item.isLastInGroup ? 'var(--space-2)' : '2px',
+                          }}
+                        >
+                          {item.isFirstInGroup && (
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 'var(--space-2)',
+                                marginBottom: 4,
+                              }}
+                            >
+                              <span className="font-semibold text-caption">
+                                {isCustomer
+                                  ? activeConversation.customer_display_name || activeConversation.display_name || 'Customer'
+                                  : msg.sender_name || 'Support Agent'}
+                              </span>
+                              <span className="font-mono text-caption text-muted">
+                                {msg.created_at ? relativeTime(msg.created_at) : '—'}
+                              </span>
+                            </div>
+                          )}
+                          <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                            {cleanContent}
                           </div>
-                          <div style={{ whiteSpace: 'pre-wrap' }}>{cleanContent}</div>
-                          {!isCustomer && (
+                          {!isCustomer && item.isLastInGroup && (
                             <div style={{ textAlign: 'right', marginTop: 4 }}>
-                              <span className="text-caption font-mono text-muted">
-                                {msg.delivery_status || 'Saved — not sent'}
+                              <span
+                                className="text-caption font-mono text-muted"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 3,
+                                  fontSize: '11px',
+                                }}
+                              >
+                                {msg.delivery_status === 'DELIVERED' || msg.delivery_status === 'SENT' ? (
+                                  <>
+                                    <Check size={12} style={{ color: 'var(--color-primary)' }} />
+                                    <span>{msg.delivery_status === 'DELIVERED' ? 'Delivered' : 'Sent'}</span>
+                                  </>
+                                ) : msg.delivery_status === 'FAILED' ? (
+                                  <span style={{ color: 'var(--color-danger)' }}>Delivery failed</span>
+                                ) : (
+                                  <span>{msg.delivery_status || 'Saved — not sent'}</span>
+                                )}
                               </span>
                             </div>
                           )}
@@ -720,25 +925,41 @@ export default function Support({
                           {note.created_at ? dateTime(note.created_at, timezone) : '—'}
                         </span>
                       </div>
-                      <div className="text-body" style={{ whiteSpace: 'pre-wrap' }}>
+                      <div className="text-body" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                         {note.content}
                       </div>
                     </div>
                   ))}
 
-                  {/* AI Suggested Reply Tile (Calm UnavailableState per spec) */}
-                  <div style={{ marginTop: 'var(--space-2)' }}>
-                    <UnavailableState
-                      owner="AI Intelligence"
-                      reason="Automated suggested reply requires an active grounded inference adapter."
-                    />
+                  {/* Collapsed / Subtle AI Copilot status indicator */}
+                  <div className="inbox-ai-badge-row">
+                    <span
+                      className="text-caption text-muted"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '11px' }}
+                    >
+                      <Sparkles size={12} style={{ color: 'var(--color-text-muted)' }} />
+                      AI Intelligence Copilot: Idle · Grounded inference adapter unmounted
+                    </span>
                   </div>
+
+                  {/* Scroll anchor */}
+                  <div ref={messagesEndRef} />
                 </div>
 
-                {/* Composer (Honest "Saved — not sent" label) */}
+                {/* Composer */}
                 <form className="inbox-composer-box" onSubmit={handleSendDraft}>
                   {composerBanner.text && (
                     <Banner variant={composerBanner.type}>{composerBanner.text}</Banner>
+                  )}
+
+                  {/* 24-hour Messenger Window Indicator */}
+                  {activeConversation?.channel === 'MESSENGER' && messengerWindowInfo && (
+                    <div
+                      className={`inbox-window-indicator ${messengerWindowInfo.isOpen ? 'active' : 'warning'}`}
+                    >
+                      {messengerWindowInfo.isOpen ? <Clock size={12} /> : <AlertTriangle size={12} />}
+                      <span className="font-semibold">{messengerWindowInfo.label}</span>
+                    </div>
                   )}
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -785,19 +1006,31 @@ export default function Support({
                     }
                     value={composerContent}
                     onChange={(e) => setComposerContent(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        handleSendDraft(e)
+                      }
+                    }}
                     rows={3}
                     aria-label="Composer input"
                   />
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">
-                      Execution status:{' '}
-                      <span className="font-mono">
-                        {composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
-                          ? 'LIVE SEND (META GRAPH API)'
-                          : 'SIMULATED / PREPARED'}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span className="text-caption text-muted">
+                        Execution status:{' '}
+                        <span className="font-mono font-semibold">
+                          {composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
+                            ? 'LIVE SEND (META GRAPH API)'
+                            : 'SIMULATED / PREPARED'}
+                        </span>
                       </span>
-                    </span>
+                      <span className="text-caption text-muted font-mono" style={{ fontSize: '11px' }}>
+                        Press <kbd style={{ padding: '1px 4px', background: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)', borderRadius: 3 }}>Enter ↵</kbd> to send, <kbd style={{ padding: '1px 4px', background: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)', borderRadius: 3 }}>Shift + Enter</kbd> for new line
+                      </span>
+                    </div>
+
                     <Button
                       type="submit"
                       variant="primary"
@@ -805,7 +1038,7 @@ export default function Support({
                       icon={Send}
                       loading={sendingComposer}
                       disabled={!composerContent.trim() || !canWrite}
-                      title={!canWrite ? 'Requires Operator role' : composerMode === 'message' && activeConversation?.channel === 'MESSENGER' ? 'Send reply' : 'Save draft record'}
+                      title={!canWrite ? 'Requires Operator role' : composerMode === 'message' && activeConversation?.channel === 'MESSENGER' ? 'Send reply to customer' : 'Save draft record'}
                     >
                       {composerMode === 'message'
                         ? activeConversation?.channel === 'MESSENGER'
@@ -833,26 +1066,17 @@ export default function Support({
             {activeConversation?.customer ? (
               <div className="stack-sm">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: '50%',
-                      background: 'var(--color-surface-subtle)',
-                      border: '1px solid var(--color-border)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 600,
-                      fontSize: 'var(--text-card)',
-                      color: 'var(--color-primary)',
-                    }}
-                  >
-                    {(activeConversation.customer_display_name || 'C').charAt(0).toUpperCase()}
-                  </div>
+                  <Avatar
+                    name={activeConversation.customer_display_name || activeConversation.display_name}
+                    src={activeConversation.avatar_url}
+                    channel={activeConversation.channel}
+                    size="lg"
+                    showChannelBadge
+                  />
                   <div>
                     <h4 className="font-semibold text-body" style={{ margin: 0 }}>
                       {activeConversation.customer_display_name ||
+                        activeConversation.display_name ||
                         `Customer #${activeConversation.customer?.id || activeConversation.customer}`}
                     </h4>
                     <span className="text-caption font-mono text-muted">
@@ -878,7 +1102,7 @@ export default function Support({
                   <span className="font-semibold text-caption text-secondary">METADATA &amp; STATUS</span>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Channel</span>
-                    <span className="font-mono text-caption">{activeConversation.channel || '—'}</span>
+                    <span className="font-mono text-caption">{(CHANNEL_CONFIG[activeConversation.channel] || {}).label || activeConversation.channel || '—'}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span className="text-caption text-muted">Priority</span>
@@ -905,10 +1129,76 @@ export default function Support({
                 </div>
               </div>
             ) : (
-              <EmptyState
-                title="Anonymous Visitor"
-                description="This conversation has no linked customer profile record."
-              />
+              <div className="stack-sm">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                  <Avatar
+                    name={activeConversation?.customer_display_name || activeConversation?.display_name}
+                    src={activeConversation?.avatar_url}
+                    channel={activeConversation?.channel}
+                    size="lg"
+                    showChannelBadge
+                  />
+                  <div>
+                    <h4 className="font-semibold text-body" style={{ margin: 0 }}>
+                      {activeConversation?.customer_display_name ||
+                        activeConversation?.display_name ||
+                        `Customer #${activeConversation?.id}`}
+                    </h4>
+                    <span className="text-caption font-mono text-muted">
+                      {activeConversation?.channel === 'MESSENGER'
+                        ? `PSID: ·${activeConversation?.short_id || '—'}`
+                        : `ID: ·${activeConversation?.short_id || activeConversation?.id}`}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: 'var(--space-2)' }}>
+                  <span className="badge badge-outline" style={{ fontSize: '11px', padding: '2px 8px' }}>
+                    {activeConversation?.channel === 'MESSENGER'
+                      ? 'Direct Facebook Messenger Contact'
+                      : activeConversation?.channel === 'WHATSAPP'
+                        ? 'Direct WhatsApp Contact'
+                        : 'Direct Channel Contact'}
+                  </span>
+                </div>
+
+                <div className="divider" style={{ margin: 'var(--space-3) 0' }} />
+
+                <div className="stack-sm">
+                  <span className="font-semibold text-caption text-secondary">CONTACT DETAILS</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="text-caption text-muted">Channel</span>
+                    <span className="font-mono text-caption">{(CHANNEL_CONFIG[activeConversation?.channel] || {}).label || activeConversation?.channel || '—'}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="text-caption text-muted">Short ID</span>
+                    <span className="font-mono text-caption">·{activeConversation?.short_id || '—'}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="text-caption text-muted">Started</span>
+                    <span className="font-mono text-caption">{activeConversation?.started_at ? relativeTime(activeConversation.started_at) : '—'}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="text-caption text-muted">Priority</span>
+                    <span className="font-mono text-caption font-semibold">{activeConversation?.priority || 'NORMAL'}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span className="text-caption text-muted">Status</span>
+                    <span className="font-mono text-caption">{activeConversation?.status || 'OPEN'}</span>
+                  </div>
+                </div>
+
+                <div className="divider" style={{ margin: 'var(--space-3) 0' }} />
+
+                <div className="surface card-padding" style={{ background: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}>
+                  <h5 className="font-semibold text-caption" style={{ margin: 0, marginBottom: 4 }}>
+                    Unlinked Channel Contact
+                  </h5>
+                  <p className="text-caption text-muted" style={{ margin: 0, fontSize: '12px' }}>
+                    No CRM customer profile is linked to this thread yet. Future messages from this contact will arrive here automatically.
+                  </p>
+                </div>
+              </div>
             )}
           </div>
         </div>
