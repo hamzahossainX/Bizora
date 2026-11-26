@@ -274,3 +274,11 @@ If a customer removes the app from their Facebook settings or loses admin rights
 - Page subscribed_apps reference — developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/
 - Tech Providers and Access Verification — developers.facebook.com/docs/development/release/tech-providers/
 - Business Verification — developers.facebook.com/documentation/development/release/business-verification
+
+---
+
+## 16. Browser Caching and Live Badge Polling
+
+- **Authenticated Page Cache Control:** All `/business/:path*` routes send `Cache-Control: private, no-store, must-revalidate` via `frontend/next.config.mjs`, and the Support workspace page enforces `export const dynamic = 'force-dynamic'` with 5-second fetch timeouts. Hashed `/_next/static/*` assets keep standard immutable caching. If a developer browser previously cached an older response before this header was added, clear site data once (`DevTools → Application → Storage → Clear site data`).
+- **Live Support Badge & Inbox Polling:** `AppShell` polls `GET /api/businesses/<id>/support/unread-count/` every **7 seconds** while the tab is visible (`document.visibilityState === 'visible'`), pauses when hidden, refreshes on `focus`, backs off exponentially on errors (up to 60s), and hides the badge when the count is `0`. It also updates the browser tab title (`(N) ...`).
+- **Inbox Thread Refresh & Mark-Read:** Opening an unread thread calls `POST /api/businesses/<id>/conversations/<pk>/mark-read/` and immediately notifies `AppShell` to refresh the badge. `Support` polls both the conversation list and active thread every 7 seconds with smart scroll preservation (showing a `New messages ↓` chip if the agent is scrolled up).
