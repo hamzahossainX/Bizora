@@ -8,7 +8,10 @@ async function signIn(page, username) {
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/workspace$/)
-  await page.getByRole('link', { name: /Open workspace for/ }).first().click()
+  await page
+    .getByRole('link', { name: /Open workspace for/ })
+    .first()
+    .click()
   await expect(page).toHaveURL(/\/business\/\d+\/overview$/)
   return new URL(page.url()).pathname.split('/')[2]
 }

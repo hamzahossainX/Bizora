@@ -19,6 +19,7 @@ import {
   ArrowDown,
 } from 'lucide-react'
 import { SCHEDULE_PRESETS, OVERRIDE_MODES } from '@/lib/docs/config'
+import { ConfirmDialog } from '@/components/ui'
 
 export function DocsAdminPanel({ isOpen, onClose, config, onUpdateConfig, content, onUpdateContent }) {
   const [activeTab, setActiveTab] = useState('visibility') // 'visibility' | 'content' | 'team'
@@ -39,6 +40,7 @@ export function DocsAdminPanel({ isOpen, onClose, config, onUpdateConfig, conten
   // Status flags
   const [isSaving, setIsSaving] = useState(false)
   const [statusNotice, setStatusNotice] = useState(null)
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
 
   if (!isOpen) return null
 
@@ -118,8 +120,11 @@ export function DocsAdminPanel({ isOpen, onClose, config, onUpdateConfig, conten
     }
   }
 
-  const handleResetToFactory = async () => {
-    if (!confirm('Reset all documentation content and team profiles to default factory settings?')) return
+  const handleResetToFactory = () => {
+    setResetConfirmOpen(true)
+  }
+
+  const performResetToFactory = async () => {
     setIsSaving(true)
     try {
       const res = await fetch('/api/docs/content', {
@@ -138,6 +143,7 @@ export function DocsAdminPanel({ isOpen, onClose, config, onUpdateConfig, conten
       setStatusNotice({ type: 'error', text: 'Failed to reset content.' })
     } finally {
       setIsSaving(false)
+      setResetConfirmOpen(false)
     }
   }
 
@@ -704,6 +710,17 @@ export function DocsAdminPanel({ isOpen, onClose, config, onUpdateConfig, conten
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        onConfirm={performResetToFactory}
+        title="Reset Documentation"
+        message="Reset all documentation content and team profiles to default factory settings?"
+        confirmLabel="Reset to Factory"
+        variant="danger"
+        isLoading={isSaving}
+      />
     </div>
   )
 }

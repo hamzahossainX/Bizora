@@ -93,7 +93,10 @@ test('statusTone maps exact enum codes correctly, distinguishing INACTIVE from A
   assert.equal(statusTone('SUGGESTED'), 'ai')
   assert.equal(statusTone('FAILED'), 'danger')
   assert.equal(statusTone('PENDING'), 'warning')
+  assert.equal(statusTone('SCHEDULED'), 'warning')
   assert.equal(statusTone('PAID'), 'success')
+  assert.equal(statusTone('CONNECTED'), 'success')
+  assert.equal(statusTone('DISCONNECTED'), 'danger')
 })
 
 test('statusText produces honest wording per spec', () => {

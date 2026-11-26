@@ -63,9 +63,7 @@ export default async function SupportWorkspacePage({ params, searchParams }) {
     : { ok: true, data: null }
 
   const conversationsError =
-    conversationsRes.ok === false
-      ? conversationsRes.data?.detail || 'Failed to load conversations.'
-      : ''
+    conversationsRes.ok === false ? conversationsRes.data?.detail || 'Failed to load conversations.' : ''
 
   return (
     <div className="workspace-page stack-lg">

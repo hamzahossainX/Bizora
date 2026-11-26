@@ -5,10 +5,7 @@
  */
 export function computeSupportBadgeCount(conversations = []) {
   if (!Array.isArray(conversations) || conversations.length === 0) return 0
-  const unreadSum = conversations.reduce(
-    (acc, conv) => acc + (Number(conv.unread_count) || 0),
-    0,
-  )
+  const unreadSum = conversations.reduce((acc, conv) => acc + (Number(conv.unread_count) || 0), 0)
   if (unreadSum > 0) return unreadSum
   return conversations.filter((c) => c.status === 'OPEN').length
 }

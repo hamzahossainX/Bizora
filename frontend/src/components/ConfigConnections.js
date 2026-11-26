@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Banner, Button, StatusChip } from '@/components/ui'
+import { Banner, Button, StatusChip, ConfirmDialog } from '@/components/ui'
 import { clientApi } from '@/lib/clientApi'
 import { providersPath } from '@/lib/configuration/paths'
 import { normalizePage } from '@/lib/configuration/normalize'
@@ -18,6 +18,7 @@ export default function ConfigConnections({ businessId, role, timezone }) {
   const [messengerLoading, setMessengerLoading] = useState(false)
   const [messengerActionLoading, setMessengerActionLoading] = useState(false)
   const [messengerBanner, setMessengerBanner] = useState({ type: '', text: '' })
+  const [disconnectConfirmOpen, setDisconnectConfirmOpen] = useState(false)
 
   const canManage = role === 'OWNER' || role === 'MANAGER'
 
@@ -57,10 +58,11 @@ export default function ConfigConnections({ businessId, role, timezone }) {
     }
   }, [businessId])
 
-  const handleDisconnectMessenger = async () => {
-    if (!confirm('Are you sure you want to disconnect Facebook Messenger? Historical threads will be preserved, but you will not receive new messages.')) {
-      return
-    }
+  const handleDisconnectMessenger = () => {
+    setDisconnectConfirmOpen(true)
+  }
+
+  const performDisconnectMessenger = async () => {
     setMessengerActionLoading(true)
     setMessengerBanner({ type: '', text: '' })
     try {
@@ -73,6 +75,7 @@ export default function ConfigConnections({ businessId, role, timezone }) {
       setMessengerBanner({ type: 'danger', text: err.detail || err.message || 'Disconnect failed.' })
     } finally {
       setMessengerActionLoading(false)
+      setDisconnectConfirmOpen(false)
     }
   }
 
@@ -105,11 +108,19 @@ export default function ConfigConnections({ businessId, role, timezone }) {
 
       {/* Facebook Messenger Dedicated Integration Card */}
       <div className="card" style={{ padding: 'var(--space-4, 16px)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '8px',
+          }}
+        >
           <div>
             <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Facebook Page Messenger</h3>
             <p className="text-caption text-secondary" style={{ margin: '4px 0 0 0' }}>
-              Connect your official Facebook Page for inbound messaging and human agent replies in the Support Unified Inbox.
+              Connect your official Facebook Page for inbound messaging and human agent replies in the Support
+              Unified Inbox.
             </p>
           </div>
           {messengerStatus && (
@@ -123,11 +134,21 @@ export default function ConfigConnections({ businessId, role, timezone }) {
           </div>
         )}
 
-        <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+        <div
+          style={{
+            marginTop: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
           <div>
             {messengerStatus?.connected ? (
               <span className="text-caption font-mono">
-                Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID: {messengerStatus.page_id})
+                Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID:{' '}
+                {messengerStatus.page_id})
               </span>
             ) : (
               <span className="text-caption text-secondary">
@@ -177,7 +198,17 @@ export default function ConfigConnections({ businessId, role, timezone }) {
         role={role}
         timezone={timezone}
       />
+
+      <ConfirmDialog
+        isOpen={disconnectConfirmOpen}
+        onClose={() => setDisconnectConfirmOpen(false)}
+        onConfirm={performDisconnectMessenger}
+        title="Disconnect Facebook Messenger"
+        message="Are you sure you want to disconnect Facebook Messenger? Historical threads will be preserved, but you will not receive new messages."
+        confirmLabel="Disconnect"
+        variant="danger"
+        isLoading={messengerActionLoading}
+      />
     </div>
   )
 }
-

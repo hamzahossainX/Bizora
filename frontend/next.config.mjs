@@ -14,9 +14,7 @@ const nextConfig = {
       },
       {
         source: '/business/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 'private, no-store, must-revalidate' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, must-revalidate' }],
       },
     ]
   },
