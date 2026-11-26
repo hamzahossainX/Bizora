@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Sparkles, Zap, Package, ShieldCheck, Lock, ArrowRight } from 'lucide-react';
 import { useSessionStore } from '@/stores/session-store';
 import { isApiError, toUserMessage } from '@/lib/api/errors';
 import { safeNextPath } from '@/lib/auth/redirect';
@@ -164,144 +164,310 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   const nextQuery = nextParam ? `?next=${encodeURIComponent(nextParam)}` : '';
 
-  return (
-    <div className="mx-auto max-w-md py-16 px-4">
-      <div className="mb-8 text-center space-y-2">
-        <h1 className="font-display text-display-lg text-fg">
-          {mode === 'sign-in' ? 'Sign in' : 'Create your account'}
-        </h1>
-        <p className="text-body text-fg-muted">
-          {mode === 'sign-in' ? 'Welcome back.' : 'Track orders and check out faster.'}
-        </p>
-      </div>
+  if (mode === 'register') {
+    return (
+      <div className="py-12 lg:py-20 px-4 sm:px-6">
+        <div className="mx-auto max-w-5xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            {/* Left Column: Brand Story & Member Benefits */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-surface-2 border border-border text-caption font-medium text-fg">
+                <Sparkles size={14} className="text-accent" />
+                <span>Join the Bizora Community</span>
+              </div>
 
-      <form noValidate onSubmit={handleSubmit} className="space-y-6">
-        {formAlert && (
-          <p
-            role="alert"
-            className="rounded-md border border-danger/30 bg-danger/10 p-4 text-small text-danger font-medium"
-          >
-            {formAlert}
-          </p>
-        )}
-
-        {mode === 'register' && (
-          <div className="grid grid-cols-2 gap-4">
-            <Field id="register-firstName" label="First name" error={errors.firstName}>
-              {(aria) => (
-                <Input
-                  {...aria}
-                  name="firstName"
-                  type="text"
-                  autoComplete="given-name"
-                  value={values.firstName}
-                  onChange={handleChange}
-                />
-              )}
-            </Field>
-
-            <Field id="register-lastName" label="Last name" error={errors.lastName}>
-              {(aria) => (
-                <Input
-                  {...aria}
-                  name="lastName"
-                  type="text"
-                  autoComplete="family-name"
-                  value={values.lastName}
-                  onChange={handleChange}
-                />
-              )}
-            </Field>
-          </div>
-        )}
-
-        <Field id={`${mode}-email`} label="Email" error={errors.email}>
-          {(aria) => (
-            <div>
-              <Input
-                {...aria}
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={values.email}
-                onChange={handleChange}
-              />
-              {emailTaken && (
-                <p className="mt-2 text-small">
-                  <Link
-                    href={`/account/sign-in${nextQuery}`}
-                    className="text-accent underline font-medium hover:text-accent/80"
-                  >
-                    Sign in instead
-                  </Link>
+              <div className="space-y-3">
+                <h1 className="font-display text-display-lg text-fg tracking-tight">
+                  Create your account
+                </h1>
+                <p className="text-body text-fg-muted leading-relaxed">
+                  Join our community of mindful shoppers. Experience seamless checkout, real-time
+                  order tracking, and curated artisanal collections.
                 </p>
-              )}
-            </div>
-          )}
-        </Field>
+              </div>
 
-        <Field
-          id={`${mode}-password`}
-          label="Password"
-          hint={mode === 'register' ? 'At least 8 characters.' : undefined}
-          error={errors.password}
-        >
-          {(aria) => (
-            <div className="relative flex items-center">
-              <Input
-                {...aria}
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-                value={values.password}
-                onChange={handleChange}
-                className="pr-12"
-              />
-              <IconButton
-                type="button"
-                variant="ghost"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-1 text-fg-muted hover:text-fg"
+              {/* Member Perks */}
+              <div className="space-y-4 pt-2">
+                <div className="flex items-start gap-3.5">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 border border-border text-fg">
+                    <Zap size={18} className="text-accent" />
+                  </div>
+                  <div>
+                    <h2 className="text-body-sm font-semibold text-fg">Faster, 1-Click Checkout</h2>
+                    <p className="text-caption text-fg-muted">
+                      Save multiple addresses and default payment methods securely.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 border border-border text-fg">
+                    <Package size={18} className="text-accent" />
+                  </div>
+                  <div>
+                    <h2 className="text-body-sm font-semibold text-fg">Live Order Tracking</h2>
+                    <p className="text-caption text-fg-muted">
+                      Track your order live from artisan workshop to your doorstep.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 border border-border text-fg">
+                    <ShieldCheck size={18} className="text-accent" />
+                  </div>
+                  <div>
+                    <h2 className="text-body-sm font-semibold text-fg">7-Day Easy Returns</h2>
+                    <p className="text-caption text-fg-muted">
+                      Enjoy peace of mind with our dedicated customer care team.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Trust Callout */}
+              <div className="flex items-center gap-2.5 pt-4 text-caption text-fg-muted border-t border-border">
+                <Lock size={15} className="text-accent shrink-0" />
+                <span>256-bit bank-grade encryption · Your data is never sold</span>
+              </div>
+            </div>
+
+            {/* Right Column: Registration Card */}
+            <div className="lg:col-span-7">
+              <div className="rounded-2xl border border-border bg-surface p-7 sm:p-9 shadow-card">
+                <div className="mb-6 space-y-1">
+                  <h2 className="font-display text-title font-semibold text-fg">
+                    Get started in 30 seconds
+                  </h2>
+                  <p className="text-body-sm text-fg-muted">Track orders and check out faster.</p>
+                </div>
+
+                <form noValidate onSubmit={handleSubmit} className="space-y-5">
+                  {formAlert && (
+                    <p
+                      role="alert"
+                      className="rounded-md border border-danger/30 bg-danger/10 p-4 text-small text-danger font-medium"
+                    >
+                      {formAlert}
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field id="register-firstName" label="First name" error={errors.firstName}>
+                      {(aria) => (
+                        <Input
+                          {...aria}
+                          name="firstName"
+                          type="text"
+                          autoComplete="given-name"
+                          placeholder="e.g. Nadia"
+                          value={values.firstName}
+                          onChange={handleChange}
+                        />
+                      )}
+                    </Field>
+
+                    <Field id="register-lastName" label="Last name" error={errors.lastName}>
+                      {(aria) => (
+                        <Input
+                          {...aria}
+                          name="lastName"
+                          type="text"
+                          autoComplete="family-name"
+                          placeholder="e.g. Rahman"
+                          value={values.lastName}
+                          onChange={handleChange}
+                        />
+                      )}
+                    </Field>
+                  </div>
+
+                  <Field id="register-email" label="Email" error={errors.email}>
+                    {(aria) => (
+                      <div>
+                        <Input
+                          {...aria}
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder="name@example.com"
+                          value={values.email}
+                          onChange={handleChange}
+                        />
+                        {emailTaken && (
+                          <p className="mt-2 text-small">
+                            <Link
+                              href={`/account/sign-in${nextQuery}`}
+                              className="text-accent underline font-medium hover:text-accent/80"
+                            >
+                              Sign in instead
+                            </Link>
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </Field>
+
+                  <Field
+                    id="register-password"
+                    label="Password"
+                    hint="At least 8 characters."
+                    error={errors.password}
+                  >
+                    {(aria) => (
+                      <div className="relative flex items-center">
+                        <Input
+                          {...aria}
+                          name="password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          placeholder="••••••••"
+                          value={values.password}
+                          onChange={handleChange}
+                          className="pr-12"
+                        />
+                        <IconButton
+                          type="button"
+                          variant="ghost"
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          aria-pressed={showPassword}
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          className="absolute right-1 text-fg-muted hover:text-fg"
+                        >
+                          {showPassword ? (
+                            <EyeOff size={18} aria-hidden="true" />
+                          ) : (
+                            <Eye size={18} aria-hidden="true" />
+                          )}
+                        </IconButton>
+                      </div>
+                    )}
+                  </Field>
+
+                  <div className="pt-2">
+                    <Button type="submit" size="lg" loading={submitting} className="w-full">
+                      Create account
+                    </Button>
+                  </div>
+
+                  <p className="text-caption text-fg-muted text-center leading-normal">
+                    By creating an account, you agree to Bizora&apos;s{' '}
+                    <Link href="/about" className="underline hover:text-fg">
+                      Terms
+                    </Link>{' '}
+                    and{' '}
+                    <Link href="/about" className="underline hover:text-fg">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                </form>
+
+                <div className="mt-6 pt-6 border-t border-border text-center text-body-sm text-fg-muted">
+                  <p>
+                    Already have an account?{' '}
+                    <Link
+                      href={`/account/sign-in${nextQuery}`}
+                      className="text-accent font-semibold hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>Sign in</span>
+                      <ArrowRight size={14} />
+                    </Link>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // mode === 'sign-in'
+  return (
+    <div className="py-12 lg:py-20 px-4">
+      <div className="mx-auto max-w-md">
+        <div className="rounded-2xl border border-border bg-surface p-7 sm:p-9 shadow-card">
+          <div className="mb-8 text-center space-y-2">
+            <h1 className="font-display text-display-lg text-fg tracking-tight">Sign in</h1>
+            <p className="text-body text-fg-muted">Welcome back.</p>
+          </div>
+
+          <form noValidate onSubmit={handleSubmit} className="space-y-5">
+            {formAlert && (
+              <p
+                role="alert"
+                className="rounded-md border border-danger/30 bg-danger/10 p-4 text-small text-danger font-medium"
               >
-                {showPassword ? (
-                  <EyeOff size={18} aria-hidden="true" />
-                ) : (
-                  <Eye size={18} aria-hidden="true" />
-                )}
-              </IconButton>
+                {formAlert}
+              </p>
+            )}
+
+            <Field id="sign-in-email" label="Email" error={errors.email}>
+              {(aria) => (
+                <Input
+                  {...aria}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  value={values.email}
+                  onChange={handleChange}
+                />
+              )}
+            </Field>
+
+            <Field id="sign-in-password" label="Password" error={errors.password}>
+              {(aria) => (
+                <div className="relative flex items-center">
+                  <Input
+                    {...aria}
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={values.password}
+                    onChange={handleChange}
+                    className="pr-12"
+                  />
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-1 text-fg-muted hover:text-fg"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={18} aria-hidden="true" />
+                    ) : (
+                      <Eye size={18} aria-hidden="true" />
+                    )}
+                  </IconButton>
+                </div>
+              )}
+            </Field>
+
+            <div className="pt-2">
+              <Button type="submit" size="lg" loading={submitting} className="w-full">
+                Sign in
+              </Button>
             </div>
-          )}
-        </Field>
+          </form>
 
-        <Button type="submit" size="lg" loading={submitting} className="w-full">
-          {mode === 'sign-in' ? 'Sign in' : 'Create account'}
-        </Button>
-      </form>
-
-      <div className="mt-8 text-center text-small text-fg-muted">
-        {mode === 'sign-in' ? (
-          <p>
-            New here?{' '}
-            <Link
-              href={`/account/register${nextQuery}`}
-              className="text-accent underline font-medium hover:text-accent/80"
-            >
-              Create an account
-            </Link>
-          </p>
-        ) : (
-          <p>
-            Already have an account?{' '}
-            <Link
-              href={`/account/sign-in${nextQuery}`}
-              className="text-accent underline font-medium hover:text-accent/80"
-            >
-              Sign in
-            </Link>
-          </p>
-        )}
+          <div className="mt-8 pt-6 border-t border-border text-center text-body-sm text-fg-muted">
+            <p>
+              New here?{' '}
+              <Link
+                href={`/account/register${nextQuery}`}
+                className="text-accent font-semibold hover:underline inline-flex items-center gap-1"
+              >
+                <span>Create an account</span>
+                <ArrowRight size={14} />
+              </Link>
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

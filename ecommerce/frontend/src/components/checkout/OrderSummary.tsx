@@ -1,5 +1,6 @@
 import * as React from 'react';
 import Image from 'next/image';
+import { Lock } from 'lucide-react';
 import { formatMoney } from '@/lib/format/money';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
@@ -23,7 +24,7 @@ export default function OrderSummary({
   const taxRatePercent = quote ? quote.taxRateBps / 100 : 5;
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-6 space-y-6">
+    <div className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-card space-y-6">
       <h2 className="text-title font-semibold text-fg">Order summary</h2>
 
       <ul className="divide-y divide-border">
@@ -115,6 +116,11 @@ export default function OrderSummary({
           </div>
         </div>
       )}
+
+      <div className="pt-2 border-t border-border flex items-center justify-center gap-2 text-caption text-fg-muted">
+        <Lock size={13} className="text-accent" />
+        <span>Encrypted & Verified Checkout</span>
+      </div>
     </div>
   );
 }

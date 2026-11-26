@@ -68,3 +68,8 @@ coverage.xml
 # Local credentials
 .env
 credentials.local.json
+
+# Internal planning and prompt documents
+ecommerce/plan/
+plan/
+

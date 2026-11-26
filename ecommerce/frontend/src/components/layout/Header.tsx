@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
 import { useUiStore } from '@/stores/ui-store';
 import { Container } from '@/components/ui/Container';
@@ -14,20 +14,19 @@ import ThemeToggle from './ThemeToggle';
 import MobileNav from './MobileNav';
 import type { Category } from '@/lib/api/types';
 
-function MainNavInner({ categories }: { categories: Category[] }) {
+function MainNavInner() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const currentCategory = searchParams ? searchParams.get('category') : null;
 
   const isHomeActive = pathname === '/';
-  const isShopAllActive = pathname === '/shop' && !currentCategory;
+  const isShopActive = pathname === '/shop' || pathname.startsWith('/products');
+  const isAboutActive = pathname === '/about';
 
   return (
-    <nav aria-label="Main" className="hidden lg:flex items-center gap-7">
+    <nav aria-label="Main" className="hidden lg:flex items-center gap-8">
       <Link
         href="/"
         aria-current={isHomeActive ? 'page' : undefined}
-        className={`relative py-2 text-body-sm font-medium transition-colors ${
+        className={`relative py-2 text-body font-medium transition-colors ${
           isHomeActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
         }`}
       >
@@ -41,54 +40,41 @@ function MainNavInner({ categories }: { categories: Category[] }) {
 
       <Link
         href="/shop"
-        aria-current={isShopAllActive ? 'page' : undefined}
-        className={`relative py-2 text-body-sm font-medium transition-colors ${
-          isShopAllActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
+        aria-current={isShopActive ? 'page' : undefined}
+        className={`relative py-2 text-body font-medium transition-colors ${
+          isShopActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
         }`}
       >
-        <span>Shop all</span>
+        <span>Shop</span>
         <span
           className={`absolute inset-x-0 bottom-0 h-0.5 bg-accent origin-left transition-transform duration-200 ${
-            isShopAllActive ? 'scale-x-100' : 'scale-x-0'
+            isShopActive ? 'scale-x-100' : 'scale-x-0'
           }`}
         />
       </Link>
 
-      {categories.map((cat) => {
-        const isActive = pathname === '/shop' && currentCategory === cat.slug;
-        return (
-          <Link
-            key={cat.id}
-            href={`/shop?category=${cat.slug}`}
-            aria-current={isActive ? 'page' : undefined}
-            className={`relative py-2 text-body-sm font-medium transition-colors ${
-              isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
-            }`}
-          >
-            <span>{cat.name}</span>
-            <span
-              className={`absolute inset-x-0 bottom-0 h-0.5 bg-accent origin-left transition-transform duration-200 ${
-                isActive ? 'scale-x-100' : 'scale-x-0'
-              }`}
-            />
-          </Link>
-        );
-      })}
-
       <Link
-        href="/#about"
-        className="relative py-2 text-body-sm font-medium text-fg-muted hover:text-fg transition-colors"
+        href="/about"
+        aria-current={isAboutActive ? 'page' : undefined}
+        className={`relative py-2 text-body font-medium transition-colors ${
+          isAboutActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
+        }`}
       >
         <span>About</span>
+        <span
+          className={`absolute inset-x-0 bottom-0 h-0.5 bg-accent origin-left transition-transform duration-200 ${
+            isAboutActive ? 'scale-x-100' : 'scale-x-0'
+          }`}
+        />
       </Link>
     </nav>
   );
 }
 
-function MainNav({ categories }: { categories: Category[] }) {
+function MainNav() {
   return (
     <React.Suspense fallback={null}>
-      <MainNavInner categories={categories} />
+      <MainNavInner />
     </React.Suspense>
   );
 }
@@ -145,7 +131,7 @@ export default function Header({
             </Link>
           </div>
 
-          <MainNav categories={categories} />
+          <MainNav />
 
           <div className="flex items-center gap-1 sm:gap-2">
             <SearchButton />

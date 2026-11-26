@@ -77,7 +77,7 @@ describe('SF-11 Store Shell', () => {
   });
 
   describe('Header', () => {
-    it('renders logo, main navigation with active category link, and shell controls', () => {
+    it('renders logo, professional main navigation links, and shell controls', () => {
       render(<Header storeName="Aurelo" categories={mockCategories} />);
 
       const logo = screen.getByRole('link', { name: 'Aurelo home' });
@@ -86,12 +86,14 @@ describe('SF-11 Store Shell', () => {
       const mainNav = screen.getByRole('navigation', { name: 'Main' });
       expect(mainNav).toBeInTheDocument();
 
-      const shopAllLink = screen.getByRole('link', { name: 'Shop all' });
-      expect(shopAllLink).toHaveAttribute('href', '/shop');
+      const homeLink = screen.getByRole('link', { name: 'Home' });
+      expect(homeLink).toHaveAttribute('href', '/');
 
-      const linenLink = screen.getByRole('link', { name: 'Linen & Textiles' });
-      expect(linenLink).toHaveAttribute('aria-current', 'page');
-      expect(linenLink).toHaveAttribute('href', '/shop?category=linen');
+      const shopLink = screen.getByRole('link', { name: 'Shop' });
+      expect(shopLink).toHaveAttribute('href', '/shop');
+
+      const aboutLink = screen.getByRole('link', { name: 'About' });
+      expect(aboutLink).toHaveAttribute('href', '/about');
 
       expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();

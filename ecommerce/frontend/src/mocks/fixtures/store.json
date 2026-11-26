@@ -45,13 +45,19 @@
     {
       "id": "cod",
       "label": "Cash on delivery",
-      "description": "Pay when your order arrives.",
+      "description": "Pay with cash when your order arrives at your doorstep (ক্যাশ অন ডেলিভারি).",
+      "enabled": true
+    },
+    {
+      "id": "bkash",
+      "label": "bKash / Nagad / Mobile Banking",
+      "description": "Pay securely via your bKash or Nagad wallet.",
       "enabled": true
     },
     {
       "id": "card",
       "label": "Card payment",
-      "description": "Coming soon.",
+      "description": "Visa, Mastercard, American Express (coming soon).",
       "enabled": false
     }
   ],
