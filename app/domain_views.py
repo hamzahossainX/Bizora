@@ -90,6 +90,10 @@ class ResourceList(DomainAPIView):
                 require(value is not None and timezone.is_aware(value) and date_field, 'INVALID_FILTER', 'Date filters require an ISO timestamp with offset.')
                 qs = qs.filter(**{date_field + '__' + op: value})
         ordering = request.query_params.get('ordering', 'newest')
+        if ordering in ('-started_at', '-created_at', '-occurred_at', '-ordered_at'):
+            ordering = 'newest'
+        elif ordering in ('started_at', 'created_at', 'occurred_at', 'ordered_at'):
+            ordering = 'oldest'
         require(ordering in ('newest', 'oldest'), 'INVALID_FILTER', 'Use newest or oldest ordering.')
         order_field = date_field or 'pk'
         return self.page(qs.order_by(('-' if ordering == 'newest' else '') + order_field, ('-' if ordering == 'newest' else '') + 'pk'), request)

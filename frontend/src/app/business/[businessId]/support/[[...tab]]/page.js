@@ -26,13 +26,13 @@ export default async function SupportWorkspacePage({ params, searchParams }) {
 
   // Pre-fetch conversations, support queue, and calls in parallel
   const [conversationsRes, queueRes, callsRes, resolvedRes] = await Promise.all([
-    serverApi(businessApiPath(businessId, 'conversations/?page_size=50&ordering=-started_at')).catch(() => ({
+    serverApi(businessApiPath(businessId, 'conversations/?page_size=50&ordering=newest')).catch(() => ({
       data: { count: 0, results: [] },
     })),
     serverApi(businessApiPath(businessId, 'support-queue/?page_size=50')).catch(() => ({
       data: { count: 0, results: [] },
     })),
-    serverApi(businessApiPath(businessId, 'calls/?page_size=50&ordering=-started_at')).catch(() => ({
+    serverApi(businessApiPath(businessId, 'calls/?page_size=50&ordering=newest')).catch(() => ({
       data: { count: 0, results: [] },
     })),
     serverApi(businessApiPath(businessId, 'conversations/?status=RESOLVED&page_size=1')).catch(() => ({
