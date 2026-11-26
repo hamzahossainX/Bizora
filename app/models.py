@@ -126,16 +126,66 @@ class IntegrationConnection(models.Model):
     external_account_id = models.CharField(max_length=255, null=True)
     external_account_name = models.CharField(max_length=255, null=True)
     config = models.JSONField(null=True)
+    channel = models.CharField(max_length=50, null=True, blank=True)
     is_mock = models.BooleanField(default=True)
     last_synced_at = models.DateTimeField(null=True)
     last_successful_sync_at = models.DateTimeField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def clean(self):
+        super().clean()
+        if self.integration_source_id and getattr(self.integration_source, 'key', '') == 'messenger':
+            if not self.channel:
+                self.channel = 'MESSENGER'
+        if self.status == 'CONNECTED' and (self.channel == 'MESSENGER' or (self.integration_source_id and getattr(self.integration_source, 'key', '') == 'messenger')):
+            conflict_biz = IntegrationConnection.objects.filter(
+                business_id=self.business_id,
+                status='CONNECTED',
+                channel='MESSENGER',
+            )
+            if self.pk:
+                conflict_biz = conflict_biz.exclude(pk=self.pk)
+            if conflict_biz.exists():
+                raise ValidationError({'business': 'A business cannot have more than one active Facebook Messenger connection.'})
+
+            if self.external_account_id:
+                conflict_page = IntegrationConnection.objects.filter(
+                    status='CONNECTED',
+                    channel='MESSENGER',
+                    external_account_id=self.external_account_id,
+                )
+                if self.pk:
+                    conflict_page = conflict_page.exclude(pk=self.pk)
+                if conflict_page.exists():
+                    raise ValidationError({'external_account_id': 'This Facebook Page is already actively connected to another workspace.'})
+
+    def save(self, *args, **kwargs):
+        if self.integration_source_id and not self.channel:
+            try:
+                if self.integration_source and self.integration_source.key == 'messenger':
+                    self.channel = 'MESSENGER'
+            except Exception:
+                pass
+        self.clean()
+        super().save(*args, **kwargs)
+
     class Meta:
         db_table = 'integration_connections'
         indexes = [
             models.Index(fields=['business', 'integration_source'], name='idx_ic_bi_ed5ceb0a'),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['business', 'channel'],
+                condition=models.Q(status='CONNECTED', channel='MESSENGER'),
+                name='uniq_active_messenger_per_business',
+            ),
+            models.UniqueConstraint(
+                fields=['channel', 'external_account_id'],
+                condition=models.Q(status='CONNECTED', channel='MESSENGER', external_account_id__isnull=False),
+                name='uniq_active_messenger_page',
+            ),
         ]
 
 

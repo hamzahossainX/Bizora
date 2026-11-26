@@ -1,5 +1,6 @@
 from django.urls import include, path
 from app import frontend_auth
+from app import webhook_views
 
 from app.views import (
     AiActionApprovalView,
@@ -29,6 +30,7 @@ urlpatterns = [
     path('businesses/<int:business_id>/intelligence/', include('app.business_intelligence.urls')),
     path('businesses/<int:business_id>/graph/', include('app.business_graph.urls')),
     path('businesses/<int:business_id>/knowledge/', include('app.knowledge_api.urls')),
+    path('webhooks/meta/messenger/', webhook_views.MetaMessengerWebhookView.as_view(), name='meta-messenger-webhook'),
     path('frontend/session/', frontend_auth.frontend_session, name='frontend-session'),
     path('frontend/login/', frontend_auth.frontend_login, name='frontend-login'),
     path('frontend/logout/', frontend_auth.frontend_logout, name='frontend-logout'),
@@ -113,6 +115,8 @@ urlpatterns += [
 ]
 
 urlpatterns.append(path('businesses/<int:business_id>/messages/<int:pk>/read/', domain.MessageReadView.as_view()))
+urlpatterns.append(path('businesses/<int:business_id>/support/unread-count/', domain.SupportUnreadCountView.as_view()))
+urlpatterns.append(path('businesses/<int:business_id>/conversations/<int:pk>/mark-read/', domain.ConversationMarkReadView.as_view()))
 
 urlpatterns += [
     path('businesses/<int:business_id>/conversations/<int:pk>/priority/', domain.PriorityView.as_view()),
@@ -134,6 +138,17 @@ urlpatterns += [
 urlpatterns.append(path('businesses/<int:business_id>/contracts/<slug:owner>/<slug:capability>/',domain.DomainContractView.as_view()))
 
 from app import dialyra_views as dialyra
+from app import messenger_views as messenger_api
+
+urlpatterns += [
+    path('businesses/<int:business_id>/conversations/<int:conversation_id>/messenger/reply/', messenger_api.MessengerReplyView.as_view(), name='messenger-reply'),
+    path('businesses/<int:business_id>/integrations/messenger/status/', messenger_api.MessengerStatusView.as_view(), name='messenger-status'),
+    path('businesses/<int:business_id>/integrations/messenger/oauth/start/', messenger_api.MessengerOAuthStartView.as_view(), name='messenger-oauth-start'),
+    path('businesses/<int:business_id>/integrations/messenger/oauth/callback/', messenger_api.MessengerOAuthCallbackView.as_view(), name='messenger-oauth-callback'),
+    path('businesses/<int:business_id>/integrations/messenger/connect/', messenger_api.MessengerConnectView.as_view(), name='messenger-connect'),
+    path('businesses/<int:business_id>/integrations/messenger/disconnect/', messenger_api.MessengerDisconnectView.as_view(), name='messenger-disconnect'),
+]
+
 
 urlpatterns += [
     path('businesses/<int:business_id>/dialyra/status/', dialyra.DialyraStatusView.as_view(), name='dialyra-status'),

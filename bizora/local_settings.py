@@ -14,8 +14,17 @@ DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
+
+META_GRAPH_API_VERSION = os.environ.get("META_GRAPH_API_VERSION", "v27.0")
+META_APP_ID = os.environ.get("META_APP_ID")
+META_APP_SECRET = os.environ.get("META_APP_SECRET")
+META_VERIFY_TOKEN = os.environ.get("META_VERIFY_TOKEN")
+META_OAUTH_CONFIG_ID = os.environ.get("META_OAUTH_CONFIG_ID")
+MESSENGER_ENCRYPTION_KEY = os.environ.get("MESSENGER_ENCRYPTION_KEY")
+
 _data_dir = Path(os.environ.get('BIZORA_DATA_DIR', '/tmp/bizora-local'))
-_data_dir.mkdir(parents=True, exist_ok=True)
+if not _data_dir.exists():
+    _data_dir.mkdir(parents=True, exist_ok=True)
 DATABASES = {'default': {
     'ENGINE': 'django.db.backends.sqlite3',
     'NAME': _data_dir / 'development.sqlite3',

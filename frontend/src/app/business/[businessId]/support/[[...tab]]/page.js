@@ -24,21 +24,48 @@ export default async function SupportWorkspacePage({ params, searchParams }) {
 
   const currentTab = (tabSegments && tabSegments[0]) || query?.tab || 'inbox'
 
-  // Pre-fetch conversations, support queue, and calls in parallel
+  // Pre-fetch conversations, support queue, and calls in parallel (5s timeout each)
   const [conversationsRes, queueRes, callsRes, resolvedRes] = await Promise.all([
-    serverApi(businessApiPath(businessId, 'conversations/?page_size=50&ordering=-started_at')).catch(() => ({
+    serverApi(businessApiPath(businessId, 'conversations/?page_size=50&ordering=newest'), {
+      timeoutMs: 5000,
+    }).catch(() => ({
+      ok: false,
       data: { count: 0, results: [] },
     })),
-    serverApi(businessApiPath(businessId, 'support-queue/?page_size=50')).catch(() => ({
+    serverApi(businessApiPath(businessId, 'support-queue/?page_size=50'), {
+      timeoutMs: 5000,
+    }).catch(() => ({
+      ok: false,
       data: { count: 0, results: [] },
     })),
-    serverApi(businessApiPath(businessId, 'calls/?page_size=50&ordering=-started_at')).catch(() => ({
+    serverApi(businessApiPath(businessId, 'calls/?page_size=50&ordering=newest'), {
+      timeoutMs: 5000,
+    }).catch(() => ({
+      ok: false,
       data: { count: 0, results: [] },
     })),
-    serverApi(businessApiPath(businessId, 'conversations/?status=RESOLVED&page_size=1')).catch(() => ({
+    serverApi(businessApiPath(businessId, 'conversations/?status=RESOLVED&page_size=1'), {
+      timeoutMs: 5000,
+    }).catch(() => ({
+      ok: false,
       data: null,
     })),
   ])
+
+  const firstConvId = conversationsRes.data?.results?.[0]?.id
+  const contextRes = firstConvId
+    ? await serverApi(businessApiPath(businessId, `conversations/${firstConvId}/context`), {
+        timeoutMs: 5000,
+      }).catch(() => ({
+        ok: false,
+        data: null,
+      }))
+    : { ok: true, data: null }
+
+  const conversationsError =
+    conversationsRes.ok === false
+      ? conversationsRes.data?.detail || 'Failed to load conversations.'
+      : ''
 
   return (
     <div className="workspace-page stack-lg">
@@ -58,9 +85,11 @@ export default async function SupportWorkspacePage({ params, searchParams }) {
         businessId={businessId}
         activeTab={currentTab}
         conversationsData={conversationsRes.data}
+        conversationsError={conversationsError}
         queueData={queueRes.data}
         callsData={callsRes.data}
         resolvedCount={resolvedRes.data?.count}
+        initialContext={contextRes.data}
       />
     </div>
   )

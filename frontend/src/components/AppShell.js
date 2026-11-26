@@ -40,6 +40,7 @@ import { QuickSearchDialog } from '@/components/shell/QuickSearchDialog'
 import { BizoraLogo } from '@/components/ui/BizoraLogo'
 import { clientApi } from '@/lib/clientApi'
 import { MANAGER_ROLES } from '@/lib/catalog'
+import { computeSupportBadgeCount } from '@/lib/supportBadge'
 
 // Navigation groups configuration per DESIGN_SPEC.md and docs/frontend.md section 3.0
 const NAVIGATION_GROUPS = [
@@ -70,7 +71,6 @@ const NAVIGATION_GROUPS = [
         label: 'Support',
         getPath: (id) => `/business/${id}/support`,
         icon: Headphones,
-        badge: '3',
       },
       {
         key: 'growth',
@@ -227,6 +227,71 @@ export default function AppShell({ session, business, children }) {
   const [logoutError, setLogoutError] = useState('')
   const [theme, setTheme] = useState('light')
   const [mounted, setMounted] = useState(false)
+  const [supportBadgeCount, setSupportBadgeCount] = useState(0)
+
+  useEffect(() => {
+    if (!business?.id) return
+
+    let cancelled = false
+    let timer = null
+    let backoffMs = 7000
+
+    const fetchBadge = async () => {
+      if (cancelled) return
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      try {
+        const data = await clientApi(`businesses/${business.id}/support/unread-count`, {
+          timeoutMs: 5000,
+        })
+        if (cancelled) return
+        const count = Number(data?.unread_conversations) || 0
+        setSupportBadgeCount(count)
+        backoffMs = 7000
+      } catch {
+        // Exponential backoff on errors up to 60s
+        backoffMs = Math.min(backoffMs * 2, 60000)
+      }
+      if (!cancelled && typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        timer = setTimeout(fetchBadge, backoffMs)
+      }
+    }
+
+    fetchBadge()
+
+    const onFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        clearTimeout(timer)
+        return
+      }
+      clearTimeout(timer)
+      backoffMs = 7000
+      fetchBadge()
+    }
+
+    const onUnreadUpdated = () => {
+      clearTimeout(timer)
+      backoffMs = 7000
+      fetchBadge()
+    }
+
+    window.addEventListener('focus', onFocusOrVisible)
+    document.addEventListener('visibilitychange', onFocusOrVisible)
+    window.addEventListener('bizora:support-unread-updated', onUnreadUpdated)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      window.removeEventListener('focus', onFocusOrVisible)
+      document.removeEventListener('visibilitychange', onFocusOrVisible)
+      window.removeEventListener('bizora:support-unread-updated', onUnreadUpdated)
+    }
+  }, [business?.id])
+
+  // Update browser tab title with live unread count
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const cleanTitle = document.title.replace(/^\(\d+\)\s*/, '')
+    document.title = supportBadgeCount > 0 ? `(${supportBadgeCount}) ${cleanTitle}` : cleanTitle
+  }, [supportBadgeCount, pathname])
 
   // Refs
   const menuButton = useRef(null)
@@ -456,7 +521,13 @@ export default function AppShell({ session, business, children }) {
                     const Icon = item.icon
                     const href = item.getPath(business?.id || '1')
                     const active = isItemActive(item.key, pathname, business?.id || '1')
-                    const tooltipText = item.badge ? `${item.label} (${item.badge})` : item.label
+                    const badge =
+                      item.key === 'support'
+                        ? supportBadgeCount > 0
+                          ? String(supportBadgeCount)
+                          : null
+                        : item.badge
+                    const tooltipText = badge ? `${item.label} (${badge})` : item.label
 
                     const navLink = (
                       <Link
@@ -469,7 +540,7 @@ export default function AppShell({ session, business, children }) {
                       >
                         <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="nav-icon" />
                         <span className="nav-label">{item.label}</span>
-                        {item.badge && <span className="nav-badge">{item.badge}</span>}
+                        {badge && <span className="nav-badge">{badge}</span>}
                       </Link>
                     )
 

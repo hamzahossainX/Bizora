@@ -30,7 +30,7 @@ export function isSafeRelativePath(path) {
  */
 export async function clientApi(
   path,
-  { method = 'GET', body, headers = {}, timeoutMs = 15000, _retried = false } = {},
+  { method = 'GET', body, headers = {}, timeoutMs = 5000, _retried = false } = {},
 ) {
   let cleanPath = path.startsWith('/') ? path.slice(1) : path
   if (cleanPath.startsWith('api/backend/')) {

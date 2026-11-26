@@ -32,7 +32,8 @@ skills-lock.json
 # Local ECC source checkout; project Codex skills are installed in ignored .agents/.
 /.ecc-vendor/
 *$py.class
-screenshots/
+/screenshots/
+!docs/screenshots/
 *.DS_Store
 Thumbs.db
 .idea/

@@ -1,3 +1,4 @@
+import re
 from django.db.models import Q
 from django.utils import timezone
 from app import models as m
@@ -7,13 +8,119 @@ from .operations import unavailable
 from .contracts import current_facts, safe_records, recommendation_supported
 
 
+def _format_phone_preview(raw_phone: str) -> str:
+    """Format and bullet-mask phone numbers for safe display, e.g. +880 17•• ••34."""
+    digits = re.sub(r'\D', '', str(raw_phone))
+    if digits.startswith('880') and len(digits) >= 13:
+        return f"+880 {digits[3:5]}•• ••{digits[-2:]}"
+    elif len(digits) == 11 and digits.startswith('01'):
+        return f"+880 {digits[1:3]}•• ••{digits[-2:]}"
+    elif len(digits) >= 7:
+        cc = digits[:1 if digits.startswith('1') else 2 if len(digits) <= 10 else 3]
+        return f"+{cc} •••• {digits[-4:]}"
+    return str(raw_phone)
+
+
+def serialize_conversation(conv, base_dict):
+    """Enrich conversation canonical record with display name, short ID, channel label, preview, and unread counts."""
+    channel = conv.channel or ''
+    channel_labels = {
+        'MESSENGER': 'Messenger',
+        'WHATSAPP': 'WhatsApp',
+        'EMAIL': 'Email',
+        'WEB_CHAT': 'Web Chat',
+        'SMS': 'SMS',
+    }
+    base_dict['channel_label'] = channel_labels.get(channel, channel or 'Inbox')
+
+    # Derive short identifier (last 4 characters)
+    ext_id = str(conv.external_conversation_id or '').strip()
+    short_id = ext_id[-4:] if len(ext_id) >= 4 else (ext_id or str(conv.id))
+    base_dict['short_id'] = short_id
+
+    display_name = None
+    avatar_url = None
+
+    # 1. Check linked customer profile
+    if conv.customer_id:
+        cust = getattr(conv, 'customer', None)
+        if cust:
+            display_name = cust.display_name or f"{cust.first_name or ''} {cust.last_name or ''}".strip() or None
+
+    # 2. Check participant metadata / display name
+    if not display_name:
+        participant = None
+        if hasattr(conv, '_prefetched_objects_cache') and 'conversationparticipant_set' in conv._prefetched_objects_cache:
+            for p in conv._prefetched_objects_cache['conversationparticipant_set']:
+                if p.participant_type == 'CUSTOMER':
+                    participant = p
+                    break
+        else:
+            participant = conv.conversationparticipant_set.filter(participant_type='CUSTOMER').first()
+
+        if participant:
+            if participant.display_name and not participant.display_name.startswith('Messenger User ('):
+                display_name = participant.display_name
+            if isinstance(participant.metadata, dict):
+                avatar_url = participant.metadata.get('profile_pic')
+
+    # 3. Channel-specific fallback
+    if not display_name:
+        if channel == 'MESSENGER':
+            display_name = f"Messenger User ·{short_id}"
+        elif channel == 'WHATSAPP':
+            if ext_id and re.search(r'\d{5,}', ext_id):
+                display_name = _format_phone_preview(ext_id)
+            else:
+                display_name = f"WhatsApp Contact ·{short_id}"
+        elif channel == 'EMAIL':
+            display_name = ext_id or f"Email Contact ·{short_id}"
+        else:
+            display_name = f"Customer #{conv.customer_id or conv.id}"
+
+    base_dict['display_name'] = display_name
+    base_dict['customer_display_name'] = display_name
+    base_dict['avatar_url'] = avatar_url
+
+    # Calculate preview, unread count, and last inbound timestamp
+    if hasattr(conv, '_prefetched_objects_cache') and 'message_set' in conv._prefetched_objects_cache:
+        all_msgs = sorted(conv._prefetched_objects_cache['message_set'], key=lambda msg: msg.created_at, reverse=True)
+        last_msg = all_msgs[0] if all_msgs else None
+        inbound_msgs = [m for m in all_msgs if m.direction in ('INBOUND', 'INCOMING') or m.sender_type == 'CUSTOMER']
+        unread_count = sum(1 for m in inbound_msgs if m.read_status != 'READ' and not m.read_at)
+        last_inbound = inbound_msgs[0] if inbound_msgs else None
+    else:
+        messages_qs = conv.message_set.all()
+        last_msg = messages_qs.order_by('-created_at').first()
+        inbound_qs = messages_qs.filter(Q(direction__in=['INBOUND', 'INCOMING']) | Q(sender_type='CUSTOMER'))
+        unread_count = inbound_qs.filter(Q(read_status__isnull=True) | ~Q(read_status='READ'), read_at__isnull=True).count()
+        last_inbound = inbound_qs.order_by('-created_at').first()
+
+    preview = ''
+    if last_msg and last_msg.content:
+        clean = last_msg.content.replace('<untrusted_customer_data>', '').replace('</untrusted_customer_data>', '')
+        clean = ' '.join(clean.split())
+        preview = clean[:80] if len(clean) <= 80 else clean[:77] + '...'
+
+    base_dict['last_message_preview'] = preview
+    base_dict['unread_count'] = unread_count
+    base_dict['last_inbound_at'] = last_inbound.created_at.isoformat() if last_inbound and last_inbound.created_at else None
+
+    return base_dict
+
+
 def serialize(obj):
     """Canonical API representation. Provider metadata and transport URLs stay private."""
     excluded = {'source_metadata', 'config', 'recording_url'}
-    return {f.name: getattr(obj, f.attname) for f in obj._meta.fields if f.name not in excluded}
+    base = {f.name: getattr(obj, f.attname) for f in obj._meta.fields if f.name not in excluded}
+    if isinstance(obj, m.Conversation):
+        return serialize_conversation(obj, base)
+    return base
 
 
 def section(queryset, limit=50, ordering="pk"):
+    if getattr(queryset, 'model', None) == m.Conversation:
+        queryset = queryset.select_related('customer').prefetch_related('conversationparticipant_set', 'message_set')
     count = queryset.count()
     return {'count': count, 'results': [serialize(x) for x in queryset.order_by(ordering)[:limit]],
             'truncated': count > limit}
