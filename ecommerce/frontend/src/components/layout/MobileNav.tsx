@@ -82,7 +82,7 @@ export default function MobileNav({}: { categories?: Category[] }) {
                       Shop
                     </Link>
                     <Link
-                      href="/#about"
+                      href="/about"
                       onClick={close}
                       className="rounded-lg px-3 py-3 text-body-lg font-medium text-fg hover:bg-surface-2 transition-colors"
                     >

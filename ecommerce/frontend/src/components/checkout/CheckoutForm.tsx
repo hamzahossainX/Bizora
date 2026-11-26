@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ShieldCheck, Truck, Lock, Banknote, CheckCircle2 } from 'lucide-react';
 import { useCartStore } from '@/stores/cart-store';
 import { useSessionStore } from '@/stores/session-store';
 import { browserApi } from '@/lib/api/browser';
@@ -23,7 +24,6 @@ import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
-import { Skeleton } from '@/components/ui/Skeleton';
 import ShippingMethodPicker from './ShippingMethodPicker';
 import PaymentMethodPicker from './PaymentMethodPicker';
 import OrderSummary from './OrderSummary';
@@ -191,6 +191,11 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
             message: 'Prices changed since you started checkout. Please review the new total.',
           });
           keys.current.renew();
+          if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+            try {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch {}
+          }
         } else if (err.code === 'OUT_OF_STOCK') {
           const detailsObj =
             err.details && typeof err.details === 'object'
@@ -213,6 +218,11 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
           });
           await useCartStore.getState().hydrate();
           keys.current.renew();
+          if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+            try {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch {}
+          }
         } else if (err.code === 'CART_EMPTY') {
           router.replace('/cart');
         } else if (err.code === 'SHIPPING_METHOD_UNAVAILABLE') {
@@ -236,39 +246,59 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
             message: 'You seem to be offline. Your order was not placed. Try again.',
           });
           // key is NOT renewed on network error
+          if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+            try {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch {}
+          }
         } else {
           setBanner({ kind: 'error', message: toUserMessage(err) });
+          if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+            try {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch {}
+          }
         }
       } else {
         setBanner({ kind: 'error', message: toUserMessage(err) });
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          try {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } catch {}
+        }
       }
     }
   };
 
-  // Skeleton loading while cart is not ready
-  if (cartStatus !== 'ready' && !cart) {
-    return (
-      <Container className="py-10">
-        <div className="lg:grid lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-7 space-y-6">
-            <Skeleton className="h-40 w-full rounded-lg" />
-            <Skeleton className="h-60 w-full rounded-lg" />
-          </div>
-          <div className="lg:col-span-5 mt-8 lg:mt-0">
-            <Skeleton className="h-80 w-full rounded-lg" />
-          </div>
-        </div>
-      </Container>
-    );
-  }
+  const hasErrors = Object.keys(errors).length > 0;
+  const totalStr = quote ? formatMoney(quote.total) : '';
 
   if (!cart) return null;
 
-  const totalStr = quote ? formatMoney(quote.total) : formatMoney(cart.subtotal);
-  const hasErrors = Object.keys(errors).length > 0;
-
   return (
-    <div>
+    <div className="min-h-screen bg-bg pb-20">
+      {/* Top Checkout Breadcrumb Banner */}
+      <div className="border-b border-border bg-surface/80 backdrop-blur-sm py-4">
+        <Container>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-caption font-medium text-fg-muted">
+              <Link href="/cart" className="hover:text-fg transition-colors">
+                Cart
+              </Link>
+              <span>/</span>
+              <span className="text-fg font-semibold">Checkout</span>
+              <span>/</span>
+              <span className="text-fg-muted/60">Confirmation</span>
+            </div>
+
+            <div className="flex items-center gap-2 text-caption text-fg-muted">
+              <Lock size={14} className="text-accent" />
+              <span>256-Bit SSL Secure Checkout</span>
+            </div>
+          </div>
+        </Container>
+      </div>
+
       {/* Mobile summary accordion */}
       <div className="lg:hidden border-b border-border bg-surface-2 p-4">
         <button
@@ -308,8 +338,8 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
               role="alert"
               className={
                 banner.kind === 'price' || banner.kind === 'stock'
-                  ? 'border border-warning bg-warning/10 text-warning rounded-md p-4 space-y-2'
-                  : 'border border-danger bg-danger/10 text-danger rounded-md p-4 space-y-2'
+                  ? 'border border-warning bg-warning/10 text-warning rounded-xl p-4 space-y-2 shadow-xs'
+                  : 'border border-danger bg-danger/10 text-danger rounded-xl p-4 space-y-2 shadow-xs'
               }
             >
               <p className="font-medium text-body">{banner.message}</p>
@@ -336,9 +366,9 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
               role="alert"
               tabIndex={-1}
               ref={summaryRef}
-              className="rounded-md border border-danger/30 bg-danger/10 p-4 text-small text-danger outline-none space-y-2"
+              className="rounded-xl border border-danger/30 bg-danger/10 p-5 text-small text-danger outline-none space-y-2 shadow-xs"
             >
-              <p className="font-semibold">Please fix these fields:</p>
+              <p className="font-semibold text-body-sm">Please fix these fields:</p>
               <ul className="list-disc pl-5 space-y-1">
                 {CHECKOUT_FIELDS.filter((k) => errors[k]).map((k) => (
                   <li key={k}>
@@ -352,72 +382,90 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
           )}
 
           <form noValidate onSubmit={handleSubmit}>
-            <fieldset disabled={submitting} className="space-y-10">
-              {/* 1. Contact */}
-              <section aria-labelledby="section-contact" className="space-y-4">
-                <h2 id="section-contact" className="text-title font-semibold text-fg">
-                  1. Contact
-                </h2>
+            <fieldset disabled={submitting} className="space-y-6">
+              {/* 1. Contact Card */}
+              <section
+                aria-labelledby="section-contact"
+                className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-card space-y-5"
+              >
+                <div className="flex items-center justify-between border-b border-border pb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-7 items-center justify-center rounded-full bg-accent text-accent-fg text-caption font-bold">
+                      1
+                    </span>
+                    <h2 id="section-contact" className="text-title font-semibold text-fg">
+                      1. Contact
+                    </h2>
+                  </div>
 
-                {sessionStatus === 'signed-in' ? (
-                  <p className="text-small text-fg-muted">
-                    Signed in as {sessionUser?.email ?? values.email}
-                  </p>
-                ) : (
-                  <p className="text-small text-fg-muted">
-                    Have an account?{' '}
+                  {sessionStatus === 'signed-in' ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill bg-success/10 text-success text-caption font-medium">
+                      <CheckCircle2 size={13} />
+                      Signed in
+                    </span>
+                  ) : (
                     <Link
                       href="/account/sign-in?next=/checkout"
-                      className="text-accent underline font-medium hover:text-accent/80"
+                      className="text-caption font-medium text-accent hover:underline"
                     >
-                      Sign in
+                      Already have an account? Sign in
                     </Link>
-                  </p>
-                )}
-
-                <Field id="field-email" label="Email" error={errors.email}>
-                  {(aria) => (
-                    <Input
-                      {...aria}
-                      type="email"
-                      autoComplete="email"
-                      value={values.email}
-                      onChange={(e) => handleFieldChange('email', e.target.value)}
-                      onBlur={() => handleBlur('email')}
-                    />
                   )}
-                </Field>
+                </div>
 
-                <Field id="field-phone" label="Phone" error={errors.phone}>
-                  {(aria) => (
-                    <Input
-                      {...aria}
-                      type="tel"
-                      autoComplete="tel"
-                      value={values.phone}
-                      onChange={(e) => handleFieldChange('phone', e.target.value)}
-                      onBlur={() => handleBlur('phone')}
-                    />
-                  )}
-                </Field>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field id="field-email" label="Email" error={errors.email}>
+                    {(aria) => (
+                      <Input
+                        {...aria}
+                        type="email"
+                        autoComplete="email"
+                        placeholder="your.email@example.com"
+                        value={values.email}
+                        onChange={(e) => handleFieldChange('email', e.target.value)}
+                        onBlur={() => handleBlur('email')}
+                      />
+                    )}
+                  </Field>
+
+                  <Field id="field-phone" label="Phone" error={errors.phone}>
+                    {(aria) => (
+                      <Input
+                        {...aria}
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="+880 1700 000000"
+                        value={values.phone}
+                        onChange={(e) => handleFieldChange('phone', e.target.value)}
+                        onBlur={() => handleBlur('phone')}
+                      />
+                    )}
+                  </Field>
+                </div>
               </section>
 
-              {/* 2. Delivery address */}
+              {/* 2. Delivery address Card */}
               <section
                 aria-labelledby="section-delivery"
-                className="space-y-4 pt-6 border-t border-border"
+                className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-card space-y-5"
               >
-                <h2 id="section-delivery" className="text-title font-semibold text-fg">
-                  2. Delivery address
-                </h2>
+                <div className="flex items-center gap-3 border-b border-border pb-4">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-accent text-accent-fg text-caption font-bold">
+                    2
+                  </span>
+                  <h2 id="section-delivery" className="text-title font-semibold text-fg">
+                    2. Delivery address
+                  </h2>
+                </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field id="field-firstName" label="First name" error={errors.firstName}>
                     {(aria) => (
                       <Input
                         {...aria}
                         type="text"
                         autoComplete="given-name"
+                        placeholder="First name"
                         value={values.firstName}
                         onChange={(e) => handleFieldChange('firstName', e.target.value)}
                         onBlur={() => handleBlur('firstName')}
@@ -431,6 +479,7 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                         {...aria}
                         type="text"
                         autoComplete="family-name"
+                        placeholder="Last name"
                         value={values.lastName}
                         onChange={(e) => handleFieldChange('lastName', e.target.value)}
                         onBlur={() => handleBlur('lastName')}
@@ -445,6 +494,7 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                       {...aria}
                       type="text"
                       autoComplete="address-line1"
+                      placeholder="House, road, street address"
                       value={values.line1}
                       onChange={(e) => handleFieldChange('line1', e.target.value)}
                       onBlur={() => handleBlur('line1')}
@@ -454,7 +504,7 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
 
                 <Field
                   id="field-line2"
-                  label="Apartment, suite, etc."
+                  label="Apartment, suite, unit (optional)"
                   optional
                   error={errors.line2}
                 >
@@ -463,6 +513,7 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                       {...aria}
                       type="text"
                       autoComplete="address-line2"
+                      placeholder="Apt 4B, 3rd floor (optional)"
                       value={values.line2}
                       onChange={(e) => handleFieldChange('line2', e.target.value)}
                       onBlur={() => handleBlur('line2')}
@@ -470,13 +521,14 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                   )}
                 </Field>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field id="field-city" label="City" error={errors.city}>
                     {(aria) => (
                       <Input
                         {...aria}
                         type="text"
                         autoComplete="address-level2"
+                        placeholder="e.g. Dhaka"
                         value={values.city}
                         onChange={(e) => handleFieldChange('city', e.target.value)}
                         onBlur={() => handleBlur('city')}
@@ -490,6 +542,7 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                         {...aria}
                         type="text"
                         autoComplete="postal-code"
+                        placeholder="e.g. 1205"
                         value={values.postalCode}
                         onChange={(e) => handleFieldChange('postalCode', e.target.value)}
                         onBlur={() => handleBlur('postalCode')}
@@ -517,14 +570,20 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                 </Field>
               </section>
 
-              {/* 3. Delivery method */}
+              {/* 3. Delivery method Card */}
               <section
                 aria-labelledby="section-method"
-                className="space-y-4 pt-6 border-t border-border"
+                className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-card space-y-5"
               >
-                <h2 id="section-method" className="text-title font-semibold text-fg">
-                  3. Delivery method
-                </h2>
+                <div className="flex items-center gap-3 border-b border-border pb-4">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-accent text-accent-fg text-caption font-bold">
+                    3
+                  </span>
+                  <h2 id="section-method" className="text-title font-semibold text-fg">
+                    3. Delivery method
+                  </h2>
+                </div>
+
                 <ShippingMethodPicker
                   methods={store.shippingMethods}
                   selectedId={values.shippingMethodId}
@@ -534,14 +593,41 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                 />
               </section>
 
-              {/* 4. Payment */}
+              {/* 4. Payment Card */}
               <section
                 aria-labelledby="section-payment"
-                className="space-y-4 pt-6 border-t border-border"
+                className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-card space-y-5"
               >
-                <h2 id="section-payment" className="text-title font-semibold text-fg">
-                  4. Payment
-                </h2>
+                <div className="flex items-center justify-between border-b border-border pb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-7 items-center justify-center rounded-full bg-accent text-accent-fg text-caption font-bold">
+                      4
+                    </span>
+                    <h2 id="section-payment" className="text-title font-semibold text-fg">
+                      4. Payment
+                    </h2>
+                  </div>
+
+                  <span className="text-caption text-fg-muted flex items-center gap-1.5">
+                    <Lock size={13} className="text-accent" />
+                    Encrypted
+                  </span>
+                </div>
+
+                {/* COD highlight badge */}
+                <div className="rounded-xl border border-accent/20 bg-accent/5 p-4 flex items-start gap-3">
+                  <Banknote size={20} className="text-accent shrink-0 mt-0.5" />
+                  <div className="text-caption leading-relaxed">
+                    <span className="font-semibold text-fg block text-body-sm">
+                      Cash on Delivery Available (ক্যাশ অন ডেলিভারি)
+                    </span>
+                    <span className="text-fg-muted">
+                      No advance payment needed. Inspect and verify your parcel when it arrives,
+                      then pay in cash.
+                    </span>
+                  </div>
+                </div>
+
                 <PaymentMethodPicker
                   methods={store.paymentMethods}
                   selectedId={values.paymentMethodId}
@@ -550,20 +636,21 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                 />
               </section>
 
-              {/* Order note */}
-              <section className="space-y-2 pt-6 border-t border-border">
-                <Field id="field-note" label="Order note" optional error={errors.note}>
+              {/* Order note Card */}
+              <section className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-card space-y-4">
+                <Field id="field-note" label="Order note (optional)" optional error={errors.note}>
                   {(aria) => (
                     <div>
                       <textarea
                         {...aria}
                         rows={3}
+                        placeholder="Special delivery instructions (e.g. Call before delivery, landmark)"
                         value={values.note}
                         onChange={(e) => handleFieldChange('note', e.target.value)}
                         onBlur={() => handleBlur('note')}
-                        className="w-full rounded-sm border border-border-strong bg-surface p-3 text-body text-fg placeholder:text-fg-muted focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                        className="w-full rounded-xl border border-border bg-surface p-3 text-body text-fg placeholder:text-fg-muted focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
                       />
-                      <p className="text-caption text-fg-muted text-right">
+                      <p className="text-caption text-fg-muted text-right mt-1">
                         {values.note.length}/500
                       </p>
                     </div>
@@ -571,14 +658,14 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                 </Field>
               </section>
 
-              <div className="pt-6">
+              {/* Submit Button & Guarantees */}
+              <div className="pt-2 space-y-4">
                 <Button
                   type="submit"
                   size="lg"
                   loading={submitting}
                   disabled={quoteStatus === 'loading'}
-                  className="w-full"
-                  onClick={handleSubmit}
+                  className="w-full h-13 text-body-lg font-semibold shadow-card"
                 >
                   {submitting
                     ? 'Placing your order…'
@@ -586,9 +673,26 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
                       ? `Place order — ${formatMoney(quote.total)}`
                       : 'Place order'}
                 </Button>
+
                 {quoteStatus === 'loading' && (
-                  <p className="mt-2 text-center text-caption text-fg-muted">Calculating total…</p>
+                  <p className="text-center text-caption text-fg-muted">Calculating total…</p>
                 )}
+
+                {/* Trust and Buyer Protection Badges */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-caption text-fg-muted">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck size={16} className="text-accent shrink-0" />
+                    <span>7-Day Easy Returns</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Truck size={16} className="text-accent shrink-0" />
+                    <span>Courier Tracking</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Banknote size={16} className="text-accent shrink-0" />
+                    <span>Pay Cash on Delivery</span>
+                  </div>
+                </div>
               </div>
             </fieldset>
           </form>

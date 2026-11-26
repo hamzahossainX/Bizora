@@ -93,7 +93,7 @@ describe('SF-11 Store Shell', () => {
       expect(shopLink).toHaveAttribute('href', '/shop');
 
       const aboutLink = screen.getByRole('link', { name: 'About' });
-      expect(aboutLink).toHaveAttribute('href', '/#about');
+      expect(aboutLink).toHaveAttribute('href', '/about');
 
       expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();

@@ -19,6 +19,7 @@ function MainNavInner() {
 
   const isHomeActive = pathname === '/';
   const isShopActive = pathname === '/shop' || pathname.startsWith('/products');
+  const isAboutActive = pathname === '/about';
 
   return (
     <nav aria-label="Main" className="hidden lg:flex items-center gap-8">
@@ -53,10 +54,18 @@ function MainNavInner() {
       </Link>
 
       <Link
-        href="/#about"
-        className="relative py-2 text-body font-medium text-fg-muted hover:text-fg transition-colors"
+        href="/about"
+        aria-current={isAboutActive ? 'page' : undefined}
+        className={`relative py-2 text-body font-medium transition-colors ${
+          isAboutActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
+        }`}
       >
         <span>About</span>
+        <span
+          className={`absolute inset-x-0 bottom-0 h-0.5 bg-accent origin-left transition-transform duration-200 ${
+            isAboutActive ? 'scale-x-100' : 'scale-x-0'
+          }`}
+        />
       </Link>
     </nav>
   );
