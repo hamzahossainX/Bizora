@@ -19,14 +19,32 @@ function MainNavInner({ categories }: { categories: Category[] }) {
   const searchParams = useSearchParams();
   const currentCategory = searchParams ? searchParams.get('category') : null;
 
+  const isHomeActive = pathname === '/';
   const isShopAllActive = pathname === '/shop' && !currentCategory;
 
   return (
-    <nav aria-label="Main" className="hidden lg:flex items-center gap-6">
+    <nav aria-label="Main" className="hidden lg:flex items-center gap-7">
+      <Link
+        href="/"
+        aria-current={isHomeActive ? 'page' : undefined}
+        className={`relative py-2 text-body-sm font-medium transition-colors ${
+          isHomeActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
+        }`}
+      >
+        <span>Home</span>
+        <span
+          className={`absolute inset-x-0 bottom-0 h-0.5 bg-accent origin-left transition-transform duration-200 ${
+            isHomeActive ? 'scale-x-100' : 'scale-x-0'
+          }`}
+        />
+      </Link>
+
       <Link
         href="/shop"
         aria-current={isShopAllActive ? 'page' : undefined}
-        className="relative py-2 text-body font-medium text-fg hover:text-accent transition-colors"
+        className={`relative py-2 text-body-sm font-medium transition-colors ${
+          isShopAllActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
+        }`}
       >
         <span>Shop all</span>
         <span
@@ -35,6 +53,7 @@ function MainNavInner({ categories }: { categories: Category[] }) {
           }`}
         />
       </Link>
+
       {categories.map((cat) => {
         const isActive = pathname === '/shop' && currentCategory === cat.slug;
         return (
@@ -42,7 +61,9 @@ function MainNavInner({ categories }: { categories: Category[] }) {
             key={cat.id}
             href={`/shop?category=${cat.slug}`}
             aria-current={isActive ? 'page' : undefined}
-            className="relative py-2 text-body font-medium text-fg hover:text-accent transition-colors"
+            className={`relative py-2 text-body-sm font-medium transition-colors ${
+              isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'
+            }`}
           >
             <span>{cat.name}</span>
             <span
@@ -53,6 +74,13 @@ function MainNavInner({ categories }: { categories: Category[] }) {
           </Link>
         );
       })}
+
+      <Link
+        href="/#about"
+        className="relative py-2 text-body-sm font-medium text-fg-muted hover:text-fg transition-colors"
+      >
+        <span>About</span>
+      </Link>
     </nav>
   );
 }
@@ -95,7 +123,7 @@ export default function Header({
   return (
     <header
       data-scrolled={scrolled}
-      className="sticky top-0 z-(--aur-z-header) bg-bg border-b border-transparent data-[scrolled=true]:border-border transition-colors duration-200"
+      className="sticky top-0 z-(--aur-z-header) bg-bg/90 backdrop-blur-md border-b border-transparent data-[scrolled=true]:border-border data-[scrolled=true]:shadow-xs transition-all duration-200"
     >
       <Container>
         <div className="flex h-16 lg:h-18 items-center justify-between gap-4">

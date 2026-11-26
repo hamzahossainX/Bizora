@@ -48,7 +48,7 @@ export default function EditorialBand({ editorial }: EditorialBandProps) {
   );
 
   return (
-    <section ref={sectionRef} aria-labelledby="editorial-title" className="py-24">
+    <section ref={sectionRef} id="about" aria-labelledby="editorial-title" className="py-24">
       <Container>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
           {/* Image Well */}

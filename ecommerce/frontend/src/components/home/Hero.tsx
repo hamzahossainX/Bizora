@@ -39,39 +39,46 @@ export default function Hero({ hero }: HeroProps) {
         const tl = gsap.timeline();
 
         if (split?.lines && split.lines.length > 0) {
-          tl.from(split.lines, {
-            yPercent: 100,
-            duration: duration.hero,
-            ease: gsapEase.out,
-            stagger: 0.08,
-          });
+          tl.fromTo(
+            split.lines,
+            { yPercent: 100 },
+            {
+              yPercent: 0,
+              duration: duration.hero,
+              ease: gsapEase.out,
+              stagger: 0.08,
+            },
+          );
         }
 
-        tl.from(
+        tl.fromTo(
           '[data-hero-image]',
+          { scale: 1.08 },
           {
-            scale: 1.08,
+            scale: 1,
             duration: 1.4,
             ease: gsapEase.out,
           },
           0,
         );
 
-        tl.from(
+        tl.fromTo(
           '[data-hero-eyebrow], [data-hero-sub]',
+          { opacity: 0, y: 12 },
           {
-            opacity: 0,
-            y: 12,
+            opacity: 1,
+            y: 0,
             duration: duration.base,
             ease: gsapEase.out,
           },
           0.3,
         );
 
-        tl.from(
+        tl.fromTo(
           '[data-hero-cta]',
+          { opacity: 0 },
           {
-            opacity: 0,
+            opacity: 1,
             duration: duration.base,
             ease: gsapEase.out,
           },
@@ -79,6 +86,7 @@ export default function Hero({ hero }: HeroProps) {
         );
 
         return () => {
+          tl.kill();
           if (split?.revert) {
             split.revert();
           }
