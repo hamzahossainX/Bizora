@@ -47,7 +47,11 @@ export default function FeaturedRail({ products }: FeaturedRailProps) {
   );
 
   return (
-    <section ref={sectionRef} aria-labelledby="featured-rail-title" className="py-24">
+    <section
+      ref={sectionRef}
+      aria-labelledby="featured-rail-title"
+      className="py-24 overflow-hidden"
+    >
       <Container>
         <div className="flex items-baseline justify-between mb-10">
           <h2 id="featured-rail-title" className="font-display text-display-md text-fg">
