@@ -6,13 +6,31 @@ import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const store = await serverApi.store.get();
+  const defaultTitle = `${store.name} — ${store.tagline}`;
   return {
     title: {
-      default: `${store.name} — ${store.tagline}`,
+      default: defaultTitle,
       template: `%s — ${store.name}`,
     },
     description: store.tagline,
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+    openGraph: {
+      type: 'website',
+      siteName: store.name,
+      title: defaultTitle,
+      description: store.tagline,
+      images: [
+        {
+          url: '/mock/editorial/hero.jpg',
+          width: 2400,
+          height: 1600,
+          alt: store.tagline,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+    },
   };
 }
 

@@ -4,6 +4,7 @@ import SkipLink from '@/components/layout/SkipLink';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/cart/CartDrawer';
+import SearchDialog from '@/components/search/SearchDialog';
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [store, categories] = await Promise.all([
@@ -20,6 +21,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </main>
       <Footer store={store} categories={categories} />
       <CartDrawer freeShippingThreshold={store.freeShippingThreshold} />
+      <SearchDialog />
     </>
   );
 }

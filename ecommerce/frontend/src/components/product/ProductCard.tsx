@@ -50,33 +50,30 @@ export default function ProductCard({
   return (
     <article className={cn('group relative flex flex-col', className)}>
       {/* Image Well */}
-      <div
-        className={cn(
-          'relative aspect-4/5 w-full overflow-hidden rounded-md bg-surface-2 transition-opacity',
-          isOutOfStock && 'opacity-70',
-        )}
-      >
-        {firstImage && (
-          <Image
-            src={firstImage.url}
-            alt={firstImage.alt || product.name}
-            fill
-            sizes={sizes}
-            priority={priority}
-            className="object-cover"
-          />
-        )}
+      <div className="relative aspect-4/5 w-full overflow-hidden rounded-md bg-surface-2">
+        <div className={cn('h-full w-full', isOutOfStock && 'opacity-70')}>
+          {firstImage && (
+            <Image
+              src={firstImage.url}
+              alt={firstImage.alt || product.name}
+              fill
+              sizes={sizes}
+              priority={priority}
+              className="object-cover"
+            />
+          )}
 
-        {secondImage && (
-          <Image
-            src={secondImage.url}
-            alt=""
-            fill
-            sizes={sizes}
-            className="object-cover opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-            aria-hidden="true"
-          />
-        )}
+          {secondImage && (
+            <Image
+              src={secondImage.url}
+              alt=""
+              fill
+              sizes={sizes}
+              className="object-cover opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+              aria-hidden="true"
+            />
+          )}
+        </div>
 
         {/* Badges */}
         {orderedBadges.length > 0 && (

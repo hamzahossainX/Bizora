@@ -129,7 +129,12 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
 
       {/* Mobile Gallery */}
       <div className="lg:hidden relative">
-        <div ref={scrollRef} className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none">
+        <div
+          ref={scrollRef}
+          tabIndex={0}
+          aria-label="Product images"
+          className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none focus-visible:outline-2 focus-visible:outline-accent"
+        >
           {safeImages.map((img, i) => (
             <div
               key={img.url || i}
