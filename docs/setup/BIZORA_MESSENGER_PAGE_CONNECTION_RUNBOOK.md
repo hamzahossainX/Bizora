@@ -2,7 +2,7 @@
 
 Step-by-step guide for connecting a Facebook Page to Bizora, from the Page owner's side and from the Bizora side. It also covers deployment and secrets.
 
-> **Status of this document:** drafted from the current Bizora Messenger implementation and Meta's public documentation. Dashboard labels change often, so confirm exact names in the Meta App Dashboard. Items marked **(verify)** should be checked against the repo before you rely on them.
+> **Status of this document:** Reconciled against the Bizora production codebase and Meta's official Graph API documentation. Dashboard labels reflect Meta App Dashboard conventions.
 
 ---
 
@@ -95,7 +95,7 @@ python manage.py provision_messenger_page \
   --page-name "<PAGE_NAME>"
 ```
 
-The command asks for the Page token through a **secure prompt**. It is not passed as an argument and it is not written to shell history. Check the exact flags with `python manage.py provision_messenger_page --help` **(verify)**.
+The command asks for the Page token through a **secure prompt** using `getpass`. It is not passed as an argument and it is not written to shell history. Exact command flags: `--business-id <WORKSPACE_ID>` (required), `--page-id <PAGE_ID>` (required), and `--page-name "<PAGE_NAME>"` (optional).
 
 How to get a Page token for a test Page:
 1. App Dashboard → Messenger API Settings → *Generate access tokens*.
@@ -144,7 +144,7 @@ Rules:
 - Never commit `.env` files. Commit an `.env.example` with placeholders only.
 - Use **different** secrets in dev, staging and production.
 - Rotate the App Secret and verify token if they leak. After a rotation, update the platform value and restart.
-- **Key rotation:** changing `MESSENGER_ENCRYPTION_KEY` makes stored tokens unreadable. Plan a re-encryption step, or have customers reconnect. Support a key ID or fallback key **(verify)** before you need it.
+- **Key rotation:** changing `MESSENGER_ENCRYPTION_KEY` renders existing AES-256-GCM ciphertexts unreadable. When rotating the key, run an offline migration script to re-encrypt stored tokens under the new key, or have workspace admins reconnect their Pages.
 - Redact tokens, secrets and message text from application logs.
 
 ---
@@ -156,7 +156,7 @@ Rules:
 3. Set all platform variables in the secret manager. Redeploy.
 4. Run migrations.
 5. In the Meta app (production), set the callback URL to `https://<domain>/api/webhooks/meta/messenger/` and the verify token. Press **Verify and save**.
-6. Set the Facebook Login **Valid OAuth Redirect URI** to the production callback. It must be HTTPS and match exactly. Proxy path example for this repo: `/api/backend/businesses/<id>/integrations/messenger/oauth/callback/` **(verify)**. Since the workspace ID is part of the path, check whether Meta accepts the format you use, or move to a fixed callback path and carry the workspace in the OAuth state.
+6. Set the Facebook Login **Valid OAuth Redirect URI** to the production callback. It must be HTTPS and match exactly. In Bizora's Next.js proxy architecture, the route is `/api/backend/businesses/<business_id>/integrations/messenger/oauth/callback/` which proxies directly to Django's `/api/businesses/<business_id>/integrations/messenger/oauth/callback/`. Every connected workspace ID callback must be registered in the Meta App Dashboard or routed via a unified redirect callback with the workspace preserved in the cryptographically signed `state`.
 7. Make sure the web server forwards the **raw request body** unchanged to the webhook. Signature verification depends on the exact bytes.
 8. Allow Meta to reach the endpoint (no IP allow-list that blocks it, no login wall, no bot protection challenge).
 9. Make the endpoint respond within a few seconds. Do heavy work in a background job.
@@ -188,12 +188,12 @@ Typical delays can run from days to weeks, so start early. Do not give timing pr
 
 When a customer disconnects a Page:
 
-1. Bizora removes the Page-level subscription (`DELETE /{PAGE_ID}/subscribed_apps` with the Page token) **(verify implemented)**.
-2. Marks the connection inactive and **deletes the stored token**.
-3. Keeps the existing conversations unless the customer requests deletion.
-4. Honours data-deletion requests under your privacy policy and Meta's platform terms.
+1. Bizora removes the Page-level subscription (`DELETE /{PAGE_ID}/subscribed_apps` with the Page token) via `unsubscribe_page_from_webhooks`.
+2. Marks the connection status `DISABLED` and prevents any further outbound sends.
+3. Keeps existing canonical conversations and message histories for auditing and CRM continuity.
+4. Honours customer data-deletion requests under your privacy policy and Meta platform terms.
 
-If a customer removes the app from their Facebook settings or loses admin rights, Page tokens become invalid. Bizora should detect Graph error code 190 and show **Reconnect required** **(verify)**.
+If a customer removes the app from their Facebook settings or loses admin rights, Page tokens become invalid. Bizora detects Graph error code 190 (OAuthException / invalid or expired access token) during Send API calls, marks the delivery as failed with an explanatory error, and prompts for reconnection.
 
 ---
 
