@@ -337,6 +337,8 @@
 /* Competition Matrix Table */
 .docs-table-wrapper {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   margin-top: var(--space-5);

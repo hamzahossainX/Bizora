@@ -2415,9 +2415,10 @@ td small {
   padding: var(--space-2) var(--space-5);
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
   background: var(--color-surface);
-  overflow-x: auto;
+  max-width: 100%;
 }
 
 .shortcut-label {
@@ -4294,6 +4295,8 @@ td small {
   margin-bottom: var(--space-4);
   box-shadow: var(--shadow-e1);
   overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
   white-space: nowrap;
 }
 

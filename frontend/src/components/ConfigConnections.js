@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Banner, Button, StatusChip } from '@/components/ui'
+import { Banner, Button, StatusChip, ConfirmDialog } from '@/components/ui'
 import { clientApi } from '@/lib/clientApi'
 import { providersPath } from '@/lib/configuration/paths'
 import { normalizePage } from '@/lib/configuration/normalize'
@@ -18,6 +18,7 @@ export default function ConfigConnections({ businessId, role, timezone }) {
   const [messengerLoading, setMessengerLoading] = useState(false)
   const [messengerActionLoading, setMessengerActionLoading] = useState(false)
   const [messengerBanner, setMessengerBanner] = useState({ type: '', text: '' })
+  const [disconnectConfirmOpen, setDisconnectConfirmOpen] = useState(false)
 
   const canManage = role === 'OWNER' || role === 'MANAGER'
 
@@ -57,14 +58,11 @@ export default function ConfigConnections({ businessId, role, timezone }) {
     }
   }, [businessId])
 
-  const handleDisconnectMessenger = async () => {
-    if (
-      !confirm(
-        'Are you sure you want to disconnect Facebook Messenger? Historical threads will be preserved, but you will not receive new messages.',
-      )
-    ) {
-      return
-    }
+  const handleDisconnectMessenger = () => {
+    setDisconnectConfirmOpen(true)
+  }
+
+  const performDisconnectMessenger = async () => {
     setMessengerActionLoading(true)
     setMessengerBanner({ type: '', text: '' })
     try {
@@ -77,6 +75,7 @@ export default function ConfigConnections({ businessId, role, timezone }) {
       setMessengerBanner({ type: 'danger', text: err.detail || err.message || 'Disconnect failed.' })
     } finally {
       setMessengerActionLoading(false)
+      setDisconnectConfirmOpen(false)
     }
   }
 
@@ -198,6 +197,17 @@ export default function ConfigConnections({ businessId, role, timezone }) {
         businessId={businessId}
         role={role}
         timezone={timezone}
+      />
+
+      <ConfirmDialog
+        isOpen={disconnectConfirmOpen}
+        onClose={() => setDisconnectConfirmOpen(false)}
+        onConfirm={performDisconnectMessenger}
+        title="Disconnect Facebook Messenger"
+        message="Are you sure you want to disconnect Facebook Messenger? Historical threads will be preserved, but you will not receive new messages."
+        confirmLabel="Disconnect"
+        variant="danger"
+        isLoading={messengerActionLoading}
       />
     </div>
   )

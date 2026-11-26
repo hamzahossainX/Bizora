@@ -167,6 +167,7 @@ export default function Support({
   const [assigneeId, setAssigneeId] = useState('')
   const [assignReason, setAssignReason] = useState('')
   const [assigning, setAssigning] = useState(false)
+  const [assignError, setAssignError] = useState('')
 
   // Handover Dialog (D12)
   const [handoverModalOpen, setHandoverModalOpen] = useState(false)
@@ -182,6 +183,7 @@ export default function Support({
   const [selectedPriority, setSelectedPriority] = useState('HIGH')
   const [priorityReason, setPriorityReason] = useState('')
   const [updatingPriority, setUpdatingPriority] = useState(false)
+  const [priorityError, setPriorityError] = useState('')
 
   // Mobile navigation between conversation list & thread
   const [mobileThreadOpen, setMobileThreadOpen] = useState(false)
@@ -523,6 +525,7 @@ export default function Support({
     e.preventDefault()
     if (!activeConversation) return
     setAssigning(true)
+    setAssignError('')
     try {
       await clientApi(`businesses/${businessId}/conversations/${activeConversation.id}/assign`, {
         method: 'POST',
@@ -536,7 +539,7 @@ export default function Support({
       setAssignReason('')
       router.refresh()
     } catch (err) {
-      alert(err.detail || err.message || 'Assignment failed.')
+      setAssignError(err.detail || err.message || 'Assignment failed.')
     } finally {
       setAssigning(false)
     }
@@ -575,6 +578,7 @@ export default function Support({
     e.preventDefault()
     if (!activeConversation) return
     setUpdatingPriority(true)
+    setPriorityError('')
     try {
       await clientApi(`businesses/${businessId}/conversations/${activeConversation.id}/priority`, {
         method: 'POST',
@@ -587,7 +591,7 @@ export default function Support({
       setPriorityReason('')
       router.refresh()
     } catch (err) {
-      alert(err.detail || err.message || 'Priority update failed.')
+      setPriorityError(err.detail || err.message || 'Priority update failed.')
     } finally {
       setUpdatingPriority(false)
     }
@@ -621,6 +625,8 @@ export default function Support({
   const [callbackDateTime, setCallbackDateTime] = useState('')
   const [callbackReason, setCallbackReason] = useState('')
   const [schedulingCallback, setSchedulingCallback] = useState(false)
+  const [callbackError, setCallbackError] = useState('')
+  const [callbackSuccess, setCallbackSuccess] = useState('')
 
   // Dialyra Outbound Call state
   const [dialyraCallOpen, setDialyraCallOpen] = useState(false)
@@ -646,6 +652,8 @@ export default function Support({
     e.preventDefault()
     if (!selectedCall || !callbackDateTime) return
     setSchedulingCallback(true)
+    setCallbackError('')
+    setCallbackSuccess('')
     try {
       await clientApi(`businesses/${businessId}/callbacks/${selectedCall.id}/schedule`, {
         method: 'POST',
@@ -656,10 +664,10 @@ export default function Support({
       setCallbackModalOpen(false)
       setCallbackDateTime('')
       setCallbackReason('')
-      alert('Callback scheduled successfully.')
+      setCallbackSuccess('Callback scheduled successfully.')
       router.refresh()
     } catch (err) {
-      alert(err.detail || err.message || 'Failed to schedule callback.')
+      setCallbackError(err.detail || err.message || 'Failed to schedule callback.')
     } finally {
       setSchedulingCallback(false)
     }
@@ -1852,6 +1860,7 @@ export default function Support({
       {/* ============================================================== */}
       <Dialog isOpen={assignModalOpen} onClose={() => setAssignModalOpen(false)} title="Assign Support Case">
         <form onSubmit={handleAssignSubmit} className="stack">
+          {assignError && <Banner variant="danger">{assignError}</Banner>}
           <Field label="Assignee Type" htmlFor="assignee-type">
             <Select id="assignee-type" value={assigneeType} onChange={(e) => setAssigneeType(e.target.value)}>
               <option value="AGENT">Human Support Agent</option>
@@ -1988,6 +1997,7 @@ export default function Support({
         title="Adjust Case Priority"
       >
         <form onSubmit={handlePrioritySubmit} className="stack">
+          {priorityError && <Banner variant="danger">{priorityError}</Banner>}
           <Field label="Priority Level" htmlFor="conv-priority">
             <Select
               id="conv-priority"
@@ -2036,6 +2046,8 @@ export default function Support({
         title="Schedule Telephone Callback"
       >
         <form onSubmit={handleScheduleCallback} className="stack">
+          {callbackError && <Banner variant="danger">{callbackError}</Banner>}
+          {callbackSuccess && <Banner variant="success">{callbackSuccess}</Banner>}
           <Field
             label="Callback Time"
             htmlFor="callback-datetime"

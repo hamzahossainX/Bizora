@@ -27,6 +27,8 @@ const EXACT_STATUS_TONES = {
   ERROR: 'danger',
   MISSED: 'danger',
   RETURNED: 'danger',
+  DISCONNECTED: 'danger',
+  DEGRADED: 'danger',
 
   // Warning
   PENDING: 'warning',
@@ -37,6 +39,10 @@ const EXACT_STATUS_TONES = {
   BUSY: 'warning',
   PROCESSING: 'warning',
   WAITING: 'warning',
+  SCHEDULED: 'warning',
+  QUEUED: 'warning',
+  IN_PROGRESS: 'warning',
+  CONNECTING: 'warning',
 
   // Success
   PAID: 'success',
@@ -49,6 +55,12 @@ const EXACT_STATUS_TONES = {
   SENT: 'success',
   REFUNDED: 'success',
   CLOSED: 'success',
+  CONNECTED: 'success',
+  ONLINE: 'success',
+  READY: 'success',
+
+  // Info
+  SYNCING: 'info',
 
   // Neutral (Explicitly includes INACTIVE, UNLINKED)
   INACTIVE: 'neutral',
