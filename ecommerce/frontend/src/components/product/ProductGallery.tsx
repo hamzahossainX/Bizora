@@ -129,10 +129,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
 
       {/* Mobile Gallery */}
       <div className="lg:hidden relative">
-        <div
-          ref={scrollRef}
-          className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none"
-        >
+        <div ref={scrollRef} className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none">
           {safeImages.map((img, i) => (
             <div
               key={img.url || i}
@@ -180,7 +177,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
             <Dialog.Title className="sr-only">
               {productName} image {index + 1} of {total}
             </Dialog.Title>
-            <div className="relative w-full h-full max-w-4xl max-h-[85vh]">
+            <div className="relative w-full h-full max-w-4xl max-h-full">
               {currentImage.url && (
                 <Image
                   src={currentImage.url}

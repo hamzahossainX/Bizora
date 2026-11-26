@@ -12,8 +12,7 @@ export function initialSelection(product: Product, variantId?: string | null): S
     target = product.variants.find((v) => v.id === variantId);
   }
   if (!target) {
-    target =
-      product.variants.find((v) => v.id === product.defaultVariantId) ?? product.variants[0];
+    target = product.variants.find((v) => v.id === product.defaultVariantId) ?? product.variants[0];
   }
   return target ? selectionOf(target) : {};
 }

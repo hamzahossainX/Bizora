@@ -8,7 +8,6 @@ import {
   parseCatalogQuery,
   serializeCatalogQuery,
   withFilter,
-  withPage,
   type CatalogQuery,
 } from '@/lib/catalog/query';
 

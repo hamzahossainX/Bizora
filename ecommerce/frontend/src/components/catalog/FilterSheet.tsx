@@ -77,11 +77,7 @@ export default function FilterSheet({
                 </div>
 
                 <div className="border-t border-border p-4 bg-surface shrink-0">
-                  <Button
-                    variant="primary"
-                    className="w-full"
-                    onClick={() => onOpenChange(false)}
-                  >
+                  <Button variant="primary" className="w-full" onClick={() => onOpenChange(false)}>
                     Show {totalItems} results
                   </Button>
                 </div>
