@@ -195,7 +195,7 @@ export default function Support({
       if (composerMode === 'message' && activeConversation.channel === 'MESSENGER') {
         // Human-initiated live Messenger reply via Checkpoint B endpoint
         await clientApi(
-          `businesses/${businessId}/conversations/${activeConversation.id}/messenger/reply/`,
+          `businesses/${businessId}/conversations/${activeConversation.id}/messenger/reply`,
           {
             method: 'POST',
             headers: { 'Idempotency-Key': idempotencyKey },
