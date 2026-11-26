@@ -96,6 +96,8 @@ class ResourceList(DomainAPIView):
             ordering = 'oldest'
         require(ordering in ('newest', 'oldest'), 'INVALID_FILTER', 'Use newest or oldest ordering.')
         order_field = date_field or 'pk'
+        if name == 'conversations':
+            qs = qs.select_related('customer').prefetch_related('conversationparticipant_set', 'message_set')
         return self.page(qs.order_by(('-' if ordering == 'newest' else '') + order_field, ('-' if ordering == 'newest' else '') + 'pk'), request)
 
     def post(self, request, business_id, name):

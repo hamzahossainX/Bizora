@@ -23,7 +23,8 @@ META_OAUTH_CONFIG_ID = os.environ.get("META_OAUTH_CONFIG_ID")
 MESSENGER_ENCRYPTION_KEY = os.environ.get("MESSENGER_ENCRYPTION_KEY")
 
 _data_dir = Path(os.environ.get('BIZORA_DATA_DIR', '/tmp/bizora-local'))
-_data_dir.mkdir(parents=True, exist_ok=True)
+if not _data_dir.exists():
+    _data_dir.mkdir(parents=True, exist_ok=True)
 DATABASES = {'default': {
     'ENGINE': 'django.db.backends.sqlite3',
     'NAME': _data_dir / 'development.sqlite3',
