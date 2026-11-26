@@ -33,9 +33,7 @@ describe('SF-21: Product detail page — layout, gallery, details, stock, loadin
   it('ProductView with still-bed-linen renders title, ash color from URL, price, delivery, and stock badge', () => {
     render(<ProductView product={stillBedLinen} store={store} />);
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Still Bed Linen' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Still Bed Linen' })).toBeInTheDocument();
     expect(screen.getByText('Color:').parentElement).toHaveTextContent('Color: Ash');
     expect(screen.getByText('৳11,800')).toBeInTheDocument();
     expect(screen.getByText('Free standard delivery over ৳5,000.')).toBeInTheDocument();
@@ -90,12 +88,8 @@ describe('SF-21: Product detail page — layout, gallery, details, stock, loadin
     const deliveryTrigger = screen.getByRole('button', { name: /Delivery & returns/i });
     fireEvent.click(deliveryTrigger);
 
-    expect(
-      screen.getByText(/Standard delivery: 3–5 working days\./),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Unused items can be returned within 14 days\./),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Standard delivery: 3–5 working days\./)).toBeInTheDocument();
+    expect(screen.getByText(/Unused items can be returned within 14 days\./)).toBeInTheDocument();
   });
 
   it('StockBadge with low_stock status renders correct warning copy', () => {
@@ -108,9 +102,6 @@ describe('SF-21: Product detail page — layout, gallery, details, stock, loadin
     expect(
       screen.getByRole('heading', { level: 1, name: "We couldn't find that product." }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Browse the shop' })).toHaveAttribute(
-      'href',
-      '/shop',
-    );
+    expect(screen.getByRole('link', { name: 'Browse the shop' })).toHaveAttribute('href', '/shop');
   });
 });

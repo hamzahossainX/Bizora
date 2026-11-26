@@ -11,11 +11,7 @@ import StickyAddToCart from './StickyAddToCart';
 import { Price } from '@/components/ui/Price';
 import { Badge } from '@/components/ui/Badge';
 import { formatMoney } from '@/lib/format/money';
-import {
-  findVariant,
-  initialSelection,
-  type Selection,
-} from '@/lib/product/variants';
+import { findVariant, initialSelection, type Selection } from '@/lib/product/variants';
 import type { Product, StoreConfig } from '@/lib/api/types';
 
 export interface ProductViewProps {
@@ -83,9 +79,7 @@ export default function ProductView({ product, store, children }: ProductViewPro
 
         <div className="space-y-2">
           <h1 className="font-display text-display-md text-fg">{product.name}</h1>
-          {product.subtitle && (
-            <p className="text-body-lg text-fg-muted">{product.subtitle}</p>
-          )}
+          {product.subtitle && <p className="text-body-lg text-fg-muted">{product.subtitle}</p>}
         </div>
 
         <div>
@@ -98,11 +92,7 @@ export default function ProductView({ product, store, children }: ProductViewPro
           />
         </div>
 
-        <VariantPicker
-          product={product}
-          selection={selection}
-          onChange={handleSelectionChange}
-        />
+        <VariantPicker product={product} selection={selection} onChange={handleSelectionChange} />
 
         <StockBadge status={selectedVariant.stockStatus} />
 

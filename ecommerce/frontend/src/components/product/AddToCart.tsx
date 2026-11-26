@@ -24,14 +24,16 @@ export default function AddToCart({
   currencyFormat,
 }: AddToCartProps) {
   const reduced = usePrefersReducedMotion();
+  const [prevVariantId, setPrevVariantId] = React.useState(variant?.id);
   const [quantity, setQuantity] = React.useState(1);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
+  if (variant?.id !== prevVariantId) {
+    setPrevVariantId(variant?.id);
     setQuantity(1);
     setError(null);
-  }, [variant?.id]);
+  }
 
   const isSoldOut = !variant || variant.availableQuantity === 0;
   const maxAvailable = variant ? Math.max(1, maxQuantity(variant, maxPerLine)) : 1;

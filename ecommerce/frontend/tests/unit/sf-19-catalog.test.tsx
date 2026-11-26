@@ -119,7 +119,10 @@ describe('SF-19: Catalog page — filters, sort, search results, pagination', ()
       render(<Pagination page={2} totalPages={5} hrefFor={(p) => `/shop?page=${p}`} />);
 
       expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/shop?page=1');
+      expect(screen.getByRole('link', { name: 'Previous' })).toHaveAttribute(
+        'href',
+        '/shop?page=1',
+      );
       expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('href', '/shop?page=1');
       expect(screen.getByRole('link', { name: '3' })).toHaveAttribute('href', '/shop?page=3');
       expect(screen.getByRole('link', { name: '5' })).toHaveAttribute('href', '/shop?page=5');

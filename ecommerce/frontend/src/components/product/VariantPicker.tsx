@@ -2,11 +2,7 @@
 
 import * as React from 'react';
 import { RadioGroup } from 'radix-ui';
-import {
-  isValueAvailable,
-  selectValue,
-  type Selection,
-} from '@/lib/product/variants';
+import { isValueAvailable, selectValue, type Selection } from '@/lib/product/variants';
 import type { Product } from '@/lib/api/types';
 import { cn } from '@/lib/cn';
 

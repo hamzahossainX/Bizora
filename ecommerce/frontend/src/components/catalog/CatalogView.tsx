@@ -139,7 +139,9 @@ export default function CatalogView({
             <div className="py-16 text-center space-y-4">
               {query.q ? (
                 <>
-                  <p className="text-display-sm font-display text-fg">No results for “{query.q}”.</p>
+                  <p className="text-display-sm font-display text-fg">
+                    No results for “{query.q}”.
+                  </p>
                   <p className="text-body text-fg-muted">
                     Check the spelling or try a broader word.
                   </p>

@@ -23,9 +23,9 @@ vi.mock('@/lib/api/browser', () => ({
   },
 }));
 
-const flyToCartMock = vi.fn(async (..._args: unknown[]) => {});
+const flyToCartMock = vi.fn(async () => {});
 vi.mock('@/lib/motion/fly-to-cart', () => ({
-  flyToCart: (source?: HTMLElement | null, opts?: unknown) => flyToCartMock(source, opts),
+  flyToCart: () => flyToCartMock(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -124,9 +124,7 @@ describe('SF-22: Product detail page — add to cart, sticky bar, related produc
     fireEvent.click(screen.getByRole('button', { name: 'Add to cart — ৳2,900' }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Only 1 left — we've updated the quantity."),
-      ).toBeInTheDocument();
+      expect(screen.getByText("Only 1 left — we've updated the quantity.")).toBeInTheDocument();
       const input = screen.getByLabelText(`Quantity for ${mug.name}`);
       expect(input).toHaveValue(1);
     });

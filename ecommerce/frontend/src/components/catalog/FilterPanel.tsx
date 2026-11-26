@@ -24,14 +24,26 @@ export default function FilterPanel({
   const catCountMap = new Map(facets.categories.map((c) => [c.slug, c.count]));
   const minPrice = facets.price?.min.amount ?? 0;
   const maxPrice = facets.price?.max.amount ?? 100000;
-  const [sliderVal, setSliderVal] = React.useState<number[]>([
-    query.minPrice ?? minPrice,
-    query.maxPrice ?? maxPrice,
-  ]);
+  const targetMin = query.minPrice ?? minPrice;
+  const targetMax = query.maxPrice ?? maxPrice;
 
-  React.useEffect(() => {
-    setSliderVal([query.minPrice ?? minPrice, query.maxPrice ?? maxPrice]);
-  }, [query.minPrice, query.maxPrice, minPrice, maxPrice]);
+  const [prevBounds, setPrevBounds] = React.useState([
+    query.minPrice,
+    query.maxPrice,
+    minPrice,
+    maxPrice,
+  ]);
+  const [sliderVal, setSliderVal] = React.useState<number[]>([targetMin, targetMax]);
+
+  if (
+    prevBounds[0] !== query.minPrice ||
+    prevBounds[1] !== query.maxPrice ||
+    prevBounds[2] !== minPrice ||
+    prevBounds[3] !== maxPrice
+  ) {
+    setPrevBounds([query.minPrice, query.maxPrice, minPrice, maxPrice]);
+    setSliderVal([targetMin, targetMax]);
+  }
 
   return (
     <div className={cn('space-y-8 divide-y divide-border text-fg', className)}>

@@ -14,7 +14,9 @@ export async function generateMetadata({
   let name: string | undefined;
   if (query.category) {
     try {
-      name = (await serverApi.catalog.listCategories()).find((c) => c.slug === query.category)?.name;
+      name = (await serverApi.catalog.listCategories()).find(
+        (c) => c.slug === query.category,
+      )?.name;
     } catch {}
   }
   return { title: catalogTitle(query, name) };
@@ -26,14 +28,16 @@ export default async function ShopPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = parseCatalogQuery(await searchParams);
+  let list;
+  let categories;
   try {
-    const [list, categories] = await Promise.all([
+    [list, categories] = await Promise.all([
       serverApi.catalog.listProducts(toProductListQuery(query)),
       serverApi.catalog.listCategories(),
     ]);
-    return <CatalogView query={query} list={list} categories={categories} />;
   } catch (err) {
     if (isApiError(err) && err.code === 'VALIDATION_FAILED') redirect('/shop');
     throw err;
   }
+  return <CatalogView query={query} list={list} categories={categories} />;
 }

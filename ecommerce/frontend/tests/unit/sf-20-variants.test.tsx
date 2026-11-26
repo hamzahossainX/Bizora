@@ -14,9 +14,7 @@ import VariantPicker from '@/components/product/VariantPicker';
 
 const products = productsFixture.items as unknown as Product[];
 const linen = products.find((p) => p.slug === 'still-bed-linen')!;
-const mug = products.find((p) => p.slug === 'ondo-stoneware-mug')!;
 const teapot = products.find((p) => p.slug === 'ember-teapot')!;
-const vase = products.find((p) => p.slug === 'hollow-bud-vase')!;
 
 describe('SF-20: Variant selection logic and the VariantPicker', () => {
   describe('Pure functions', () => {
@@ -102,13 +100,7 @@ describe('SF-20: Variant selection logic and the VariantPicker', () => {
     });
 
     it('renders sold out single option for ember-teapot', () => {
-      render(
-        <VariantPicker
-          product={teapot}
-          selection={{ Color: 'Ink' }}
-          onChange={vi.fn()}
-        />,
-      );
+      render(<VariantPicker product={teapot} selection={{ Color: 'Ink' }} onChange={vi.fn()} />);
 
       expect(screen.getByRole('radio', { name: 'Ink, sold out' })).toBeInTheDocument();
     });
