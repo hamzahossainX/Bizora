@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Banner } from '@/components/ui'
+import { Banner, Button, StatusChip } from '@/components/ui'
 import { clientApi } from '@/lib/clientApi'
 import { providersPath } from '@/lib/configuration/paths'
 import { normalizePage } from '@/lib/configuration/normalize'
@@ -12,6 +12,26 @@ import ConfigResourceManager from './ConfigResourceManager'
 export default function ConfigConnections({ businessId, role, timezone }) {
   const [providers, setProviders] = useState([])
   const [loadError, setLoadError] = useState(null)
+
+  // Messenger Connection State
+  const [messengerStatus, setMessengerStatus] = useState(null)
+  const [messengerLoading, setMessengerLoading] = useState(false)
+  const [messengerActionLoading, setMessengerActionLoading] = useState(false)
+  const [messengerBanner, setMessengerBanner] = useState({ type: '', text: '' })
+
+  const canManage = role === 'OWNER' || role === 'MANAGER'
+
+  const loadMessengerStatus = async () => {
+    setMessengerLoading(true)
+    try {
+      const res = await clientApi(`businesses/${businessId}/integrations/messenger/status/`)
+      setMessengerStatus(res)
+    } catch (err) {
+      // Non-blocking: fail quietly if route is not enabled
+    } finally {
+      setMessengerLoading(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -31,10 +51,47 @@ export default function ConfigConnections({ businessId, role, timezone }) {
       }
     }
     loadProviders()
+    loadMessengerStatus()
     return () => {
       active = false
     }
   }, [businessId])
+
+  const handleDisconnectMessenger = async () => {
+    if (!confirm('Are you sure you want to disconnect Facebook Messenger? Historical threads will be preserved, but you will not receive new messages.')) {
+      return
+    }
+    setMessengerActionLoading(true)
+    setMessengerBanner({ type: '', text: '' })
+    try {
+      await clientApi(`businesses/${businessId}/integrations/messenger/disconnect/`, {
+        method: 'POST',
+      })
+      setMessengerBanner({ type: 'success', text: 'Facebook Page disconnected successfully.' })
+      await loadMessengerStatus()
+    } catch (err) {
+      setMessengerBanner({ type: 'danger', text: err.detail || err.message || 'Disconnect failed.' })
+    } finally {
+      setMessengerActionLoading(false)
+    }
+  }
+
+  const handleConnectOAuth = async () => {
+    setMessengerActionLoading(true)
+    setMessengerBanner({ type: '', text: '' })
+    try {
+      const res = await clientApi(`businesses/${businessId}/integrations/messenger/oauth/start/`)
+      if (res?.oauth_url) {
+        window.location.href = res.oauth_url
+      } else {
+        setMessengerBanner({ type: 'danger', text: 'Unable to start OAuth flow. Check Meta App settings.' })
+      }
+    } catch (err) {
+      setMessengerBanner({ type: 'danger', text: err.detail || err.message || 'OAuth start failed.' })
+    } finally {
+      setMessengerActionLoading(false)
+    }
+  }
 
   const context = { providers }
 
@@ -45,6 +102,67 @@ export default function ConfigConnections({ businessId, role, timezone }) {
           {loadError}
         </Banner>
       )}
+
+      {/* Facebook Messenger Dedicated Integration Card */}
+      <div className="card" style={{ padding: 'var(--space-4, 16px)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Facebook Page Messenger</h3>
+            <p className="text-caption text-secondary" style={{ margin: '4px 0 0 0' }}>
+              Connect your official Facebook Page for inbound messaging and human agent replies in the Support Unified Inbox.
+            </p>
+          </div>
+          {messengerStatus && (
+            <StatusChip status={messengerStatus.connected ? 'CONNECTED' : 'DISCONNECTED'} size="sm" />
+          )}
+        </div>
+
+        {messengerBanner.text && (
+          <div style={{ margin: '8px 0' }}>
+            <Banner variant={messengerBanner.type}>{messengerBanner.text}</Banner>
+          </div>
+        )}
+
+        <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+          <div>
+            {messengerStatus?.connected ? (
+              <span className="text-caption font-mono">
+                Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID: {messengerStatus.page_id})
+              </span>
+            ) : (
+              <span className="text-caption text-secondary">
+                No active Facebook Page connected. Exactly zero or one Page can be active per workspace.
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {messengerStatus?.connected ? (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={handleDisconnectMessenger}
+                loading={messengerActionLoading}
+                disabled={!canManage || messengerActionLoading}
+                title={!canManage ? 'Requires Manager role' : 'Disconnect Page'}
+              >
+                Disconnect Page
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleConnectOAuth}
+                loading={messengerActionLoading}
+                disabled={!canManage || messengerActionLoading}
+                title={!canManage ? 'Requires Manager role' : 'Connect Facebook Page'}
+              >
+                Connect Facebook Page
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
 
       <p className="text-caption text-secondary">
         <Link href={`/business/${businessId}/admin/integrations`} className="text-primary hover:underline">
@@ -62,3 +180,4 @@ export default function ConfigConnections({ businessId, role, timezone }) {
     </div>
   )
 }
+
