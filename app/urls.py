@@ -115,6 +115,8 @@ urlpatterns += [
 ]
 
 urlpatterns.append(path('businesses/<int:business_id>/messages/<int:pk>/read/', domain.MessageReadView.as_view()))
+urlpatterns.append(path('businesses/<int:business_id>/support/unread-count/', domain.SupportUnreadCountView.as_view()))
+urlpatterns.append(path('businesses/<int:business_id>/conversations/<int:pk>/mark-read/', domain.ConversationMarkReadView.as_view()))
 
 urlpatterns += [
     path('businesses/<int:business_id>/conversations/<int:pk>/priority/', domain.PriorityView.as_view()),

@@ -244,6 +244,45 @@ class MessageReadView(DomainAPIView):
         return Response(projections.serialize(operations.mark_read(business, request.user, pk)))
 
 
+class SupportUnreadCountView(DomainAPIView):
+    """Lightweight endpoint returning unread conversation and message counts for the sidebar badge."""
+
+    def get(self, request, business_id):
+        business = self.business(request, business_id)
+        unread_qs = m.Message.objects.filter(
+            conversation__business=business,
+            direction__in=['INBOUND', 'INCOMING'],
+            read_at__isnull=True,
+        ).filter(Q(read_status__isnull=True) | ~Q(read_status='READ'))
+        return Response({
+            'unread_conversations': unread_qs.values('conversation_id').distinct().count(),
+            'unread_messages': unread_qs.count(),
+        })
+
+
+class ConversationMarkReadView(DomainAPIView):
+    """Marks all unread inbound messages in a conversation as read when an agent opens the thread."""
+
+    def post(self, request, business_id, pk):
+        from app.domains.common import related
+        business = self.business(request, business_id, write=True)
+        conversation = related(m.Conversation, pk, business)
+        now = timezone.now()
+        updated = m.Message.objects.filter(
+            conversation=conversation,
+            direction__in=['INBOUND', 'INCOMING'],
+            read_at__isnull=True,
+        ).filter(Q(read_status__isnull=True) | ~Q(read_status='READ')).update(
+            read_status='READ',
+            read_at=now,
+            updated_at=now,
+        )
+        return Response({
+            'conversation_id': conversation.pk,
+            'marked_read': updated,
+        })
+
+
 class WebsitePerformanceView(DomainAPIView):
     def get(self, request, business_id):
         business = self.business(request, business_id)

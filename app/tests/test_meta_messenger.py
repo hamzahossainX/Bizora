@@ -948,3 +948,71 @@ class MetaMessengerWebhookTests(TestCase):
             self.assertEqual(part.display_name, 'Amina Rahman')
 
 
+class SupportUnreadCountAndMarkReadTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user_a = User.objects.create_user(username='unread_owner_a', password='pw')
+        self.user_b = User.objects.create_user(username='unread_owner_b', password='pw')
+        self.business_a = m.Business.objects.create(name='Unread Biz A', slug='unread-biz-a')
+        self.business_b = m.Business.objects.create(name='Unread Biz B', slug='unread-biz-b')
+        m.BusinessMembership.objects.create(business=self.business_a, user=self.user_a, role='OWNER', is_active=True)
+        m.BusinessMembership.objects.create(business=self.business_b, user=self.user_b, role='OWNER', is_active=True)
+
+        self.conv_a1 = m.Conversation.objects.create(
+            business=self.business_a,
+            channel='MESSENGER',
+            status='OPEN',
+            priority='NORMAL',
+            started_at=timezone.now(),
+        )
+        m.Message.objects.create(
+            conversation=self.conv_a1,
+            direction='INCOMING',
+            sender_type='CUSTOMER',
+            message_type='TEXT',
+            content='First unread',
+            read_status='UNREAD',
+        )
+        m.Message.objects.create(
+            conversation=self.conv_a1,
+            direction='INCOMING',
+            sender_type='CUSTOMER',
+            message_type='TEXT',
+            content='Second unread',
+            read_status='UNREAD',
+        )
+        # Outbound message must not count toward unread
+        m.Message.objects.create(
+            conversation=self.conv_a1,
+            direction='OUTGOING',
+            sender_type='AGENT',
+            message_type='TEXT',
+            content='Agent reply',
+        )
+
+    def test_unread_count_and_mark_read_scoped_to_business(self):
+        self.client.force_login(self.user_a)
+
+        res = self.client.get(f'/api/businesses/{self.business_a.pk}/support/unread-count/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['unread_conversations'], 1)
+        self.assertEqual(res.json()['unread_messages'], 2)
+
+        # Mark conversation as read
+        mark_res = self.client.post(f'/api/businesses/{self.business_a.pk}/conversations/{self.conv_a1.pk}/mark-read/')
+        self.assertEqual(mark_res.status_code, 200)
+        self.assertEqual(mark_res.json()['marked_read'], 2)
+
+        # Unread count should now be 0
+        res_after = self.client.get(f'/api/businesses/{self.business_a.pk}/support/unread-count/')
+        self.assertEqual(res_after.status_code, 200)
+        self.assertEqual(res_after.json()['unread_conversations'], 0)
+        self.assertEqual(res_after.json()['unread_messages'], 0)
+
+        # Tenant isolation: business B user cannot access or mark A's conversation
+        self.client.force_login(self.user_b)
+        forbidden = self.client.post(f'/api/businesses/{self.business_a.pk}/conversations/{self.conv_a1.pk}/mark-read/')
+        self.assertIn(forbidden.status_code, (403, 404))
+
+
+
