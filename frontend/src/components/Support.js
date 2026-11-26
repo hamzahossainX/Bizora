@@ -69,7 +69,7 @@ export default function Support({
   queueData,
   callsData,
 }) {
-  const router = useRouter()
+  const router = useRouter(); // fallback seed data added
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
