@@ -34,6 +34,7 @@ export function Tabs({ value, defaultValue, onValueChange, tabs, children, class
           <RadixTabs.Trigger
             key={tab.value}
             value={tab.value}
+            onClick={() => onValueChange?.(tab.value)}
             className={cn(
               'group relative flex items-center gap-2 py-3 text-body font-medium text-fg-muted transition-colors motion-reduce:transition-none hover:text-fg focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2',
               'border-b-2 border-transparent -mb-px',
