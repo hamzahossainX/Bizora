@@ -429,9 +429,9 @@ export const TECHNICAL_SECTIONS = [
       {
         layer: 'Authoritative Storage & Graph',
         technologies:
-          'PostgreSQL 16 with relational indexing, JSONB attributes, and optimized recursive graph traversal queries.',
+          'PostgreSQL 16+ (Supabase) with pgvector, relational indexing, JSONB attributes, and optimized recursive graph traversal queries.',
         rationale:
-          'Authoritative facts remain strictly in ACID storage. SQLite is strictly used for lightweight local test suites.',
+          'Authoritative facts remain strictly in ACID PostgreSQL storage across development, testing, and production environments.',
       },
       {
         layer: 'External Partner Ecosystem',

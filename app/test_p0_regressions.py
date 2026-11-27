@@ -48,38 +48,18 @@ class P0RegressionTests(TestCase):
             "Customer.business must use models.CASCADE instead of models.DO_NOTHING",
         )
 
-    def test_dat_003_sqlite_schema_drift_missing_slug_column(self):
+    def test_dat_003_schema_has_business_slug_column(self):
         """
         DAT-003: Database table must have slug column matching the Business model.
-        Expected failure: sqlite3.OperationalError: no such column: businesses.slug (when querying db.sqlite3)
         """
         from django.db import connection
 
         with connection.cursor() as cursor:
-            if connection.vendor == "sqlite":
-                cursor.execute("PRAGMA table_info(businesses);")
-                columns = [row[1] for row in cursor.fetchall()]
-            else:
-                cursor.execute(
-                    "SELECT column_name FROM information_schema.columns WHERE table_name = 'businesses';"
-                )
-                columns = [row[0] for row in cursor.fetchall()]
-        self.assertIn("slug", columns)
-
-        import os
-        import sqlite3
-
-        if os.path.exists("db.sqlite3"):
-            disk_conn = sqlite3.connect("db.sqlite3")
-            disk_cursor = disk_conn.cursor()
-            disk_cursor.execute("PRAGMA table_info(businesses);")
-            disk_columns = [row[1] for row in disk_cursor.fetchall()]
-            disk_conn.close()
-            self.assertIn(
-                "slug",
-                disk_columns,
-                "Physical db.sqlite3 is missing 'slug' column due to unapplied migration drift",
+            cursor.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'businesses';"
             )
+            columns = [row[0] for row in cursor.fetchall()]
+        self.assertIn("slug", columns)
 
     def test_sec_001_knowledge_embedding_lacks_business_foreign_key(self):
         """

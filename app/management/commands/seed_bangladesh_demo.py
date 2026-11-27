@@ -40,7 +40,7 @@ CAMPAIGN_NAMES = (
 
 
 class Command(BaseCommand):
-    help = 'Seed a repeatable synthetic Bangladesh retail business in isolated local SQLite.'
+    help = 'Seed a repeatable synthetic Bangladesh retail business in PostgreSQL.'
 
     def add_arguments(self, parser):
         parser.add_argument('--username', required=True)

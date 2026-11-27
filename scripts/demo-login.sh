@@ -10,7 +10,7 @@
 #
 # What it does (idempotent, safe to run again):
 #   1. makes a Python virtualenv in .venv and installs requirements.txt (only if Django is missing)
-#   2. uses an isolated SQLite database outside the repository (default folder ~/.bizora-dev-data), applies migrations
+#   2. uses the configured PostgreSQL database (.env / DATABASE_URL / DIRECT_URL), applies migrations
 #   3. creates or updates the local user "demo-owner" with a RANDOM password and loads the demo business
 #      (python manage.py create_demo_user --with-demo-data)
 #   4. writes the demo settings into frontend/.env.local (git-ignored; the password lives only there)

@@ -44,7 +44,6 @@ def main():
         env.update({
             "DJANGO_SETTINGS_MODULE": "bizora.local_settings",
             "BIZORA_DATA_DIR": temporary,
-            "BIZORA_DATABASE": "sqlite",
             "DEBUG": "True",
             "BIZORA_FIXTURE_PASSWORD": secrets.token_urlsafe(24),
         })

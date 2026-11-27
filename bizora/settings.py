@@ -112,36 +112,65 @@ WSGI_APPLICATION = "bizora.wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
+# PostgreSQL is the sole database backend (Supabase / PostgreSQL 16+).
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.environ.get("BIZORA_DB_PATH", BASE_DIR / "db.sqlite3"),
-    }
+_SESSION_MANAGEMENT_COMMANDS = {
+    "migrate",
+    "makemigrations",
+    "sqlmigrate",
+    "showmigrations",
+    "inspectdb",
+    "dbshell",
+    "test",
 }
 
-database_url = os.environ.get("DATABASE_URL", "").strip()
-database_backend = os.environ.get("BIZORA_DATABASE") or ("postgresql" if database_url else "sqlite")
-if database_backend == "postgresql":
-    if database_url:
+
+def _should_use_direct_database_url() -> bool:
+    subcommand = next((arg for arg in sys.argv[1:] if not arg.startswith("-")), None)
+    return subcommand in _SESSION_MANAGEMENT_COMMANDS
+
+
+def _build_postgresql_database() -> dict:
+    database_backend = os.environ.get("BIZORA_DATABASE", "postgresql").strip().lower() or "postgresql"
+    if database_backend != "postgresql":
+        raise ImproperlyConfigured(
+            "Only PostgreSQL is supported (set BIZORA_DATABASE=postgresql or configure DATABASE_URL/DIRECT_URL)."
+        )
+
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    direct_url = os.environ.get("DIRECT_URL", "").strip()
+    selected_url = (direct_url if (_should_use_direct_database_url() and direct_url) else database_url) or direct_url
+
+    disable_server_side_cursors = False
+    if selected_url:
         try:
-            parsed_database_url = urlsplit(database_url)
+            parsed_database_url = urlsplit(selected_url)
             if (
                 parsed_database_url.scheme not in ("postgres", "postgresql")
                 or not parsed_database_url.hostname
                 or not parsed_database_url.path.strip("/")
             ):
                 raise ValueError("A PostgreSQL URL needs a host and database name.")
+            options = dict(parse_qsl(parsed_database_url.query))
+            pgbouncer_enabled = options.pop("pgbouncer", "").strip().lower() in ("1", "true", "yes")
+            port = str(parsed_database_url.port or 5432)
+            host = parsed_database_url.hostname
+            if (host.endswith(".supabase.co") or host.endswith(".supabase.com")) and "sslmode" not in options:
+                options["sslmode"] = "require"
+            if pgbouncer_enabled or port == "6543":
+                # Supavisor / PgBouncer transaction pooling does not support prepared statements or server-side cursors.
+                disable_server_side_cursors = True
+                options.setdefault("prepare_threshold", None)
             database_config = {
                 "NAME": unquote(parsed_database_url.path.lstrip("/")),
                 "USER": unquote(parsed_database_url.username or ""),
                 "PASSWORD": unquote(parsed_database_url.password or ""),
-                "HOST": parsed_database_url.hostname,
-                "PORT": str(parsed_database_url.port or 5432),
-                "OPTIONS": dict(parse_qsl(parsed_database_url.query)),
+                "HOST": host,
+                "PORT": port,
+                "OPTIONS": options,
             }
         except ValueError as exc:
-            raise ImproperlyConfigured("DATABASE_URL must be a valid PostgreSQL connection URI.") from exc
+            raise ImproperlyConfigured("DATABASE_URL/DIRECT_URL must be a valid PostgreSQL connection URI.") from exc
     else:
         database_config = {
             "NAME": os.environ.get("POSTGRES_DB", "bizora"),
@@ -151,16 +180,30 @@ if database_backend == "postgresql":
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
             "OPTIONS": {},
         }
-    sslmode = os.environ.get("POSTGRES_SSLMODE")
-    if sslmode and "sslmode" not in database_config["OPTIONS"]:
-        database_config["OPTIONS"]["sslmode"] = sslmode
-    DATABASES["default"] = {
+        sslmode = os.environ.get("POSTGRES_SSLMODE")
+        if sslmode and "sslmode" not in database_config["OPTIONS"]:
+            database_config["OPTIONS"]["sslmode"] = sslmode
+        elif (
+            database_config["HOST"].endswith(".supabase.co")
+            or database_config["HOST"].endswith(".supabase.com")
+        ) and "sslmode" not in database_config["OPTIONS"]:
+            database_config["OPTIONS"]["sslmode"] = "require"
+
+    db_dict = {
         "ENGINE": "django.db.backends.postgresql",
         **database_config,
         "TEST": {"TEMPLATE": os.environ.get("POSTGRES_TEST_TEMPLATE", "template1")},
     }
-elif database_backend != "sqlite":
-    raise ImproperlyConfigured("BIZORA_DATABASE must be sqlite or postgresql.")
+    if disable_server_side_cursors:
+        db_dict["DISABLE_SERVER_SIDE_CURSORS"] = True
+    return db_dict
+
+
+DATABASES = {
+    "default": _build_postgresql_database(),
+}
+
+TEST_RUNNER = "bizora.test_runner.BizoraDiscoverRunner"
 
 
 # Password validation

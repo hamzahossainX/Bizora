@@ -1,4 +1,4 @@
-"""Create or update a local demo user (and optionally the demo data) in an isolated local database."""
+"""Create or update a local demo user (and optionally the demo data) in PostgreSQL."""
 import os
 import secrets
 from pathlib import Path
@@ -10,18 +10,18 @@ from django.core.management.base import BaseCommand, CommandError
 
 
 def require_isolated_local_database(databases, base_dir):
-    """Refuse to touch anything but an isolated local SQLite file that is not the tracked db.sqlite3."""
+    """Require PostgreSQL and refuse legacy SQLite files."""
     db = databases['default']
-    if db['ENGINE'] != 'django.db.backends.sqlite3':
-        raise CommandError('create_demo_user only works with an isolated local SQLite database.')
-    if Path(str(db['NAME'])).resolve() == (Path(base_dir) / 'db.sqlite3').resolve():
-        raise CommandError('create_demo_user must not use the tracked db.sqlite3.')
+    if db['ENGINE'] != 'django.db.backends.postgresql':
+        raise CommandError('Only PostgreSQL databases are supported (SQLite has been removed).')
+    if Path(str(db.get('NAME', ''))).resolve() == (Path(base_dir) / 'db.sqlite3').resolve():
+        raise CommandError('Refusing to touch legacy db.sqlite3.')
 
 
 class Command(BaseCommand):
     help = (
         'Create or update a local demo user with a password and, with --with-demo-data, load the demo business for it. '
-        'Idempotent. Only for an isolated local SQLite database (bizora.local_settings).'
+        'Idempotent. Uses the configured PostgreSQL database.'
     )
 
     def add_arguments(self, parser):

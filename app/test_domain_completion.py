@@ -488,7 +488,6 @@ class CrossSourceAndQueueContractTests(DomainFixture):
 
 
 class ContinuationDemoTests(DomainFixture):
-    @skipUnless(connection.vendor == 'sqlite', 'Completion demo intentionally uses isolated SQLite only.')
     def test_verified_demo_replays_without_duplicate_canonical_data(self):
         from django.core.management import call_command
         from io import StringIO
