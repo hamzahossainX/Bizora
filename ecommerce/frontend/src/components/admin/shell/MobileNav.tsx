@@ -9,7 +9,7 @@ import { ExternalLink, LogOut, X } from 'lucide-react';
 import { useAdminUiStore } from '@/stores/admin/ui-store';
 import { useStaffStore } from '@/stores/admin/staff-store';
 import { toast } from '@/stores/admin/toast-store';
-import { ADMIN_NAV_GROUPS } from './Sidebar';
+import { ADMIN_NAV_GROUPS } from './nav';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';

@@ -28,52 +28,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { StatusPill } from '@/components/admin/ui/StatusPill';
 import { cn } from '@/lib/cn';
 
-export interface NavGroup {
-  heading?: string;
-  items: {
-    label: string;
-    href: string;
-    icon: React.ComponentType<{
-      size?: number;
-      className?: string;
-      strokeWidth?: number;
-      'aria-hidden'?: boolean | 'true' | 'false';
-    }>;
-  }[];
-}
-
-export const ADMIN_NAV_GROUPS: NavGroup[] = [
-  {
-    heading: 'Overview',
-    items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }],
-  },
-  {
-    heading: 'Catalog',
-    items: [
-      { label: 'Products', href: '/admin/products', icon: Package },
-      { label: 'Categories', href: '/admin/categories', icon: FolderTree },
-      { label: 'Inventory', href: '/admin/inventory', icon: Boxes },
-      { label: 'Media', href: '/admin/media', icon: Images },
-    ],
-  },
-  {
-    heading: 'Sales',
-    items: [
-      { label: 'Orders', href: '/admin/orders', icon: ShoppingBag },
-      { label: 'Customers', href: '/admin/customers', icon: Users },
-    ],
-  },
-  {
-    heading: 'Storefront',
-    items: [
-      { label: 'Home page', href: '/admin/content/home', icon: LayoutTemplate },
-      { label: 'Newsletter', href: '/admin/newsletter', icon: Mail },
-    ],
-  },
-  {
-    items: [{ label: 'Settings', href: '/admin/settings', icon: Settings }],
-  },
-];
+import { ADMIN_NAV_GROUPS, type NavGroup } from './nav';
 
 export function Sidebar() {
   const pathname = usePathname();

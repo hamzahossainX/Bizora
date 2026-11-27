@@ -30,6 +30,7 @@ export function MediaLibraryView() {
   const qParam = searchParams.get('q') || '';
   const pageParam = parseInt(searchParams.get('page') || '1', 10);
   const pageSizeParam = parseInt(searchParams.get('pageSize') || '24', 10);
+  const uploadParam = searchParams.get('upload') === '1';
 
   const [search, setSearch] = React.useState(qParam);
   const [prevQ, setPrevQ] = React.useState(qParam);
@@ -40,8 +41,12 @@ export function MediaLibraryView() {
 
   const [data, setData] = React.useState<MediaList | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [uploadOpen, setUploadOpen] = React.useState(false);
+  const [uploadOpen, setUploadOpen] = React.useState(uploadParam);
   const [selectedMedia, setSelectedMedia] = React.useState<Media | null>(null);
+
+  React.useEffect(() => {
+    if (uploadParam) setUploadOpen(true);
+  }, [uploadParam]);
 
   React.useEffect(() => {
     let active = true;

@@ -6,6 +6,7 @@ import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
 import { TopBar } from './TopBar';
 import { ViewerBanner } from './ViewerBanner';
+import { CommandPalette } from './CommandPalette';
 import { Toaster, ConfirmHost } from '@/components/admin/ui';
 
 export interface AdminShellProps {
@@ -47,6 +48,7 @@ export function AdminShell({ children }: AdminShellProps) {
           </div>
         </div>
 
+        <CommandPalette />
         <Toaster />
         <ConfirmHost />
       </div>
