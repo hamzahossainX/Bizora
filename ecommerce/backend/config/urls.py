@@ -1,5 +1,6 @@
 """Root URL configuration for the storefront API."""
 
+from django.contrib import admin
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.urls import include, path, re_path
@@ -28,6 +29,7 @@ def unknown_route(request: Request, *_args, **_kwargs):
 
 
 urlpatterns = [
+    path("admin/", admin.site.urls),
     path("healthz", health, name="health"),
     path("v1/", include("storefront.urls")),
     # The contract checker expects a JSON error envelope, not Django's HTML 404.

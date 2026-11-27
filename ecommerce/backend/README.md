@@ -72,6 +72,19 @@ gunicorn config.wsgi:application --bind 0.0.0.0:8001 --workers 3
 
 `GET /healthz` returns `{"status":"ok"}` after a successful database probe.
 
+## Django admin
+
+Administrative access to orders, customers, catalog and sessions is available at
+`/admin/`. Create a superuser on each database you set up:
+
+```bash
+DJANGO_SUPERUSER_PASSWORD='choose-a-strong-password' \
+  .venv/bin/python manage.py createsuperuser --noinput \
+  --username admin --email admin@aurelo.test
+```
+
+Keep superuser credentials out of version control and fixtures.
+
 ## Tests
 
 Always use the isolated test settings so the suite never creates a database on
