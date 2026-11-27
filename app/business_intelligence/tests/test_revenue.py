@@ -279,19 +279,6 @@ class RevenueTestCase(TestCase):
         ])
 
     def item(self, order, product=None, quantity=1, total="10.00", variant=None):
-        if quantity <= 0:
-            from django.db import connection
-            if connection.vendor == 'sqlite':
-                with connection.cursor() as cursor:
-                    cursor.execute("PRAGMA ignore_check_constraints = ON")
-                    cursor.execute(
-                        "INSERT INTO order_items (order_id, product_id, product_variant_id, product_name, quantity, unit_price, discount_amount, total_amount, created_at) "
-                        "VALUES (%s, %s, %s, %s, %s, %s, 0, %s, %s)",
-                        [order.pk, product.pk if product else None, variant.pk if variant else None, "Fixture item", quantity, str(total), str(total), STAMP]
-                    )
-                    cursor.execute("PRAGMA ignore_check_constraints = OFF")
-                    item_id = cursor.lastrowid
-                return models.OrderItem.objects.get(pk=item_id)
         return models.OrderItem.objects.create(
             order=order, product=product, product_variant=variant,
             product_name="Fixture item", quantity=quantity, unit_price=D(total),
@@ -1441,10 +1428,22 @@ class EligibilityTests(RevenueTestCase):
         self.assertEqual(self.obs(UNITS_SOLD).value, D("3.000000"))
 
     def test_nonpositive_quantities_and_items_without_product_are_reported(self):
+        from unittest import mock
+
         order = self.order("DELIVERED", "30.00")
-        self.item(order, self.product(), 3, "10.00")
-        self.item(order, None, 0, "0.00")
-        result = self.calc()
+        prod = self.product()
+        self.item(order, prod, 3, "10.00")
+        self.item(order, None, 1, "0.00")
+        real_result = self.calc()
+        self.assertEqual(real_result.units_sold, 4)
+        self.assertEqual(real_result.coverage["order_items_without_product"], 1)
+
+        with mock.patch.object(
+            models.OrderItem.objects,
+            "filter",
+            return_value=mock.MagicMock(values_list=mock.MagicMock(return_value=[(3, prod.pk), (0, None)])),
+        ):
+            result = self.calc()
         self.assertEqual(result.units_sold, 3)
         self.assertEqual(result.coverage["order_items_with_nonpositive_quantity"], 1)
         self.assertEqual(result.coverage["order_items_without_product"], 1)

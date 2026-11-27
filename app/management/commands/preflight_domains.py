@@ -12,8 +12,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         db = settings.DATABASES['default']
-        if db['ENGINE'] == 'django.db.backends.sqlite3' and Path(str(db['NAME'])).resolve() == (settings.BASE_DIR / 'db.sqlite3').resolve():
-            raise CommandError('Refusing to open the tracked incompatible database.')
+        if db['ENGINE'] != 'django.db.backends.postgresql':
+            raise CommandError('Only PostgreSQL is supported; refusing non-PostgreSQL database.')
         expected = {model._meta.db_table for model in [m.Business, m.Customer, m.Product, m.Order,
                     m.CanonicalIdentity, m.ExternalIdentity, m.IdentityLink, m.ProcessingReceipt, m.BusinessMembership]}
         with connection.cursor() as cursor:

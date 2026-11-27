@@ -62,8 +62,8 @@ class CreateDemoUserTests(TestCase):
     def test_database_guard(self):
         sqlite = 'django.db.backends.sqlite3'
         base = '/srv/project'
-        require_isolated_local_database({'default': {'ENGINE': sqlite, 'NAME': '/home/dev/.bizora-dev-data/development.sqlite3'}}, base)
+        require_isolated_local_database({'default': {'ENGINE': 'django.db.backends.postgresql', 'NAME': 'postgres'}}, base)
+        with self.assertRaises(CommandError):
+            require_isolated_local_database({'default': {'ENGINE': sqlite, 'NAME': '/home/dev/.bizora-dev-data/development.sqlite3'}}, base)
         with self.assertRaises(CommandError):
             require_isolated_local_database({'default': {'ENGINE': sqlite, 'NAME': '/srv/project/db.sqlite3'}}, base)
-        with self.assertRaises(CommandError):
-            require_isolated_local_database({'default': {'ENGINE': 'django.db.backends.postgresql', 'NAME': 'bizora'}}, base)

@@ -934,7 +934,6 @@ class DocumentationBoundaryTests(DomainFixture):
         tag = self.ingest('tags', {'customer': self.customer.pk, 'tag': 'VIP', 'source': 'BUSINESS_INTELLIGENCE'})
         self.assertEqual(tag.source, 'MANUAL')
 
-    @skipUnless(connection.vendor == 'sqlite', 'Local demo command intentionally accepts isolated SQLite only.')
     def test_demo_is_repeatable_and_uses_real_domain_processing(self):
         from django.core.management import call_command
         from io import StringIO

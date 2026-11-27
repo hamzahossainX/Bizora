@@ -2,8 +2,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -13,22 +11,23 @@ from app.tests.observability_helpers import NOW
 
 
 class DatabaseConfigurationTests(SimpleTestCase):
-    def settings(self, **variables):
+    def settings(self, argv=None, **variables):
         env = {**os.environ, **variables}
-        result = subprocess.run([sys.executable, '-c',
-            'import json; from bizora.settings import DATABASES; print(json.dumps(DATABASES, default=str))'],
+        script = 'import json; from bizora.settings import DATABASES; print(json.dumps(DATABASES, default=str))'
+        result = subprocess.run([sys.executable, '-c', script, *(argv or [])],
             env=env, text=True, capture_output=True, check=True)
         return json.loads(result.stdout)['default']
 
-    def test_disposable_sqlite_path_is_configurable(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = str(Path(folder) / 'disposable.sqlite3')
-            self.assertEqual(self.settings(BIZORA_DATABASE='sqlite', BIZORA_DB_PATH=path)['NAME'], path)
+    def test_sqlite_override_is_rejected(self):
+        env = {**os.environ, 'BIZORA_DATABASE': 'sqlite'}
+        result = subprocess.run([sys.executable, '-c', 'import bizora.settings'], env=env, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Only PostgreSQL is supported', result.stderr)
 
     def test_postgresql_environment_is_used_explicitly(self):
         config = self.settings(BIZORA_DATABASE='postgresql', POSTGRES_DB='observability_test',
                                POSTGRES_USER='test', POSTGRES_PASSWORD='test-only', POSTGRES_HOST='127.0.0.1',
-                               POSTGRES_PORT='55439', POSTGRES_TEST_TEMPLATE='template1', DATABASE_URL='')
+                               POSTGRES_PORT='55439', POSTGRES_TEST_TEMPLATE='template1', DATABASE_URL='', DIRECT_URL='')
         self.assertEqual(config['ENGINE'], 'django.db.backends.postgresql')
         self.assertEqual(config['NAME'], 'observability_test')
         self.assertEqual(config['PORT'], '55439')
@@ -36,7 +35,7 @@ class DatabaseConfigurationTests(SimpleTestCase):
     def test_database_url_configures_postgresql_with_encoded_credentials_and_ssl(self):
         config = self.settings(BIZORA_DATABASE='postgresql',
                                DATABASE_URL='postgresql://postgres.project:p%40ss%23word@pooler.example.com:5432/postgres?sslmode=require',
-                               POSTGRES_HOST='127.0.0.1')
+                               DIRECT_URL='', POSTGRES_HOST='127.0.0.1')
         self.assertEqual(config['ENGINE'], 'django.db.backends.postgresql')
         self.assertEqual(config['NAME'], 'postgres')
         self.assertEqual(config['USER'], 'postgres.project')
@@ -46,17 +45,35 @@ class DatabaseConfigurationTests(SimpleTestCase):
         self.assertEqual(config['OPTIONS']['sslmode'], 'require')
 
     def test_database_url_selects_postgresql_without_backend_override(self):
-        config = self.settings(BIZORA_DATABASE='', DATABASE_URL='postgres://test:secret@localhost:5432/bizora')
+        config = self.settings(BIZORA_DATABASE='', DATABASE_URL='postgres://test:secret@localhost:5432/bizora', DIRECT_URL='')
         self.assertEqual(config['ENGINE'], 'django.db.backends.postgresql')
         self.assertEqual(config['NAME'], 'bizora')
 
     def test_postgresql_parameters_apply_sslmode(self):
-        config = self.settings(BIZORA_DATABASE='postgresql', DATABASE_URL='', POSTGRES_SSLMODE='require')
+        config = self.settings(BIZORA_DATABASE='postgresql', DATABASE_URL='', DIRECT_URL='', POSTGRES_SSLMODE='require')
         self.assertEqual(config['OPTIONS']['sslmode'], 'require')
 
-    def test_explicit_sqlite_ignores_database_url(self):
-        config = self.settings(BIZORA_DATABASE='sqlite', DATABASE_URL='postgresql://test:secret@localhost/test')
-        self.assertEqual(config['ENGINE'], 'django.db.backends.sqlite3')
+    def test_supabase_transaction_pooler_strips_pgbouncer_and_disables_cursors(self):
+        config = self.settings(
+            BIZORA_DATABASE='',
+            DATABASE_URL='postgresql://postgres.ref:secret@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true',
+            DIRECT_URL='postgresql://postgres.ref:secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+        )
+        self.assertEqual(config['PORT'], '6543')
+        self.assertNotIn('pgbouncer', config['OPTIONS'])
+        self.assertEqual(config['OPTIONS']['sslmode'], 'require')
+        self.assertIsNone(config['OPTIONS']['prepare_threshold'])
+        self.assertTrue(config['DISABLE_SERVER_SIDE_CURSORS'])
+
+    def test_direct_url_used_for_migrate_command(self):
+        config = self.settings(
+            argv=['migrate'],
+            BIZORA_DATABASE='',
+            DATABASE_URL='postgresql://postgres.ref:secret@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true',
+            DIRECT_URL='postgresql://postgres.ref:secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+        )
+        self.assertEqual(config['PORT'], '5432')
+        self.assertFalse(config.get('DISABLE_SERVER_SIDE_CURSORS', False))
 
 
 class ObservabilityMigrationTests(TransactionTestCase):

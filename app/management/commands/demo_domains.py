@@ -1,5 +1,4 @@
 """Repeatable local demonstration through real canonical services."""
-from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
@@ -9,19 +8,18 @@ from app.domains.common import create, DomainError, authorize
 from app.domains.data import ingest
 from app.domains.mock_transport import MockCommerceTransport
 from app.domains import identity, operations
+from .create_demo_user import require_isolated_local_database
 
 
 class Command(BaseCommand):
-    help = 'Run an idempotent simulated domain demo in an isolated database; requires an existing local username.'
+    help = 'Run an idempotent simulated domain demo in PostgreSQL; requires an existing user.'
 
     def add_arguments(self, parser):
         parser.add_argument('--username', required=True)
 
     @transaction.atomic
     def handle(self, *args, **options):
-        db = settings.DATABASES['default']
-        if db['ENGINE'] != 'django.db.backends.sqlite3' or Path(str(db['NAME'])).resolve() == (settings.BASE_DIR / 'db.sqlite3').resolve():
-            raise CommandError('Demo requires an isolated local SQLite database.')
+        require_isolated_local_database(settings.DATABASES, settings.BASE_DIR)
         user = get_user_model().objects.filter(username=options['username'], is_active=True).first()
         if user is None:
             raise CommandError('Create a local user first with createsuperuser.')
