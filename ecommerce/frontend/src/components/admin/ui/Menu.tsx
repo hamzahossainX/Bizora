@@ -25,9 +25,13 @@ export function Menu({ trigger, items, align = 'end', className }: MenuProps) {
     <RadixMenu.Root>
       <RadixMenu.Trigger asChild>
         {trigger || (
-          <IconButton aria-label="More actions">
+          <button
+            type="button"
+            aria-label="More actions"
+            className="inline-flex size-9 items-center justify-center rounded-md text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+          >
             <MoreHorizontal size={18} strokeWidth={1.5} aria-hidden="true" />
-          </IconButton>
+          </button>
         )}
       </RadixMenu.Trigger>
 

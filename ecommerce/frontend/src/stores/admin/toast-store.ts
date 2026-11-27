@@ -60,7 +60,21 @@ export const useToastStore = create<ToastState>((set, get) => ({
   },
 }));
 
-export const toast = {
+function toastFn(
+  message: string,
+  options?: { variant?: 'success' | 'danger' | 'info'; kind?: ToastKind },
+): string {
+  const kind: ToastKind =
+    options?.variant === 'danger' || options?.kind === 'error'
+      ? 'error'
+      : options?.variant === 'info' || options?.kind === 'info'
+        ? 'info'
+        : 'success';
+  announce(message);
+  return useToastStore.getState().push({ kind, message });
+}
+
+export const toast = Object.assign(toastFn, {
   success(message: string): string {
     announce(message);
     return useToastStore.getState().push({ kind: 'success', message });
@@ -73,4 +87,4 @@ export const toast = {
     announce(message);
     return useToastStore.getState().push({ kind: 'info', message });
   },
-};
+});
