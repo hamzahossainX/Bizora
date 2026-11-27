@@ -2,6 +2,17 @@
 
 from django.urls import path
 
+from storefront.auth_views import (
+    MeView,
+    RegisterView,
+    SignInView,
+    SignOutView,
+)
+from storefront.cart_views import (
+    CartItemsView,
+    CartLineView,
+    CartView,
+)
 from storefront.catalog_views import (
     CategoriesView,
     HomeView,
@@ -22,4 +33,11 @@ urlpatterns = [
     path("products/<slug:slug>/related", RelatedProductsView.as_view(), name="related-products"),
     path("products/<slug:slug>", ProductDetailView.as_view(), name="product-detail"),
     path("search/suggest", SuggestView.as_view(), name="suggest"),
+    path("cart", CartView.as_view(), name="cart"),
+    path("cart/items", CartItemsView.as_view(), name="cart-items"),
+    path("cart/items/<str:line_id>", CartLineView.as_view(), name="cart-line"),
+    path("auth/register", RegisterView.as_view(), name="register"),
+    path("auth/sign-in", SignInView.as_view(), name="sign-in"),
+    path("auth/sign-out", SignOutView.as_view(), name="sign-out"),
+    path("auth/me", MeView.as_view(), name="me"),
 ]
