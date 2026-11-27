@@ -1,4 +1,4 @@
-export type StatusKind = 'order' | 'payment' | 'stock' | 'active' | 'role';
+export type StatusKind = 'order' | 'payment' | 'stock' | 'active' | 'account' | 'role';
 
 export type StatusVariant = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
 
@@ -57,6 +57,14 @@ export function statusPill(kind: StatusKind, value: string | boolean): StatusPil
       return { variant: 'success', label: 'Active' };
     }
     return { variant: 'neutral', label: 'Archived' };
+  }
+
+  if (kind === 'account') {
+    const isAccActive = value === true || value === 'active' || value === 'true';
+    if (isAccActive) {
+      return { variant: 'success', label: 'Active' };
+    }
+    return { variant: 'danger', label: 'Disabled' };
   }
 
   if (kind === 'role') {
