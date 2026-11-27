@@ -30,6 +30,8 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { DetailsTab } from './DetailsTab';
 import { ImagesTab } from './ImagesTab';
+import { VariantsTab } from './VariantsTab';
+import { MetadataTab } from './MetadataTab';
 import { useMetaStore } from '@/stores/admin/meta-store';
 
 export type ProductEditorProps =
@@ -377,12 +379,25 @@ export function ProductEditor(props: ProductEditorProps) {
         </TabsContent>
 
         <TabsContent value="variants" className="pt-6">
-          <div data-tab-placeholder="variants" />
+          <VariantsTab
+            options={input.options}
+            variants={input.variants}
+            productNumber={props.mode === 'edit' ? props.id : 'NEW'}
+            errors={errors}
+            disabled={isViewer}
+            onChange={(nextOptions, nextVariants) =>
+              setInput((prev) => ({
+                ...prev,
+                options: nextOptions,
+                variants: nextVariants,
+              }))
+            }
+          />
         </TabsContent>
 
-        {props.mode === 'edit' && (
+        {props.mode === 'edit' && saved && (
           <TabsContent value="metadata" className="pt-6">
-            <div data-tab-placeholder="metadata" />
+            <MetadataTab product={saved} />
           </TabsContent>
         )}
       </Tabs>
