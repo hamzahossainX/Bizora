@@ -49,11 +49,7 @@ export function updateHome(req: MockRequest): MockResponse {
   const input = parseResult.data;
 
   // Stale write check
-  if (
-    input.expectedUpdatedAt &&
-    db.homeUpdatedAt &&
-    input.expectedUpdatedAt !== db.homeUpdatedAt
-  ) {
+  if (input.expectedUpdatedAt && db.homeUpdatedAt && input.expectedUpdatedAt !== db.homeUpdatedAt) {
     return apiError(
       409,
       'STALE_WRITE',

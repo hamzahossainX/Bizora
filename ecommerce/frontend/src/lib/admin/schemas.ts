@@ -303,7 +303,9 @@ export const ProductInputSchema = z
       }
 
       // Unique combinations
-      const comboKey = data.options.map((opt) => `${opt.name}:${v.options[opt.name] ?? ''}`).join('|');
+      const comboKey = data.options
+        .map((opt) => `${opt.name}:${v.options[opt.name] ?? ''}`)
+        .join('|');
       if (seenCombos.has(comboKey)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

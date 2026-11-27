@@ -25,7 +25,9 @@ export function listNewsletter(
   const pageSizeStr = queryOne(query, 'pageSize');
   const page = pageStr && /^\d+$/.test(pageStr) ? Math.max(1, parseInt(pageStr, 10)) : 1;
   const pageSize =
-    pageSizeStr && /^\d+$/.test(pageSizeStr) ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10))) : 25;
+    pageSizeStr && /^\d+$/.test(pageSizeStr)
+      ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10)))
+      : 25;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const offset = (page - 1) * pageSize;
   const items = list.slice(offset, offset + pageSize);

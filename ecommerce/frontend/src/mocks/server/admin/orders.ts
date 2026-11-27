@@ -1,4 +1,4 @@
-import type { AdminOrder, AdminOrderListItem, OrderEvent } from '@/lib/admin/types';
+import type { AdminOrder, AdminOrderListItem } from '@/lib/admin/types';
 import { getDb, recomputeStock } from '../db';
 import { apiError, json, type MockRequest, type MockResponse, queryOne } from '../http';
 import { requireStaff } from './session';
@@ -62,7 +62,7 @@ export function listOrders(query?: Record<string, string | string[] | undefined>
 
   const dhakaFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' });
 
-  let filtered = all.filter((o) => {
+  const filtered = all.filter((o) => {
     if (status && o.status !== status) return false;
     if (paymentStatus && o.paymentStatus !== paymentStatus) return false;
 
@@ -96,7 +96,9 @@ export function listOrders(query?: Record<string, string | string[] | undefined>
   const pageSizeStr = queryOne(query, 'pageSize');
   const page = pageStr && /^\d+$/.test(pageStr) ? Math.max(1, parseInt(pageStr, 10)) : 1;
   const pageSize =
-    pageSizeStr && /^\d+$/.test(pageSizeStr) ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10))) : 25;
+    pageSizeStr && /^\d+$/.test(pageSizeStr)
+      ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10)))
+      : 25;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const offset = (page - 1) * pageSize;
   const items = filtered.slice(offset, offset + pageSize).map(toAdminOrderListItem);
@@ -229,7 +231,7 @@ export function updateOrder(req: MockRequest, orderNumber: string): MockResponse
       by: staffName,
       note: null,
     });
-    order.status = body.status as any;
+    order.status = body.status as (typeof order)['status'];
   }
 
   if (body.paymentStatus && body.paymentStatus !== order.paymentStatus) {
@@ -241,7 +243,7 @@ export function updateOrder(req: MockRequest, orderNumber: string): MockResponse
       by: staffName,
       note: null,
     });
-    order.paymentStatus = body.paymentStatus as any;
+    order.paymentStatus = body.paymentStatus as (typeof order)['paymentStatus'];
   }
 
   if (body.staffNote !== undefined && body.staffNote !== meta.staffNote) {

@@ -7,7 +7,19 @@ import {
   AdminSettingsSchema,
   MediaSchema,
 } from '@/lib/admin/schemas';
+import type { AdminHomeContent } from '@/lib/admin/types';
 import { HomeContentSchema, ProductSchema, StoreConfigSchema } from '@/lib/api/schemas';
+
+interface ErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    fields?: Record<string, string[]>;
+    details?: {
+      usage?: Array<{ kind: string; id: string }>;
+    } & Record<string, unknown>;
+  };
+}
 import { POST as routePost } from '@/app/api/store/[...path]/route';
 import { imageSize } from '@/mocks/server/admin/image-size';
 import { getDb, resetMockDb } from '@/mocks/server/db';
@@ -124,53 +136,37 @@ describe('AD-03: Mock admin backend part 2', () => {
 
     // 6 MB fake JPEG -> 413
     const bigFile = new Uint8Array(6 * 1024 * 1024);
-    const bigRes = await call(
-      adminJar,
-      'POST',
-      '/admin/media',
-      undefined,
-      undefined,
-      undefined,
-      [
-        {
-          field: 'file',
-          filename: 'large.jpg',
-          contentType: 'image/jpeg',
-          bytes: bigFile,
-        },
-      ],
-    );
+    const bigRes = await call(adminJar, 'POST', '/admin/media', undefined, undefined, undefined, [
+      {
+        field: 'file',
+        filename: 'large.jpg',
+        contentType: 'image/jpeg',
+        bytes: bigFile,
+      },
+    ]);
     expect(bigRes.status).toBe(413);
 
     // text/plain -> 415
-    const textRes = await call(
-      adminJar,
-      'POST',
-      '/admin/media',
-      undefined,
-      undefined,
-      undefined,
-      [
-        {
-          field: 'file',
-          filename: 'doc.txt',
-          contentType: 'text/plain',
-          bytes: new Uint8Array([65, 66, 67]),
-        },
-      ],
-    );
+    const textRes = await call(adminJar, 'POST', '/admin/media', undefined, undefined, undefined, [
+      {
+        field: 'file',
+        filename: 'doc.txt',
+        contentType: 'text/plain',
+        bytes: new Uint8Array([65, 66, 67]),
+      },
+    ]);
     expect(textRes.status).toBe(415);
 
     // No file -> 400 fields.file
     const noFileRes = await call(adminJar, 'POST', '/admin/media');
     expect(noFileRes.status).toBe(400);
-    expect((noFileRes.body as any).error.fields.file).toBeDefined();
+    expect((noFileRes.body as ErrorResponse).error.fields?.file).toBeDefined();
 
     // Delete media in use by product -> 409 MEDIA_IN_USE
     const delUsedRes = await call(adminJar, 'DELETE', '/admin/media/med_0001');
     expect(delUsedRes.status).toBe(409);
-    expect((delUsedRes.body as any).error.code).toBe('MEDIA_IN_USE');
-    expect((delUsedRes.body as any).error.details.usage[0].kind).toBe('product');
+    expect((delUsedRes.body as ErrorResponse).error.code).toBe('MEDIA_IN_USE');
+    expect((delUsedRes.body as ErrorResponse).error.details?.usage?.[0].kind).toBe('product');
 
     // Delete unused upload -> 204
     const delUnusedRes = await call(adminJar, 'DELETE', `/admin/media/${mediaId}`);
@@ -188,8 +184,8 @@ describe('AD-03: Mock admin backend part 2', () => {
     // stock=out_of_stock contains var_ember-teapot_ink
     const oosRes = await call(adminJar, 'GET', '/admin/inventory', { stock: 'out_of_stock' });
     expect(oosRes.status).toBe(200);
-    const oosItems = (oosRes.body as any).items;
-    expect(oosItems.some((i: any) => i.variantId === 'var_ember-teapot_ink')).toBe(true);
+    const oosItems = (oosRes.body as { items: Array<{ variantId: string }> }).items;
+    expect(oosItems.some((i) => i.variantId === 'var_ember-teapot_ink')).toBe(true);
 
     // Adjust it to 7
     const adjustRes = await call(adminJar, 'POST', '/admin/inventory/adjust', undefined, {
@@ -211,26 +207,27 @@ describe('AD-03: Mock admin backend part 2', () => {
       ],
     });
     expect(badAdjustRes.status).toBe(404);
-    expect((badAdjustRes.body as any).error.code).toBe('VARIANT_NOT_FOUND');
+    expect((badAdjustRes.body as ErrorResponse).error.code).toBe('VARIANT_NOT_FOUND');
 
     // Verify var_ember-teapot_ink is still 7, not 20
     const checkRes = await call(adminJar, 'GET', '/admin/inventory', { q: 'ember-teapot' });
-    const inkVar = (checkRes.body as any).items.find(
-      (i: any) => i.variantId === 'var_ember-teapot_ink',
-    );
-    expect(inkVar.availableQuantity).toBe(7);
+    const checkItems = (
+      checkRes.body as { items: Array<{ variantId: string; availableQuantity: number }> }
+    ).items;
+    const inkVar = checkItems.find((i) => i.variantId === 'var_ember-teapot_ink');
+    expect(inkVar?.availableQuantity).toBe(7);
   });
 
   it('orders: list, get, transitions, cancel restock', async () => {
     // list totalItems 39 (3 + 36)
     const listRes = await call(adminJar, 'GET', '/admin/orders');
     expect(listRes.status).toBe(200);
-    expect((listRes.body as any).totalItems).toBe(39);
+    expect((listRes.body as { totalItems: number }).totalItems).toBe(39);
 
     // q=AUR-100142 -> 1
     const qRes = await call(adminJar, 'GET', '/admin/orders', { q: 'AUR-100142' });
     expect(qRes.status).toBe(200);
-    expect((qRes.body as any).totalItems).toBe(1);
+    expect((qRes.body as { totalItems: number }).totalItems).toBe(1);
 
     // get AUR-100142 (processing)
     const getOrderRes = await call(adminJar, 'GET', '/admin/orders/AUR-100142');
@@ -258,7 +255,7 @@ describe('AD-03: Mock admin backend part 2', () => {
       expectedUpdatedAt: shippedOrder.updatedAt,
     });
     expect(badTransRes.status).toBe(409);
-    expect((badTransRes.body as any).error.code).toBe('INVALID_TRANSITION');
+    expect((badTransRes.body as ErrorResponse).error.code).toBe('INVALID_TRANSITION');
 
     // Cancel AUR-090035 (pinned placed) -> variants restocked
     const pinnedRes = await call(adminJar, 'GET', '/admin/orders/AUR-090035');
@@ -282,7 +279,7 @@ describe('AD-03: Mock admin backend part 2', () => {
       expectedUpdatedAt: pinnedOrder.updatedAt,
     });
     expect(cancelRes.status).toBe(200);
-    expect((cancelRes.body as any).status).toBe('cancelled');
+    expect((cancelRes.body as { status: string }).status).toBe('cancelled');
 
     let afterQty = 0;
     for (const p of db.products) {
@@ -298,19 +295,19 @@ describe('AD-03: Mock admin backend part 2', () => {
   it('customers: totalItems 13, customer detail has orders and no password', async () => {
     const listRes = await call(adminJar, 'GET', '/admin/customers');
     expect(listRes.status).toBe(200);
-    expect((listRes.body as any).totalItems).toBe(13);
+    expect((listRes.body as { totalItems: number }).totalItems).toBe(13);
 
     const detailRes = await call(adminJar, 'GET', '/admin/customers/cus_d01');
     expect(detailRes.status).toBe(200);
     const customer = AdminCustomerSchema.parse(detailRes.body);
     expect(customer.orders).toBeDefined();
-    expect((detailRes.body as any).password).toBeUndefined();
+    expect('password' in (detailRes.body as Record<string, unknown>)).toBe(false);
   });
 
   it('content: update hero headline reflects in storefront', async () => {
     const getRes = await call(adminJar, 'GET', '/admin/content/home');
     expect(getRes.status).toBe(200);
-    const home = getRes.body as any;
+    const home = getRes.body as AdminHomeContent;
 
     const updateRes = await call(adminJar, 'PATCH', '/admin/content/home', undefined, {
       hero: {
@@ -343,9 +340,15 @@ describe('AD-03: Mock admin backend part 2', () => {
 
   it('settings: payment methods, shipping methods, last enabled guards', async () => {
     // Disable bkash -> 200
-    const bkashRes = await call(adminJar, 'PATCH', '/admin/settings/payment-methods/bkash', undefined, {
-      enabled: false,
-    });
+    const bkashRes = await call(
+      adminJar,
+      'PATCH',
+      '/admin/settings/payment-methods/bkash',
+      undefined,
+      {
+        enabled: false,
+      },
+    );
     expect(bkashRes.status).toBe(200);
 
     // Disable cod (last enabled) -> 409 LAST_PAYMENT_METHOD
@@ -353,7 +356,7 @@ describe('AD-03: Mock admin backend part 2', () => {
       enabled: false,
     });
     expect(codRes.status).toBe(409);
-    expect((codRes.body as any).error.code).toBe('LAST_PAYMENT_METHOD');
+    expect((codRes.body as ErrorResponse).error.code).toBe('LAST_PAYMENT_METHOD');
 
     // Deactivate express shipping method -> 200
     const settings = AdminSettingsSchema.parse(bkashRes.body);
@@ -381,13 +384,9 @@ describe('AD-03: Mock admin backend part 2', () => {
     expect(storeConfig.shippingMethods.length).toBe(1);
 
     // Deleting the last active (standard) -> 409 LAST_SHIPPING_METHOD
-    const delStdRes = await call(
-      adminJar,
-      'DELETE',
-      '/admin/settings/shipping-methods/standard',
-    );
+    const delStdRes = await call(adminJar, 'DELETE', '/admin/settings/shipping-methods/standard');
     expect(delStdRes.status).toBe(409);
-    expect((delStdRes.body as any).error.code).toBe('LAST_SHIPPING_METHOD');
+    expect((delStdRes.body as ErrorResponse).error.code).toBe('LAST_SHIPPING_METHOD');
   });
 
   it('newsletter: storefront subscription reflects in admin newsletter list with createdAt', async () => {
@@ -398,7 +397,7 @@ describe('AD-03: Mock admin backend part 2', () => {
 
     const listRes = await call(adminJar, 'GET', '/admin/newsletter', { q: 'newuser@example.test' });
     expect(listRes.status).toBe(200);
-    const items = (listRes.body as any).items;
+    const items = (listRes.body as { items: Array<{ email: string; createdAt: string }> }).items;
     expect(items.length).toBe(1);
     expect(items[0].email).toBe('newuser@example.test');
     expect(items[0].createdAt).toBeDefined();

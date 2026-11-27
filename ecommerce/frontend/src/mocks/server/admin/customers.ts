@@ -1,8 +1,4 @@
-import type {
-  AdminCustomer,
-  AdminCustomerListItem,
-  AdminOrderListItem,
-} from '@/lib/admin/types';
+import type { AdminCustomer, AdminCustomerListItem } from '@/lib/admin/types';
 import { getDb } from '../db';
 import { apiError, json, type MockResponse, queryOne } from '../http';
 
@@ -51,9 +47,7 @@ function computeCustomerStats(user: ReturnType<typeof getAllCustomers>[number]) 
   };
 }
 
-export function listCustomers(
-  query?: Record<string, string | string[] | undefined>,
-): MockResponse {
+export function listCustomers(query?: Record<string, string | string[] | undefined>): MockResponse {
   const all = getAllCustomers();
   const q = (queryOne(query, 'q') || '').toLowerCase().trim();
   const sort = queryOne(query, 'sort') || 'created-desc';
@@ -103,7 +97,9 @@ export function listCustomers(
   const pageSizeStr = queryOne(query, 'pageSize');
   const page = pageStr && /^\d+$/.test(pageStr) ? Math.max(1, parseInt(pageStr, 10)) : 1;
   const pageSize =
-    pageSizeStr && /^\d+$/.test(pageSizeStr) ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10))) : 25;
+    pageSizeStr && /^\d+$/.test(pageSizeStr)
+      ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10)))
+      : 25;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const offset = (page - 1) * pageSize;
   const items = filtered.slice(offset, offset + pageSize);

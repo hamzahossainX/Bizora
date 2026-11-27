@@ -152,7 +152,10 @@ describe('AD-01: Admin API contract in code', () => {
       options: [
         {
           name: 'Color',
-          values: [{ label: 'Sand', swatch: '#e0d8c3' }, { label: 'Ink', swatch: '#2b2b2b' }],
+          values: [
+            { label: 'Sand', swatch: '#e0d8c3' },
+            { label: 'Ink', swatch: '#2b2b2b' },
+          ],
         },
         {
           name: 'Size',

@@ -410,10 +410,7 @@ export function createAdminApi(transport: Transport, uploader: Uploader) {
         if (res.status < 200 || res.status >= 300) throwFromResponse(res.status, res.body);
         return parseResponse(AdminSettingsSchema, res.body);
       },
-      async updateShippingMethod(
-        id: string,
-        input: ShippingMethodInput,
-      ): Promise<AdminSettings> {
+      async updateShippingMethod(id: string, input: ShippingMethodInput): Promise<AdminSettings> {
         const res = await transport({
           method: 'PATCH',
           path: `/admin/settings/shipping-methods/${encodeURIComponent(id)}`,

@@ -10,6 +10,18 @@ import {
 } from '@/lib/admin/schemas';
 import type { ProductInput } from '@/lib/admin/types';
 import { CategoryListSchema, ProductSchema } from '@/lib/api/schemas';
+
+interface ErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    fields?: Record<string, string[]>;
+    details?: {
+      current?: { id: string };
+      productCount?: number;
+    } & Record<string, unknown>;
+  };
+}
 import { mulberry32 } from '@/mocks/server/admin/seed';
 import { getDb, resetMockDb } from '@/mocks/server/db';
 import type { MockRequest, MockResponse } from '@/mocks/server/http';
@@ -79,7 +91,7 @@ describe('AD-02: Mock admin backend part 1', () => {
     // GET /admin/products without session -> 401
     const unauthRes = await call(jar, 'GET', '/admin/products');
     expect(unauthRes.status).toBe(401);
-    expect((unauthRes.body as any).error.code).toBe('UNAUTHENTICATED');
+    expect((unauthRes.body as ErrorResponse).error.code).toBe('UNAUTHENTICATED');
 
     // Sign in as admin
     const signInRes = await call(jar, 'POST', '/admin/auth/sign-in', undefined, {
@@ -180,8 +192,8 @@ describe('AD-02: Mock admin backend part 1', () => {
     // Duplicate slug -> 409 SLUG_TAKEN
     const dupRes = await call(jar, 'POST', '/admin/products', undefined, newProdInput);
     expect(dupRes.status).toBe(409);
-    expect((dupRes.body as any).error.code).toBe('SLUG_TAKEN');
-    expect((dupRes.body as any).error.fields.slug).toBeDefined();
+    expect((dupRes.body as ErrorResponse).error.code).toBe('SLUG_TAKEN');
+    expect((dupRes.body as ErrorResponse).error.fields?.slug).toBeDefined();
   });
 
   it('product update with expectedUpdatedAt, STALE_WRITE check', async () => {
@@ -223,8 +235,8 @@ describe('AD-02: Mock admin backend part 1', () => {
     // Stale write
     const staleRes = await call(jar, 'PATCH', '/admin/products/prod_001', undefined, updateInput);
     expect(staleRes.status).toBe(409);
-    expect((staleRes.body as any).error.code).toBe('STALE_WRITE');
-    expect((staleRes.body as any).error.details.current.id).toBe('prod_001');
+    expect((staleRes.body as ErrorResponse).error.code).toBe('STALE_WRITE');
+    expect((staleRes.body as ErrorResponse).error.details?.current?.id).toBe('prod_001');
 
     // Successful update with correct expectedUpdatedAt
     updateInput.expectedUpdatedAt = currentProd.updatedAt;
@@ -267,7 +279,7 @@ describe('AD-02: Mock admin backend part 1', () => {
       password: 'viewer-pass-123',
     });
     expect(signInRes.status).toBe(200);
-    expect((signInRes.body as any).staff.role).toBe('viewer');
+    expect(StaffEnvelopeSchema.parse(signInRes.body).staff.role).toBe('viewer');
 
     // GET works
     const getRes = await call(jar, 'GET', '/admin/products');
@@ -291,7 +303,7 @@ describe('AD-02: Mock admin backend part 1', () => {
       images: [],
     });
     expect(postRes.status).toBe(403);
-    expect((postRes.body as any).error.code).toBe('FORBIDDEN');
+    expect((postRes.body as ErrorResponse).error.code).toBe('FORBIDDEN');
   });
 
   it('categories: create, reorder, and delete non-empty check', async () => {
@@ -331,8 +343,8 @@ describe('AD-02: Mock admin backend part 1', () => {
     // Delete cat_ceramics -> 409 CATEGORY_NOT_EMPTY
     const delRes = await call(jar, 'DELETE', '/admin/categories/cat_ceramics');
     expect(delRes.status).toBe(409);
-    expect((delRes.body as any).error.code).toBe('CATEGORY_NOT_EMPTY');
-    expect((delRes.body as any).error.details.productCount).toBe(5);
+    expect((delRes.body as ErrorResponse).error.code).toBe('CATEGORY_NOT_EMPTY');
+    expect((delRes.body as ErrorResponse).error.details?.productCount).toBe(5);
   });
 
   it('dashboard with fixed time: series length, orderCount calculation', async () => {

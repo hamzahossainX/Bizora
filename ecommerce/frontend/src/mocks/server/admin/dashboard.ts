@@ -15,7 +15,8 @@ export function getDashboard(query?: Record<string, string | string[] | undefine
 
   // Anchor date at noon in Asia/Dhaka
   const anchor = new Date(`${toDateStr}T12:00:00+06:00`);
-  const series: { date: string; revenue: { amount: number; currency: 'BDT' }; orders: number }[] = [];
+  const series: { date: string; revenue: { amount: number; currency: 'BDT' }; orders: number }[] =
+    [];
   const dateToSeriesIndex = new Map<string, number>();
 
   for (let i = numDays - 1; i >= 0; i--) {

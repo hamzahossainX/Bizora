@@ -10,7 +10,7 @@ function toAdminCategory(cat: Category, position: number): AdminCategory {
 
   const allProducts = [...db.products, ...db.archivedProducts];
   const productCount = allProducts.filter(
-    (p) => (p.category as any).id === cat.id || p.category.slug === cat.slug,
+    (p) => ('id' in p.category && p.category.id === cat.id) || p.category.slug === cat.slug,
   ).length;
 
   let image = null;
@@ -219,7 +219,7 @@ export function removeCategory(id: string): MockResponse {
   const cat = db.categories.items[index];
   const allProducts = [...db.products, ...db.archivedProducts];
   const productCount = allProducts.filter(
-    (p) => (p.category as any).id === id || p.category.slug === cat.slug,
+    (p) => ('id' in p.category && p.category.id === id) || p.category.slug === cat.slug,
   ).length;
 
   if (productCount > 0) {

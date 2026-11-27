@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { OrderEvent } from '@/lib/admin/types';
-import type { Order, Product } from '@/lib/api/types';
-import type { MockDb, MockOrder, MockUser } from '../db';
+import type { MockDb, MockOrder } from '../db';
 import staffFixture from '../../fixtures/staff.json';
 
 export function mulberry32(seed: number): () => number {
@@ -50,7 +49,10 @@ export function seedAdmin(db: MockDb): void {
   db.newsletterDates = new Map();
 
   // 1. Media
-  const urlMap = new Map<string, { url: string; alt: string; width: number; height: number; createdAt: string }>();
+  const urlMap = new Map<
+    string,
+    { url: string; alt: string; width: number; height: number; createdAt: string }
+  >();
 
   // Collect from products
   for (const prod of db.products) {

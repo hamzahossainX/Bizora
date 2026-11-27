@@ -1,6 +1,6 @@
 import { ProductInputSchema } from '@/lib/admin/schemas';
 import type { AdminProduct, AdminProductListItem, ProductInput } from '@/lib/admin/types';
-import type { Product, ProductOption } from '@/lib/api/types';
+import type { Product } from '@/lib/api/types';
 import { getDb, recomputeStock } from '../db';
 import { apiError, json, type MockRequest, type MockResponse, queryOne, zodFields } from '../http';
 
@@ -22,9 +22,12 @@ export function toAdminListItem(p: Product, isArchived: boolean): AdminProductLi
   const totalStock = p.variants.reduce((sum, v) => sum + (v.availableQuantity || 0), 0);
 
   const cat = db.categories.items.find(
-    (c) => c.slug === p.category.slug || (p.category as any).id === c.id,
+    (c) => c.slug === p.category.slug || ('id' in p.category && p.category.id === c.id),
   );
-  const catId = (p.category as any).id || cat?.id || `cat_${p.category.slug}`;
+  const catId =
+    ('id' in p.category && typeof p.category.id === 'string' ? p.category.id : null) ||
+    cat?.id ||
+    `cat_${p.category.slug}`;
 
   let image = null;
   if (meta?.images && meta.images.length > 0) {
@@ -76,9 +79,12 @@ export function toAdminProduct(p: Product, isArchived: boolean): AdminProduct {
   const meta = db.productMeta.get(p.id);
 
   const cat = db.categories.items.find(
-    (c) => c.slug === p.category.slug || (p.category as any).id === c.id,
+    (c) => c.slug === p.category.slug || ('id' in p.category && p.category.id === c.id),
   );
-  const catId = (p.category as any).id || cat?.id || `cat_${p.category.slug}`;
+  const catId =
+    ('id' in p.category && typeof p.category.id === 'string' ? p.category.id : null) ||
+    cat?.id ||
+    `cat_${p.category.slug}`;
 
   const images =
     meta?.images.map((img) => {
@@ -135,7 +141,7 @@ export function listProducts(query?: Record<string, string | string[] | undefine
   const stock = queryOne(query, 'stock'); // in_stock | low_stock | out_of_stock
   const sort = queryOne(query, 'sort') || 'updated-desc';
 
-  let filtered = all.filter(({ product: p, isArchived }) => {
+  const filtered = all.filter(({ product: p, isArchived }) => {
     if (status === 'active' && isArchived) return false;
     if (status === 'archived' && !isArchived) return false;
 
@@ -184,7 +190,9 @@ export function listProducts(query?: Record<string, string | string[] | undefine
   const pageSizeStr = queryOne(query, 'pageSize');
   const page = pageStr && /^\d+$/.test(pageStr) ? Math.max(1, parseInt(pageStr, 10)) : 1;
   const pageSize =
-    pageSizeStr && /^\d+$/.test(pageSizeStr) ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10))) : 25;
+    pageSizeStr && /^\d+$/.test(pageSizeStr)
+      ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10)))
+      : 25;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const offset = (page - 1) * pageSize;
   const pageItems = filtered.slice(offset, offset + pageSize);
@@ -247,7 +255,11 @@ function buildStorefrontProduct(
       .join('_');
     const varId = v.id || `var_${input.slug}_${optSlug || 'default'}`;
     const stockStatus =
-      v.availableQuantity <= 0 ? 'out_of_stock' : v.availableQuantity <= 5 ? 'low_stock' : 'in_stock';
+      v.availableQuantity <= 0
+        ? 'out_of_stock'
+        : v.availableQuantity <= 5
+          ? 'low_stock'
+          : 'in_stock';
 
     return {
       id: varId,

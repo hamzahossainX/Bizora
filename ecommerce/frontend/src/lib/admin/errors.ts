@@ -5,8 +5,7 @@ import { formatBytes } from './format';
 export const ADMIN_USER_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: 'Please sign in.',
   FORBIDDEN: 'You have view-only access.',
-  STALE_WRITE:
-    'Someone else changed this while you were editing. Review the latest version.',
+  STALE_WRITE: 'Someone else changed this while you were editing. Review the latest version.',
   INVALID_TRANSITION: "This change isn't allowed from the current status.",
   SLUG_TAKEN: 'This URL slug is already used.',
   SKU_TAKEN: 'This SKU is already used.',

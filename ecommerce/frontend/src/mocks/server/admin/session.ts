@@ -40,7 +40,13 @@ export function requireStaff(req: MockRequest): { staff: StaffUser } | MockRespo
     return apiError(401, 'UNAUTHENTICATED', 'Please sign in.');
   }
 
-  const { password: _, ...cleanStaff } = staff;
+  const cleanStaff: StaffUser = {
+    id: staff.id,
+    email: staff.email,
+    name: staff.name,
+    role: staff.role,
+    lastSignInAt: staff.lastSignInAt,
+  };
   return { staff: cleanStaff };
 }
 
@@ -98,7 +104,13 @@ export function signIn(req: MockRequest): MockResponse {
   const sessionToken = `stfsess_${randomHex(24)}`;
   db.adminSessions.set(sessionToken, staff.id);
 
-  const { password: _, ...cleanStaff } = staff;
+  const cleanStaff: StaffUser = {
+    id: staff.id,
+    email: staff.email,
+    name: staff.name,
+    role: staff.role,
+    lastSignInAt: staff.lastSignInAt,
+  };
   return json(200, { staff: cleanStaff }, [cookie(ADMIN_COOKIE, sessionToken, 43200)]);
 }
 

@@ -3,9 +3,7 @@ import type { InventoryRow } from '@/lib/admin/types';
 import { getDb, recomputeStock } from '../db';
 import { apiError, json, type MockRequest, type MockResponse, queryOne, zodFields } from '../http';
 
-export function listInventory(
-  query?: Record<string, string | string[] | undefined>,
-): MockResponse {
+export function listInventory(query?: Record<string, string | string[] | undefined>): MockResponse {
   const db = getDb();
   const q = (queryOne(query, 'q') || '').toLowerCase().trim();
   const stock = queryOne(query, 'stock');
@@ -67,7 +65,9 @@ export function listInventory(
   const pageSizeStr = queryOne(query, 'pageSize');
   const page = pageStr && /^\d+$/.test(pageStr) ? Math.max(1, parseInt(pageStr, 10)) : 1;
   const pageSize =
-    pageSizeStr && /^\d+$/.test(pageSizeStr) ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10))) : 25;
+    pageSizeStr && /^\d+$/.test(pageSizeStr)
+      ? Math.min(100, Math.max(1, parseInt(pageSizeStr, 10)))
+      : 25;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const offset = (page - 1) * pageSize;
   const items = rows.slice(offset, offset + pageSize);

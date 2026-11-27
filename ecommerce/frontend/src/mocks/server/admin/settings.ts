@@ -1,7 +1,4 @@
-import {
-  ShippingMethodInputSchema,
-  StoreSettingsInputSchema,
-} from '@/lib/admin/schemas';
+import { ShippingMethodInputSchema, StoreSettingsInputSchema } from '@/lib/admin/schemas';
 import type { AdminSettings } from '@/lib/admin/types';
 import type { ShippingMethod } from '@/lib/api/types';
 import { getDb } from '../db';
@@ -16,19 +13,19 @@ function getAdminSettings(): AdminSettings {
   const active = db.store.shippingMethods.map((m, i) => ({
     ...m,
     isActive: true,
-    position: (m as any).position ?? i,
+    position: 'position' in m && typeof m.position === 'number' ? m.position : i,
   }));
   const inactive = db.inactiveShippingMethods.map((m, i) => ({
     ...m,
     isActive: false,
-    position: (m as any).position ?? active.length + i,
+    position: 'position' in m && typeof m.position === 'number' ? m.position : active.length + i,
   }));
 
   const shippingMethods = [...active, ...inactive].sort((a, b) => a.position - b.position);
 
   const paymentMethods = db.store.paymentMethods.map((m, i) => ({
     ...m,
-    position: (m as any).position ?? i,
+    position: 'position' in m && typeof m.position === 'number' ? m.position : i,
   }));
 
   return {
@@ -94,7 +91,8 @@ export function createShippingMethod(req: MockRequest): MockResponse {
   const db = getDb();
   if (!db.inactiveShippingMethods) db.inactiveShippingMethods = [];
 
-  const body = req.body as any;
+  const body =
+    req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : null;
   if (!body?.id || typeof body.id !== 'string') {
     return apiError(400, 'VALIDATION_FAILED', 'ID is required.', {
       id: ['ID is required.'],
@@ -154,11 +152,7 @@ export function updateShippingMethod(req: MockRequest, id: string): MockResponse
   const wasActive = activeIdx >= 0;
   if (wasActive && !input.isActive) {
     if (db.store.shippingMethods.length <= 1) {
-      return apiError(
-        409,
-        'LAST_SHIPPING_METHOD',
-        'Keep at least one active delivery method.',
-      );
+      return apiError(409, 'LAST_SHIPPING_METHOD', 'Keep at least one active delivery method.');
     }
   }
 
@@ -173,7 +167,8 @@ export function updateShippingMethod(req: MockRequest, id: string): MockResponse
     price: input.price,
     freeOverThreshold: input.freeOverThreshold,
     estimatedDays: input.estimatedDays,
-    position: (existing as any).position ?? 0,
+    position:
+      'position' in existing && typeof existing.position === 'number' ? existing.position : 0,
   };
 
   if (wasActive) db.store.shippingMethods.splice(activeIdx, 1);
@@ -201,11 +196,7 @@ export function deleteShippingMethod(req: MockRequest, id: string): MockResponse
 
   if (activeIdx >= 0) {
     if (db.store.shippingMethods.length <= 1) {
-      return apiError(
-        409,
-        'LAST_SHIPPING_METHOD',
-        'Keep at least one active delivery method.',
-      );
+      return apiError(409, 'LAST_SHIPPING_METHOD', 'Keep at least one active delivery method.');
     }
     db.store.shippingMethods.splice(activeIdx, 1);
   } else {
@@ -231,11 +222,7 @@ export function setPaymentEnabled(req: MockRequest, id: string): MockResponse {
   if (method.enabled && !body.enabled) {
     const enabledCount = db.store.paymentMethods.filter((m) => m.enabled).length;
     if (enabledCount <= 1) {
-      return apiError(
-        409,
-        'LAST_PAYMENT_METHOD',
-        'Keep at least one payment method enabled.',
-      );
+      return apiError(409, 'LAST_PAYMENT_METHOD', 'Keep at least one payment method enabled.');
     }
   }
 
