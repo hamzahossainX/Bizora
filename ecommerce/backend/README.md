@@ -20,6 +20,10 @@ python3.12 -m venv .venv
 cp .env.example .env
 ```
 
+The example works as-is for local development: SQLite, dev-only secrets and
+`DEBUG=True`. Keep it that way unless you are deploying. For a real database,
+edit `.env` as follows:
+
 Fill in `.env` with real values:
 
 | Variable | Purpose |

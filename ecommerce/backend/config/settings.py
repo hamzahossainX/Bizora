@@ -60,7 +60,8 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("SECRET_KEY must be set when DEBUG=False.")
 
-if not DEBUG and (SECRET_KEY.startswith("django-insecure") or SECRET_KEY.startswith("replace")):
+_DEV_SECRET_PREFIXES = ("django-insecure", "replace", "dev-only")
+if not DEBUG and SECRET_KEY.startswith(_DEV_SECRET_PREFIXES):
     raise ImproperlyConfigured("SECRET_KEY must be a real secret when DEBUG=False.")
 
 ALLOWED_HOSTS = [
