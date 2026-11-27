@@ -55,6 +55,8 @@ The seed command loads the frontend fixtures into PostgreSQL/SQLite:
 - store configuration, shipping/payment methods and countries
 - home content, 5 categories, 24 products, 60 variants and product images
 - demo customer `demo@aurelo.test` / `demo-pass-123`
+- storefront customer matching the Django admin credentials:
+  `admin@aurelo.test` / `admin-pass-123`
 - 3 historical orders with confirmation tokens
 
 Use `seed_storefront --reset` to delete all storefront rows and reseed from

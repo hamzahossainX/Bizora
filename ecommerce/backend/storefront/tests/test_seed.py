@@ -33,7 +33,7 @@ class SeedStorefrontTests(TestCase):
         assert Variant.objects.count() == 60
         assert ShippingMethod.objects.count() == 2
         assert PaymentMethod.objects.count() == 3
-        assert Customer.objects.count() == 1
+        assert Customer.objects.count() == 2
         assert Order.objects.count() == 3
         assert OrderLine.objects.count() == 5
 
