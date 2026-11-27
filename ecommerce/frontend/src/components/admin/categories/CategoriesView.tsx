@@ -176,7 +176,7 @@ export function CategoriesView() {
                   {!isViewer ? (
                     <div
                       className="cursor-grab text-fg-muted hover:text-fg p-1 active:cursor-grabbing"
-                      aria-label="Drag to reorder"
+                      title="Drag to reorder"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <GripVertical size={18} aria-hidden="true" />

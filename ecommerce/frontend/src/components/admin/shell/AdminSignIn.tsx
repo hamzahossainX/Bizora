@@ -31,9 +31,10 @@ export function AdminSignIn() {
   // If already signed in without a submit in flight
   React.useEffect(() => {
     if (status === 'signed-in' && !loading) {
-      router.replace('/admin');
+      const target = safeAdminNext(nextParam);
+      router.replace(target);
     }
-  }, [status, loading, router]);
+  }, [status, loading, nextParam, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

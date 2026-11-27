@@ -81,7 +81,13 @@ export function DataTable<T>({
 
   return (
     <div
-      className={cn('w-full overflow-x-auto rounded-lg border border-border bg-surface', className)}
+      tabIndex={0}
+      role="region"
+      aria-label={caption || 'Data table'}
+      className={cn(
+        'w-full overflow-x-auto rounded-lg border border-border bg-surface focus-visible:outline-2 focus-visible:outline-focus',
+        className,
+      )}
     >
       <table className="w-full text-left border-collapse">
         <caption className="sr-only">{caption}</caption>

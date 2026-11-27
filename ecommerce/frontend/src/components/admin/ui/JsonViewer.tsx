@@ -35,14 +35,16 @@ export function JsonViewer({
     >
       <summary className="flex cursor-pointer select-none items-center justify-between text-body font-medium text-fg-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2">
         <span className="font-medium text-fg">{title}</span>
-        <div onClick={(e) => e.stopPropagation()}>
-          <CopyButton value={jsonString} label="Copy JSON" />
-        </div>
       </summary>
 
-      <pre className="font-mono text-small overflow-auto max-h-96 rounded bg-surface-2 p-3 text-fg border border-border mt-3 leading-relaxed">
-        {jsonString}
-      </pre>
+      <div className="mt-3 space-y-2">
+        <div className="flex justify-end">
+          <CopyButton value={jsonString} label="Copy JSON" />
+        </div>
+        <pre className="font-mono text-small overflow-auto max-h-96 rounded bg-surface-2 p-3 text-fg border border-border leading-relaxed">
+          {jsonString}
+        </pre>
+      </div>
     </details>
   );
 }

@@ -63,8 +63,11 @@ export function TopBar() {
           className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-3 text-caption text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
         >
           <Search size={14} strokeWidth={1.5} aria-hidden="true" />
-          <span className="hidden sm:inline">Search admin</span>
-          <kbd className="hidden sm:inline-block rounded border border-border bg-bg px-1 py-0.5 font-mono text-caption text-fg-muted">
+          <span className="sr-only sm:not-sr-only">Search admin</span>
+          <kbd
+            aria-hidden="true"
+            className="hidden sm:inline-block rounded border border-border bg-bg px-1 py-0.5 font-mono text-caption text-fg-muted"
+          >
             ⌘K
           </kbd>
         </button>

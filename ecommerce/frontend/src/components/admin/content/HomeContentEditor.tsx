@@ -632,6 +632,7 @@ export function HomeContentEditor() {
                     <div className="flex-1">
                       <textarea
                         id={`field-editorial-body-${idx}`}
+                        aria-label={`Editorial paragraph ${idx + 1}`}
                         rows={2}
                         value={p}
                         disabled={isViewer}

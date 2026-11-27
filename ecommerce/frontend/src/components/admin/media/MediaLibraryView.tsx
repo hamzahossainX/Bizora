@@ -216,30 +216,36 @@ export function MediaLibraryView() {
                     : 'Not used';
 
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
-                  aria-label={`Open ${item.filename}`}
-                  onClick={() => setSelectedMedia(item)}
-                  className="group relative flex flex-col rounded-lg border border-border bg-surface overflow-hidden text-left hover:border-border-strong hover:shadow-card transition-all focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                  className="group relative flex flex-col rounded-lg border border-border bg-surface overflow-hidden text-left hover:border-border-strong hover:shadow-card transition-all"
                 >
-                  {/* Thumbnail */}
-                  <div
-                    className="relative w-full bg-surface-2 overflow-hidden"
+                  {/* Thumbnail button */}
+                  <button
+                    type="button"
+                    aria-label={`Open ${item.filename}`}
+                    onClick={() => setSelectedMedia(item)}
+                    className="relative w-full bg-surface-2 overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
                     style={{ aspectRatio: '1 / 1' }}
                   >
                     <Image
                       src={item.url}
-                      alt={item.alt || item.filename}
+                      alt=""
                       unoptimized
                       fill
                       className="object-cover group-hover:scale-102 transition-transform duration-200"
                     />
-                  </div>
+                  </button>
 
                   {/* Info */}
                   <div className="p-3 space-y-1 w-full">
-                    <p className="truncate font-medium text-body text-fg">{item.filename}</p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMedia(item)}
+                      className="truncate font-medium text-body text-fg hover:underline text-left block w-full focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-1 rounded-xs"
+                    >
+                      {item.filename}
+                    </button>
                     <div className="flex items-center justify-between text-caption text-fg-muted">
                       <span>
                         {item.width} × {item.height}
@@ -248,7 +254,7 @@ export function MediaLibraryView() {
                     </div>
                     <p className="text-caption text-fg-muted pt-0.5">{usageText}</p>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>

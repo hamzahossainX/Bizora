@@ -50,7 +50,10 @@ export function Tabs({ value, defaultValue, onValueChange, tabs, children, class
           </RadixTabs.Trigger>
         ))}
       </RadixTabs.List>
-      {children}
+      {children ||
+        tabs.map((tab) => (
+          <RadixTabs.Content key={tab.value} value={tab.value} tabIndex={-1} className="hidden" />
+        ))}
     </RadixTabs.Root>
   );
 }
