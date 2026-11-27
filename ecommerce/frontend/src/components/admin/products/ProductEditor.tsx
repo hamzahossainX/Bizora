@@ -8,7 +8,7 @@ import { useStaffStore, handleAdminAuthError } from '@/stores/admin/staff-store'
 import { toast } from '@/stores/admin/toast-store';
 import { toAdminMessage } from '@/lib/admin/errors';
 import { isApiError } from '@/lib/api/errors';
-import type { AdminCategory, AdminProduct, ProductInput } from '@/lib/admin/types';
+import type { AdminCategory, AdminProduct, ProductInput, ImageRef } from '@/lib/admin/types';
 import {
   emptyProductInput,
   productToInput,
@@ -29,6 +29,8 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { DetailsTab } from './DetailsTab';
+import { ImagesTab } from './ImagesTab';
+import { useMetaStore } from '@/stores/admin/meta-store';
 
 export type ProductEditorProps =
   { mode: 'create'; initialInput?: ProductInput } | { mode: 'edit'; id: string };
@@ -40,6 +42,12 @@ export function ProductEditor(props: ProductEditorProps) {
 
   const staff = useStaffStore((s) => s.staff);
   const isViewer = staff?.role === 'viewer';
+  const meta = useMetaStore((s) => s.meta);
+  const loadMeta = useMetaStore((s) => s.load);
+
+  React.useEffect(() => {
+    loadMeta();
+  }, [loadMeta]);
 
   const tabParam = searchParams.get('tab');
   const activeTab = tabParam || 'details';
@@ -58,6 +66,7 @@ export function ProductEditor(props: ProductEditorProps) {
   }, [props]);
 
   const [input, setInput] = React.useState<ProductInput>(initialCreate);
+  const [images, setImages] = React.useState<ImageRef[]>([]);
   const [slugEditedManually, setSlugEditedManually] = React.useState(
     props.mode === 'create' ? Boolean(props.initialInput?.slug) : true,
   );
@@ -84,6 +93,7 @@ export function ProductEditor(props: ProductEditorProps) {
         if (!active) return;
         setSaved(p);
         setInput(productToInput(p));
+        setImages(p.images);
         setSlugEditedManually(true);
       })
       .catch((err) => {
@@ -119,6 +129,14 @@ export function ProductEditor(props: ProductEditorProps) {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
+  const handleImagesChange = (newImages: ImageRef[]) => {
+    setImages(newImages);
+    setInput((prev) => ({
+      ...prev,
+      images: newImages.map((img) => ({ mediaId: img.mediaId, alt: img.alt })),
+    }));
+  };
+
   const handleSave = async (overrideUpdatedAt?: string) => {
     if (isViewer || saving) return;
 
@@ -150,6 +168,7 @@ export function ProductEditor(props: ProductEditorProps) {
         toast('Saved', { variant: 'success' });
         setSaved(res);
         setInput(productToInput(res));
+        setImages(res.images);
         setStaleCurrent(null);
       }
     } catch (err) {
@@ -349,7 +368,12 @@ export function ProductEditor(props: ProductEditorProps) {
         </TabsContent>
 
         <TabsContent value="images" className="pt-6">
-          <div data-tab-placeholder="images" />
+          <ImagesTab
+            images={images}
+            max={meta?.maxImagesPerProduct || 12}
+            disabled={isViewer}
+            onChange={handleImagesChange}
+          />
         </TabsContent>
 
         <TabsContent value="variants" className="pt-6">
