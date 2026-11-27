@@ -27,7 +27,7 @@ export interface StoreTabProps {
   disabled?: boolean;
 }
 
-export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps) {
+function StoreForm({ settings, onUpdate, disabled = false }: StoreTabProps) {
   const store = settings.store;
 
   const [name, setName] = React.useState(store.name);
@@ -43,49 +43,25 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
     store.freeShippingThreshold ? String(toMajor(store.freeShippingThreshold.amount)) : '5000',
   );
 
-  const [initialValues, setInitialValues] = React.useState<StoreFormValues>(() => ({
-    name: store.name,
-    tagline: store.tagline,
-    supportEmail: store.supportEmail,
-    vatLabel: store.taxLabel,
-    vatRate: bpsToPercent(store.taxRateBps),
-    maxQuantityPerLine: store.maxQuantityPerLine,
-    freeShippingEnabled: Boolean(store.freeShippingThreshold),
-    freeShippingThreshold: store.freeShippingThreshold
-      ? String(toMajor(store.freeShippingThreshold.amount))
-      : '5000',
-  }));
+  const initialValues: StoreFormValues = React.useMemo(
+    () => ({
+      name: store.name,
+      tagline: store.tagline,
+      supportEmail: store.supportEmail,
+      vatLabel: store.taxLabel,
+      vatRate: bpsToPercent(store.taxRateBps),
+      maxQuantityPerLine: store.maxQuantityPerLine,
+      freeShippingEnabled: Boolean(store.freeShippingThreshold),
+      freeShippingThreshold: store.freeShippingThreshold
+        ? String(toMajor(store.freeShippingThreshold.amount))
+        : '5000',
+    }),
+    [store],
+  );
 
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
   const [staleCurrent, setStaleCurrent] = React.useState<AdminSettings | null>(null);
-
-  React.useEffect(() => {
-    setName(settings.store.name);
-    setTagline(settings.store.tagline);
-    setSupportEmail(settings.store.supportEmail);
-    setVatLabel(settings.store.taxLabel);
-    setVatRate(bpsToPercent(settings.store.taxRateBps));
-    setMaxQuantity(String(settings.store.maxQuantityPerLine));
-    setFreeShippingEnabled(Boolean(settings.store.freeShippingThreshold));
-    setFreeShippingThreshold(
-      settings.store.freeShippingThreshold
-        ? String(toMajor(settings.store.freeShippingThreshold.amount))
-        : '5000',
-    );
-    setInitialValues({
-      name: settings.store.name,
-      tagline: settings.store.tagline,
-      supportEmail: settings.store.supportEmail,
-      vatLabel: settings.store.taxLabel,
-      vatRate: bpsToPercent(settings.store.taxRateBps),
-      maxQuantityPerLine: settings.store.maxQuantityPerLine,
-      freeShippingEnabled: Boolean(settings.store.freeShippingThreshold),
-      freeShippingThreshold: settings.store.freeShippingThreshold
-        ? String(toMajor(settings.store.freeShippingThreshold.amount))
-        : '5000',
-    });
-  }, [settings]);
 
   const currentValues: StoreFormValues = React.useMemo(
     () => ({
@@ -127,8 +103,7 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
     setSaving(true);
 
     try {
-      const expectedUpdatedAt =
-        overrideUpdatedAt || staleCurrent?.updatedAt || settings.updatedAt;
+      const expectedUpdatedAt = overrideUpdatedAt || staleCurrent?.updatedAt || settings.updatedAt;
 
       const freeThresholdMoney = freeShippingEnabled
         ? {
@@ -155,8 +130,7 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
       if (isApiError(err)) {
         if (err.code === 'STALE_WRITE') {
           const current = (err.details as Record<string, unknown> | undefined)?.current as
-            | AdminSettings
-            | undefined;
+            AdminSettings | undefined;
           if (current) {
             setStaleCurrent(current);
           }
@@ -237,7 +211,10 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
           </div>
 
           <div>
-            <label htmlFor="field-store-tagline" className="mb-1 block text-small font-medium text-fg">
+            <label
+              htmlFor="field-store-tagline"
+              className="mb-1 block text-small font-medium text-fg"
+            >
               Tagline
             </label>
             <Input
@@ -249,7 +226,10 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
           </div>
 
           <div>
-            <label htmlFor="field-store-support-email" className="mb-1 block text-small font-medium text-fg">
+            <label
+              htmlFor="field-store-support-email"
+              className="mb-1 block text-small font-medium text-fg"
+            >
               Support email
             </label>
             <Input
@@ -271,7 +251,10 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
         <div className="space-y-4 max-w-2xl">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="field-store-vat-label" className="mb-1 block text-small font-medium text-fg">
+              <label
+                htmlFor="field-store-vat-label"
+                className="mb-1 block text-small font-medium text-fg"
+              >
                 Tax label
               </label>
               <Input
@@ -283,7 +266,10 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
             </div>
 
             <div>
-              <label htmlFor="field-store-vat-rate" className="mb-1 block text-small font-medium text-fg">
+              <label
+                htmlFor="field-store-vat-rate"
+                className="mb-1 block text-small font-medium text-fg"
+              >
                 Tax rate (%)
               </label>
               <Input
@@ -304,7 +290,10 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
           </div>
 
           <div>
-            <label htmlFor="field-store-max-quantity" className="mb-1 block text-small font-medium text-fg">
+            <label
+              htmlFor="field-store-max-quantity"
+              className="mb-1 block text-small font-medium text-fg"
+            >
               Max quantity per item
             </label>
             <Input
@@ -381,4 +370,8 @@ export function StoreTab({ settings, onUpdate, disabled = false }: StoreTabProps
       />
     </div>
   );
+}
+
+export function StoreTab(props: StoreTabProps) {
+  return <StoreForm key={props.settings.updatedAt} {...props} />;
 }

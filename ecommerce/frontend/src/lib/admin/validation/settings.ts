@@ -111,8 +111,7 @@ export function validateShippingMethod(
     addError('label', 'Enter a label.');
   }
 
-  const priceNum =
-    typeof values.price === 'string' ? parseFloat(values.price) : values.price;
+  const priceNum = typeof values.price === 'string' ? parseFloat(values.price) : values.price;
   if (isNaN(priceNum) || priceNum < 0) {
     addError('price', 'Enter a price of 0 or more.');
   }

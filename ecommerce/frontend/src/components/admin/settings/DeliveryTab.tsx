@@ -7,10 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { Switch } from '@/components/admin/ui/Switch';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
-import {
-  ShippingMethodDrawer,
-  type ShippingMethodItem,
-} from './ShippingMethodDrawer';
+import { ShippingMethodDrawer, type ShippingMethodItem } from './ShippingMethodDrawer';
 import { adminApi } from '@/lib/admin/browser';
 import { toAdminMessage } from '@/lib/admin/errors';
 import { isApiError } from '@/lib/api/errors';
@@ -174,16 +171,12 @@ export function DeliveryTab({ settings, onUpdate, disabled = false }: DeliveryTa
                 <tr key={m.id} className="hover:bg-surface-2/50 transition-colors">
                   <td className="py-3.5 px-4">
                     <p className="font-medium text-fg">{m.label}</p>
-                    {m.description && (
-                      <p className="text-caption text-fg-muted">{m.description}</p>
-                    )}
+                    {m.description && <p className="text-caption text-fg-muted">{m.description}</p>}
                   </td>
                   <td className="py-3.5 px-4">
                     <span className="font-mono text-body-sm">{formatMoney(m.price)}</span>
                     {m.freeOverThreshold && (
-                      <span className="block text-caption text-fg-muted">
-                        Free over threshold
-                      </span>
+                      <span className="block text-caption text-fg-muted">Free over threshold</span>
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-body-sm text-fg">

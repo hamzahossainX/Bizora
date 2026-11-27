@@ -24,11 +24,8 @@ export function HeroPreview({ hero, imageUrl }: HeroPreviewProps) {
           {/* Scaled Hero Image */}
           <div className="relative aspect-video w-full overflow-hidden rounded bg-surface-3">
             {imageUrl ? (
-              <img
-                src={imageUrl}
-                alt={hero.headline}
-                className="h-full w-full object-cover"
-              />
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={imageUrl} alt={hero.headline} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-caption text-fg-muted">
                 No image chosen

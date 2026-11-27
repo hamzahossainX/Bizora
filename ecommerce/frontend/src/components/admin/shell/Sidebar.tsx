@@ -3,22 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  Boxes,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  FolderTree,
-  Images,
-  LayoutDashboard,
-  LayoutTemplate,
-  LogOut,
-  Mail,
-  Package,
-  Settings,
-  ShoppingBag,
-  Users,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, LogOut } from 'lucide-react';
 import { useStaffStore } from '@/stores/admin/staff-store';
 import { useAdminUiStore } from '@/stores/admin/ui-store';
 import { toast } from '@/stores/admin/toast-store';
@@ -28,7 +13,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { StatusPill } from '@/components/admin/ui/StatusPill';
 import { cn } from '@/lib/cn';
 
-import { ADMIN_NAV_GROUPS, type NavGroup } from './nav';
+import { ADMIN_NAV_GROUPS } from './nav';
 
 export function Sidebar() {
   const pathname = usePathname();

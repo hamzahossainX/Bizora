@@ -48,8 +48,7 @@ describe('AD-20 Newsletter', () => {
     ];
     const columns = ['email', 'subscribed_at'];
 
-    const expected =
-      'email,subscribed_at\r\n' + 'a@b.co,x\r\n' + '\'=cmd,"he said ""hi"", ok"';
+    const expected = 'email,subscribed_at\r\n' + 'a@b.co,x\r\n' + '\'=cmd,"he said ""hi"", ok"';
 
     const result = toCsv(rows, columns);
     expect(result).toBe(expected);

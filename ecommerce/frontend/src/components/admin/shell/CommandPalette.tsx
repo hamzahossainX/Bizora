@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Search, FileText, Package, ShoppingBag, Plus, Upload, SunMoon } from 'lucide-react';
 import { useAdminUiStore } from '@/stores/admin/ui-store';
 import { useStaffStore } from '@/stores/admin/staff-store';
-import { ADMIN_NAV, type AdminNavItem } from './nav';
+import { ADMIN_NAV } from './nav';
 import { adminApi } from '@/lib/admin/browser';
 import { usePrefersReducedMotion } from '@/lib/motion/use-reduced-motion';
 import { duration } from '@/lib/motion/tokens';
@@ -29,14 +29,15 @@ interface PaletteAction {
   id: string;
   label: string;
   icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
-  perform: () => void;
+  actionId: string;
 }
 
 interface FlatOption {
   id: string;
   label: string;
   group: 'Pages' | 'Products' | 'Orders' | 'Actions';
-  perform: () => void;
+  href?: string;
+  actionId?: string;
 }
 
 export function CommandPalette() {
@@ -75,7 +76,7 @@ export function CommandPalette() {
     [setPaletteOpen],
   );
 
-  // Global key bindings: Ctrl/Cmd+K and /
+  // Global key bindings: Ctrl/Cmd+K, /, Escape
   React.useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -89,7 +90,7 @@ export function CommandPalette() {
         setPaletteOpen(true);
       }
       if (e.key === 'Escape') {
-        handleOpenChange(false);
+        setPaletteOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -99,15 +100,12 @@ export function CommandPalette() {
   // Fetch products and orders when query >= 2 chars
   React.useEffect(() => {
     if (trimmed.length < MIN_CHARS) {
-      setProducts([]);
-      setOrders([]);
-      setLoading(false);
       return;
     }
 
-    setLoading(true);
     const id = ++requestId.current;
     const timer = window.setTimeout(() => {
+      setLoading(true);
       Promise.all([
         adminApi.products.list({ q: trimmed, pageSize: 5 }).catch(() => null),
         adminApi.orders.list({ q: trimmed, pageSize: 5 }).catch(() => null),
@@ -122,6 +120,15 @@ export function CommandPalette() {
     return () => window.clearTimeout(timer);
   }, [trimmed]);
 
+  const effectiveProducts = React.useMemo(() => {
+    return trimmed.length < MIN_CHARS ? [] : products;
+  }, [trimmed, products]);
+
+  const effectiveOrders = React.useMemo(() => {
+    return trimmed.length < MIN_CHARS ? [] : orders;
+  }, [trimmed, orders]);
+  const effectiveLoading = trimmed.length < MIN_CHARS ? false : loading;
+
   // Available Actions
   const availableActions: PaletteAction[] = React.useMemo(() => {
     const list: PaletteAction[] = [];
@@ -130,32 +137,23 @@ export function CommandPalette() {
         id: 'action-add-product',
         label: 'Add product',
         icon: Plus,
-        perform: () => {
-          handleOpenChange(false);
-          router.push('/admin/products/new');
-        },
+        actionId: 'action-add-product',
       });
     }
     list.push({
       id: 'action-upload-images',
       label: 'Upload images',
       icon: Upload,
-      perform: () => {
-        handleOpenChange(false);
-        router.push('/admin/media?upload=1');
-      },
+      actionId: 'action-upload-images',
     });
     list.push({
       id: 'action-switch-theme',
       label: 'Switch theme',
       icon: SunMoon,
-      perform: () => {
-        handleOpenChange(false);
-        setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
-      },
+      actionId: 'action-switch-theme',
     });
     return list;
-  }, [isViewer, resolvedTheme, setTheme, router, handleOpenChange]);
+  }, [isViewer]);
 
   // Filter groups
   const filteredPages = React.useMemo(() => {
@@ -180,37 +178,28 @@ export function CommandPalette() {
         id: `page-${p.href}`,
         label: p.label,
         group: 'Pages',
-        perform: () => {
-          handleOpenChange(false);
-          router.push(p.href);
-        },
+        href: p.href,
       });
     });
 
     // Products
     if (trimmed.length >= MIN_CHARS) {
-      products.forEach((p) => {
+      effectiveProducts.forEach((p) => {
         list.push({
           id: `product-${p.id}`,
           label: p.name,
           group: 'Products',
-          perform: () => {
-            handleOpenChange(false);
-            router.push(`/admin/products/${p.id}`);
-          },
+          href: `/admin/products/${p.id}`,
         });
       });
 
       // Orders
-      orders.forEach((o) => {
+      effectiveOrders.forEach((o) => {
         list.push({
           id: `order-${o.number}`,
           label: `${o.number} · ${o.customer?.name || ''}`,
           group: 'Orders',
-          perform: () => {
-            handleOpenChange(false);
-            router.push(`/admin/orders/${o.number}`);
-          },
+          href: `/admin/orders/${o.number}`,
         });
       });
     }
@@ -221,17 +210,27 @@ export function CommandPalette() {
         id: a.id,
         label: a.label,
         group: 'Actions',
-        perform: a.perform,
+        actionId: a.actionId,
       });
     });
 
     return list;
-  }, [filteredPages, products, orders, filteredActions, trimmed, router, handleOpenChange]);
+  }, [filteredPages, effectiveProducts, effectiveOrders, filteredActions, trimmed]);
 
-  // Keep active index in bounds
-  React.useEffect(() => {
-    setActive(0);
-  }, [trimmed, products, orders]);
+  const safeActive = active < flatOptions.length ? active : 0;
+
+  const choose = (opt: FlatOption) => {
+    handleOpenChange(false);
+    if (opt.href) {
+      router.push(opt.href);
+    } else if (opt.actionId === 'action-upload-images') {
+      router.push('/admin/media?upload=1');
+    } else if (opt.actionId === 'action-switch-theme') {
+      setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+    } else if (opt.actionId === 'action-add-product') {
+      router.push('/admin/products/new');
+    }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -249,8 +248,8 @@ export function CommandPalette() {
       }
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (flatOptions.length > 0 && active >= 0 && active < flatOptions.length) {
-        flatOptions[active].perform();
+      if (flatOptions.length > 0 && safeActive >= 0 && safeActive < flatOptions.length) {
+        choose(flatOptions[safeActive]);
       }
     }
   };
@@ -298,15 +297,18 @@ export function CommandPalette() {
                       aria-expanded={true}
                       aria-controls="admin-palette-list"
                       aria-label="Search admin"
-                      aria-activedescendant={flatOptions[active]?.id}
+                      aria-activedescendant={flatOptions[safeActive]?.id}
                       placeholder="Search admin…"
                       value={q}
                       autoFocus
-                      onChange={(e) => setQ(e.target.value)}
+                      onChange={(e) => {
+                        setQ(e.target.value);
+                        setActive(0);
+                      }}
                       onKeyDown={handleKeyDown}
                       className="flex-1 bg-transparent text-body text-fg placeholder:text-fg-muted outline-none"
                     />
-                    {loading && (
+                    {effectiveLoading && (
                       <span className="text-caption text-fg-muted animate-pulse">Searching...</span>
                     )}
                   </div>
@@ -333,7 +335,7 @@ export function CommandPalette() {
                               const optIndex = flatOptions.findIndex(
                                 (o) => o.id === `page-${page.href}`,
                               );
-                              const isSelected = active === optIndex;
+                              const isSelected = safeActive === optIndex;
                               const Icon = page.icon || FileText;
 
                               return (
@@ -343,7 +345,9 @@ export function CommandPalette() {
                                   role="option"
                                   aria-selected={isSelected}
                                   type="button"
-                                  onClick={() => flatOptions[optIndex]?.perform()}
+                                  onClick={() =>
+                                    flatOptions[optIndex] && choose(flatOptions[optIndex])
+                                  }
                                   className={cn(
                                     'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-body transition-colors',
                                     isSelected
@@ -360,16 +364,16 @@ export function CommandPalette() {
                         )}
 
                         {/* Products Group */}
-                        {trimmed.length >= MIN_CHARS && products.length > 0 && (
+                        {trimmed.length >= MIN_CHARS && effectiveProducts.length > 0 && (
                           <div role="group" aria-label="Products" className="space-y-1">
                             <div className="px-3 py-1 text-label-caps text-fg-muted font-medium">
                               Products
                             </div>
-                            {products.map((prod) => {
+                            {effectiveProducts.map((prod) => {
                               const optIndex = flatOptions.findIndex(
                                 (o) => o.id === `product-${prod.id}`,
                               );
-                              const isSelected = active === optIndex;
+                              const isSelected = safeActive === optIndex;
 
                               return (
                                 <button
@@ -378,7 +382,9 @@ export function CommandPalette() {
                                   role="option"
                                   aria-selected={isSelected}
                                   type="button"
-                                  onClick={() => flatOptions[optIndex]?.perform()}
+                                  onClick={() =>
+                                    flatOptions[optIndex] && choose(flatOptions[optIndex])
+                                  }
                                   className={cn(
                                     'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-body transition-colors',
                                     isSelected
@@ -395,16 +401,16 @@ export function CommandPalette() {
                         )}
 
                         {/* Orders Group */}
-                        {trimmed.length >= MIN_CHARS && orders.length > 0 && (
+                        {trimmed.length >= MIN_CHARS && effectiveOrders.length > 0 && (
                           <div role="group" aria-label="Orders" className="space-y-1">
                             <div className="px-3 py-1 text-label-caps text-fg-muted font-medium">
                               Orders
                             </div>
-                            {orders.map((ord) => {
+                            {effectiveOrders.map((ord) => {
                               const optIndex = flatOptions.findIndex(
                                 (o) => o.id === `order-${ord.number}`,
                               );
-                              const isSelected = active === optIndex;
+                              const isSelected = safeActive === optIndex;
 
                               return (
                                 <button
@@ -413,7 +419,9 @@ export function CommandPalette() {
                                   role="option"
                                   aria-selected={isSelected}
                                   type="button"
-                                  onClick={() => flatOptions[optIndex]?.perform()}
+                                  onClick={() =>
+                                    flatOptions[optIndex] && choose(flatOptions[optIndex])
+                                  }
                                   className={cn(
                                     'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-body transition-colors',
                                     isSelected
@@ -439,7 +447,7 @@ export function CommandPalette() {
                             </div>
                             {filteredActions.map((action) => {
                               const optIndex = flatOptions.findIndex((o) => o.id === action.id);
-                              const isSelected = active === optIndex;
+                              const isSelected = safeActive === optIndex;
                               const Icon = action.icon;
 
                               return (
@@ -449,7 +457,9 @@ export function CommandPalette() {
                                   role="option"
                                   aria-selected={isSelected}
                                   type="button"
-                                  onClick={() => flatOptions[optIndex]?.perform()}
+                                  onClick={() =>
+                                    flatOptions[optIndex] && choose(flatOptions[optIndex])
+                                  }
                                   className={cn(
                                     'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-body transition-colors',
                                     isSelected

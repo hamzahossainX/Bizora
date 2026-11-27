@@ -121,8 +121,7 @@ export function HomeContentEditor() {
       if (isApiError(err)) {
         if (err.code === 'STALE_WRITE') {
           const current = (err.details as Record<string, unknown> | undefined)?.current as
-            | AdminHomeContent
-            | undefined;
+            AdminHomeContent | undefined;
           if (current) {
             setStaleCurrent(current);
           }
@@ -266,7 +265,12 @@ export function HomeContentEditor() {
         description="What visitors see first."
         actions={
           <Button asChild variant="secondary" size="sm">
-            <a href="/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5">
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5"
+            >
               <span>View home page</span>
               <ExternalLink size={14} />
             </a>
@@ -321,7 +325,10 @@ export function HomeContentEditor() {
           <SectionCard title="Hero" description="The top section of the home page.">
             <div className="space-y-4">
               <div>
-                <label htmlFor="field-hero-eyebrow" className="mb-1 block text-small font-medium text-fg">
+                <label
+                  htmlFor="field-hero-eyebrow"
+                  className="mb-1 block text-small font-medium text-fg"
+                >
                   Eyebrow
                 </label>
                 <Input
@@ -338,7 +345,10 @@ export function HomeContentEditor() {
               </div>
 
               <div>
-                <label htmlFor="field-hero-headline" className="mb-1 block text-small font-medium text-fg">
+                <label
+                  htmlFor="field-hero-headline"
+                  className="mb-1 block text-small font-medium text-fg"
+                >
                   Headline
                 </label>
                 <Input
@@ -359,7 +369,10 @@ export function HomeContentEditor() {
               </div>
 
               <div>
-                <label htmlFor="field-hero-subheadline" className="mb-1 block text-small font-medium text-fg">
+                <label
+                  htmlFor="field-hero-subheadline"
+                  className="mb-1 block text-small font-medium text-fg"
+                >
                   Subheadline
                 </label>
                 <textarea
@@ -386,6 +399,7 @@ export function HomeContentEditor() {
                     style={{ width: 120, height: 80 }}
                   >
                     {heroImageUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={heroImageUrl}
                         alt={input.hero.imageAlt || 'Hero image'}
@@ -411,7 +425,10 @@ export function HomeContentEditor() {
                       Change image
                     </Button>
                     <div>
-                      <label htmlFor="field-hero-image-alt" className="block text-caption text-fg-muted mb-1">
+                      <label
+                        htmlFor="field-hero-image-alt"
+                        className="block text-caption text-fg-muted mb-1"
+                      >
                         Alt text
                       </label>
                       <Input
@@ -434,7 +451,10 @@ export function HomeContentEditor() {
               {/* Hero CTA */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="field-hero-cta-label" className="mb-1 block text-small font-medium text-fg">
+                  <label
+                    htmlFor="field-hero-cta-label"
+                    className="mb-1 block text-small font-medium text-fg"
+                  >
                     Button label
                   </label>
                   <Input
@@ -458,7 +478,10 @@ export function HomeContentEditor() {
                 </div>
 
                 <div>
-                  <label htmlFor="field-hero-cta-href" className="mb-1 block text-small font-medium text-fg">
+                  <label
+                    htmlFor="field-hero-cta-href"
+                    className="mb-1 block text-small font-medium text-fg"
+                  >
                     Button link
                   </label>
                   <Input
@@ -503,10 +526,7 @@ export function HomeContentEditor() {
                   const selectedIndex = selectedSlugs.indexOf(cat.slug);
 
                   return (
-                    <div
-                      key={cat.id}
-                      className="flex items-center justify-between p-3"
-                    >
+                    <div key={cat.id} className="flex items-center justify-between p-3">
                       <Checkbox
                         id={`cat-${cat.slug}`}
                         label={cat.name}
@@ -548,7 +568,10 @@ export function HomeContentEditor() {
           <SectionCard title="Editorial" description="Story and workshop details.">
             <div className="space-y-4">
               <div>
-                <label htmlFor="field-editorial-eyebrow" className="mb-1 block text-small font-medium text-fg">
+                <label
+                  htmlFor="field-editorial-eyebrow"
+                  className="mb-1 block text-small font-medium text-fg"
+                >
                   Eyebrow
                 </label>
                 <Input
@@ -565,7 +588,10 @@ export function HomeContentEditor() {
               </div>
 
               <div>
-                <label htmlFor="field-editorial-headline" className="mb-1 block text-small font-medium text-fg">
+                <label
+                  htmlFor="field-editorial-headline"
+                  className="mb-1 block text-small font-medium text-fg"
+                >
                   Headline
                 </label>
                 <Input
@@ -648,6 +674,7 @@ export function HomeContentEditor() {
                     style={{ width: 120, height: 80 }}
                   >
                     {editorialImageUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={editorialImageUrl}
                         alt={input.editorial.imageAlt || 'Editorial image'}
@@ -673,7 +700,10 @@ export function HomeContentEditor() {
                       Change image
                     </Button>
                     <div>
-                      <label htmlFor="field-editorial-image-alt" className="block text-caption text-fg-muted mb-1">
+                      <label
+                        htmlFor="field-editorial-image-alt"
+                        className="block text-caption text-fg-muted mb-1"
+                      >
                         Alt text
                       </label>
                       <Input
@@ -696,7 +726,10 @@ export function HomeContentEditor() {
               {/* Editorial CTA */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="field-editorial-cta-label" className="mb-1 block text-small font-medium text-fg">
+                  <label
+                    htmlFor="field-editorial-cta-label"
+                    className="mb-1 block text-small font-medium text-fg"
+                  >
                     Button label
                   </label>
                   <Input
@@ -720,7 +753,10 @@ export function HomeContentEditor() {
                 </div>
 
                 <div>
-                  <label htmlFor="field-editorial-cta-href" className="mb-1 block text-small font-medium text-fg">
+                  <label
+                    htmlFor="field-editorial-cta-href"
+                    className="mb-1 block text-small font-medium text-fg"
+                  >
                     Button link
                   </label>
                   <Input
@@ -749,15 +785,16 @@ export function HomeContentEditor() {
           {/* Card: Values */}
           <SectionCard title="Values" description="Exactly 4 store values with icons.">
             <div className="space-y-6">
-              {errors['values'] && (
-                <p className="text-small text-danger">{errors['values']}</p>
-              )}
+              {errors['values'] && <p className="text-small text-danger">{errors['values']}</p>}
 
               {input.values.map((val, idx) => (
                 <div key={idx} className="rounded-md border border-border p-4 space-y-3">
                   <div className="flex items-center gap-4">
                     <div className="w-48">
-                      <label htmlFor={`field-value-icon-${idx}`} className="mb-1 block text-small font-medium text-fg">
+                      <label
+                        htmlFor={`field-value-icon-${idx}`}
+                        className="mb-1 block text-small font-medium text-fg"
+                      >
                         Icon
                       </label>
                       <div className="flex items-center gap-2">
@@ -789,7 +826,10 @@ export function HomeContentEditor() {
                     </div>
 
                     <div className="flex-1">
-                      <label htmlFor={`field-value-title-${idx}`} className="mb-1 block text-small font-medium text-fg">
+                      <label
+                        htmlFor={`field-value-title-${idx}`}
+                        className="mb-1 block text-small font-medium text-fg"
+                      >
                         Title
                       </label>
                       <Input
@@ -812,7 +852,10 @@ export function HomeContentEditor() {
                   </div>
 
                   <div>
-                    <label htmlFor={`field-value-body-${idx}`} className="mb-1 block text-small font-medium text-fg">
+                    <label
+                      htmlFor={`field-value-body-${idx}`}
+                      className="mb-1 block text-small font-medium text-fg"
+                    >
                       Text
                     </label>
                     <Input
@@ -827,9 +870,7 @@ export function HomeContentEditor() {
                       }}
                     />
                     {errors[`values.${idx}.body`] && (
-                      <p className="mt-1 text-small text-danger">
-                        {errors[`values.${idx}.body`]}
-                      </p>
+                      <p className="mt-1 text-small text-danger">{errors[`values.${idx}.body`]}</p>
                     )}
                   </div>
                 </div>

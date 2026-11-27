@@ -41,12 +41,9 @@ export function MediaLibraryView() {
 
   const [data, setData] = React.useState<MediaList | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [uploadOpen, setUploadOpen] = React.useState(uploadParam);
+  const [uploadOpenState, setUploadOpenState] = React.useState(false);
+  const uploadOpen = uploadParam || uploadOpenState;
   const [selectedMedia, setSelectedMedia] = React.useState<Media | null>(null);
-
-  React.useEffect(() => {
-    if (uploadParam) setUploadOpen(true);
-  }, [uploadParam]);
 
   React.useEffect(() => {
     let active = true;
@@ -60,7 +57,7 @@ export function MediaLibraryView() {
         if (!active) return;
         setData(res);
         if (res.items.length === 0 && !qParam) {
-          setUploadOpen(true);
+          setUploadOpenState(true);
         }
         setLoading(false);
       })
@@ -153,7 +150,7 @@ export function MediaLibraryView() {
               type="button"
               variant={uploadOpen ? 'secondary' : 'primary'}
               aria-expanded={uploadOpen}
-              onClick={() => setUploadOpen((prev) => !prev)}
+              onClick={() => setUploadOpenState(!uploadOpen)}
             >
               <UploadCloud size={16} className="mr-1.5" />
               Upload
@@ -169,7 +166,7 @@ export function MediaLibraryView() {
             <h2 className="text-body font-semibold text-fg">Upload Images</h2>
             <button
               type="button"
-              onClick={() => setUploadOpen(false)}
+              onClick={() => setUploadOpenState(false)}
               className="text-caption text-fg-muted hover:text-fg"
             >
               Close

@@ -1,14 +1,8 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { SettingsView } from '@/components/admin/settings/SettingsView';
-import {
-  percentToBps,
-  bpsToPercent,
-  validateStore,
-  validateShippingMethod,
-} from '@/lib/admin/validation/settings';
+import { percentToBps, bpsToPercent } from '@/lib/admin/validation/settings';
 import { adminApi } from '@/lib/admin/browser';
 import { ApiError } from '@/lib/api/errors';
 import { useStaffStore } from '@/stores/admin/staff-store';
@@ -208,7 +202,9 @@ describe('AD-19 Settings', () => {
 
     await waitFor(() => {
       const toasts = useToastStore.getState().toasts;
-      expect(toasts.some((t) => t.message === 'Keep at least one active delivery method.')).toBe(true);
+      expect(toasts.some((t) => t.message === 'Keep at least one active delivery method.')).toBe(
+        true,
+      );
       expect(standardSwitch).toHaveAttribute('data-state', 'checked');
     });
   });
@@ -233,7 +229,9 @@ describe('AD-19 Settings', () => {
 
     await waitFor(() => {
       const toasts = useToastStore.getState().toasts;
-      expect(toasts.some((t) => t.message === 'Keep at least one payment method enabled.')).toBe(true);
+      expect(toasts.some((t) => t.message === 'Keep at least one payment method enabled.')).toBe(
+        true,
+      );
       expect(codSwitch).toHaveAttribute('data-state', 'checked');
     });
   });

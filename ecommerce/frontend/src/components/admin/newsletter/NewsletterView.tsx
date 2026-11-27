@@ -16,12 +16,7 @@ import { toAdminMessage } from '@/lib/admin/errors';
 import { formatDateTime } from '@/lib/admin/format';
 import { toCsv, downloadText } from '@/lib/admin/csv';
 import { toast } from '@/stores/admin/toast-store';
-import {
-  readListQuery,
-  writeListQuery,
-  withFilter,
-  type QuerySpec,
-} from '@/lib/admin/query';
+import { readListQuery, writeListQuery, withFilter, type QuerySpec } from '@/lib/admin/query';
 import type { NewsletterSubscriber, NewsletterList } from '@/lib/admin/types';
 
 export const newsletterQuerySpec: QuerySpec = [
@@ -130,12 +125,7 @@ export function NewsletterView() {
         title="Newsletter"
         description="Subscribers to shop updates and launches."
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleExport}
-            disabled={exporting}
-          >
+          <Button variant="secondary" size="sm" onClick={handleExport} disabled={exporting}>
             <Download size={14} className="mr-1.5" />
             <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
           </Button>
