@@ -32,39 +32,45 @@ export function MediaLibraryView() {
   const pageSizeParam = parseInt(searchParams.get('pageSize') || '24', 10);
 
   const [search, setSearch] = React.useState(qParam);
+  const [prevQ, setPrevQ] = React.useState(qParam);
+  if (prevQ !== qParam) {
+    setPrevQ(qParam);
+    setSearch(qParam);
+  }
+
   const [data, setData] = React.useState<MediaList | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [uploadOpen, setUploadOpen] = React.useState(false);
   const [selectedMedia, setSelectedMedia] = React.useState<Media | null>(null);
 
   React.useEffect(() => {
-    setSearch(qParam);
-  }, [qParam]);
-
-  const fetchMedia = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.media.list({
+    let active = true;
+    adminApi.media
+      .list({
         q: qParam || undefined,
         page: pageParam,
         pageSize: pageSizeParam,
+      })
+      .then((res) => {
+        if (!active) return;
+        setData(res);
+        if (res.items.length === 0 && !qParam) {
+          setUploadOpen(true);
+        }
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (!handleAdminAuthError(err)) {
+          toast(toAdminMessage(err), { variant: 'danger' });
+        }
+        setLoading(false);
       });
-      setData(res);
-      if (res.items.length === 0 && !qParam) {
-        setUploadOpen(true);
-      }
-    } catch (err) {
-      if (!handleAdminAuthError(err)) {
-        toast(toAdminMessage(err), { variant: 'danger' });
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [qParam, pageParam, pageSizeParam]);
 
-  React.useEffect(() => {
-    fetchMedia();
-  }, [fetchMedia]);
+    return () => {
+      active = false;
+    };
+  }, [qParam, pageParam, pageSizeParam]);
 
   const updateQuery = (updates: Record<string, string | number | undefined>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -188,9 +194,7 @@ export function MediaLibraryView() {
 
       {/* Grid or Empty */}
       {loading && !data ? (
-        <div className="py-16 text-center text-caption text-fg-muted">
-          Loading media...
-        </div>
+        <div className="py-16 text-center text-caption text-fg-muted">Loading media...</div>
       ) : isEmpty ? (
         <EmptyState
           icon={Images}
@@ -233,18 +237,14 @@ export function MediaLibraryView() {
 
                   {/* Info */}
                   <div className="p-3 space-y-1 w-full">
-                    <p className="truncate font-medium text-body text-fg">
-                      {item.filename}
-                    </p>
+                    <p className="truncate font-medium text-body text-fg">{item.filename}</p>
                     <div className="flex items-center justify-between text-caption text-fg-muted">
                       <span>
                         {item.width} × {item.height}
                       </span>
                       <span>{formatBytes(item.sizeBytes)}</span>
                     </div>
-                    <p className="text-caption text-fg-muted pt-0.5">
-                      {usageText}
-                    </p>
+                    <p className="text-caption text-fg-muted pt-0.5">{usageText}</p>
                   </div>
                 </button>
               );

@@ -70,18 +70,10 @@ export function MetadataTab({ product }: MetadataTabProps) {
 
   return (
     <div className="space-y-6">
-      <MetadataPanel
-        items={items}
-        raw={product}
-        storefrontUrl={storefrontUrl}
-      />
+      <MetadataPanel items={items} raw={product} storefrontUrl={storefrontUrl} />
 
       <SectionCard title="Variants Data">
-        <JsonViewer
-          title="Variants JSON"
-          value={product.variants}
-          defaultOpen={false}
-        />
+        <JsonViewer title="Variants JSON" value={product.variants} defaultOpen={false} />
       </SectionCard>
     </div>
   );

@@ -160,9 +160,7 @@ export function ImageUploader({ multiple = false, onUploaded, className }: Image
             Choose files
           </Button>
         </div>
-        <p className="text-caption text-fg-muted mt-2">
-          JPG, PNG or WebP up to 5 MB
-        </p>
+        <p className="text-caption text-fg-muted mt-2">JPG, PNG or WebP up to 5 MB</p>
         <input
           ref={inputRef}
           type="file"

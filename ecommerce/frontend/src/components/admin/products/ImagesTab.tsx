@@ -54,15 +54,13 @@ export function ImagesTab({ images, max, disabled, onChange }: ImagesTabProps) {
 
   const handleAddMedia = (picked: Media[]) => {
     const remaining = max - images.length;
-    const toAdd = picked.slice(0, remaining).map(
-      (m): ImageRef => ({
-        mediaId: m.id,
-        url: m.url,
-        alt: m.alt || '',
-        width: m.width,
-        height: m.height,
-      }),
-    );
+    const toAdd = picked.slice(0, remaining).map((m): ImageRef => ({
+      mediaId: m.id,
+      url: m.url,
+      alt: m.alt || '',
+      width: m.width,
+      height: m.height,
+    }));
     onChange([...images, ...toAdd]);
   };
 
@@ -85,12 +83,7 @@ export function ImagesTab({ images, max, disabled, onChange }: ImagesTabProps) {
         description={`${images.length} of ${max} images`}
         actions={
           !disabled && images.length < max ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setPickerOpen(true)}
-            >
+            <Button type="button" variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
               <Plus size={14} className="mr-1.5" />
               Add images
             </Button>
@@ -100,9 +93,7 @@ export function ImagesTab({ images, max, disabled, onChange }: ImagesTabProps) {
         {images.length === 0 ? (
           <div className="py-12 text-center text-body text-fg-muted space-y-2">
             <ImageIcon className="mx-auto size-8 text-fg-muted/60" aria-hidden="true" />
-            <p>
-              No images yet. Add at least one so the product shows a photo in the shop.
-            </p>
+            <p>No images yet. Add at least one so the product shows a photo in the shop.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

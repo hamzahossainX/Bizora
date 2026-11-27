@@ -35,9 +35,12 @@ export function MediaPicker({
   const [data, setData] = React.useState<MediaList | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [selected, setSelected] = React.useState<Media[]>([]);
+  const [reloadKey, setReloadKey] = React.useState(0);
 
-  // Reset selection on open
-  React.useEffect(() => {
+  // Reset selection on open transition
+  const [prevOpen, setPrevOpen] = React.useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (open) {
       setSelected([]);
       setSearch('');
@@ -45,7 +48,7 @@ export function MediaPicker({
       setPage(1);
       setActiveTab('library');
     }
-  }, [open]);
+  }
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -56,26 +59,29 @@ export function MediaPicker({
   }, [search]);
 
   // Load media list
-  const fetchMedia = React.useCallback(async () => {
+  React.useEffect(() => {
     if (!open) return;
-    setLoading(true);
-    try {
-      const res = await adminApi.media.list({
+    let active = true;
+    adminApi.media
+      .list({
         q: debouncedSearch.trim() || undefined,
         page,
         pageSize: 24,
+      })
+      .then((res) => {
+        if (!active) return;
+        setData(res);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoading(false);
       });
-      setData(res);
-    } catch {
-      // ignore
-    } finally {
-      setLoading(false);
-    }
-  }, [open, debouncedSearch, page]);
 
-  React.useEffect(() => {
-    fetchMedia();
-  }, [fetchMedia]);
+    return () => {
+      active = false;
+    };
+  }, [open, debouncedSearch, page, reloadKey]);
 
   const handleToggle = (item: Media) => {
     setSelected((prev) => {
@@ -92,7 +98,7 @@ export function MediaPicker({
       if (prev.some((s) => s.id === m.id)) return prev;
       return [...prev, m];
     });
-    fetchMedia();
+    setReloadKey((k) => k + 1);
   };
 
   const isOverMax = max !== undefined && selected.length > max;
@@ -113,17 +119,10 @@ export function MediaPicker({
       footer={
         <div className="flex w-full items-center justify-between gap-4">
           <div>
-            {isOverMax && (
-              <p className="text-caption text-danger">You can add {max} more.</p>
-            )}
+            {isOverMax && <p className="text-caption text-danger">You can add {max} more.</p>}
           </div>
           <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button
@@ -164,13 +163,9 @@ export function MediaPicker({
           </div>
 
           {loading && !data ? (
-            <div className="py-12 text-center text-caption text-fg-muted">
-              Loading library...
-            </div>
+            <div className="py-12 text-center text-caption text-fg-muted">Loading library...</div>
           ) : data && data.items.length === 0 ? (
-            <div className="py-12 text-center text-caption text-fg-muted">
-              No images found.
-            </div>
+            <div className="py-12 text-center text-caption text-fg-muted">No images found.</div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-h-80 overflow-y-auto p-1">
               {data?.items.map((item) => {

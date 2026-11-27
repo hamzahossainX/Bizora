@@ -1,7 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { InventoryView } from '@/components/admin/inventory/InventoryView';
 import { adminApi } from '@/lib/admin/browser';
 import { useStaffStore } from '@/stores/admin/staff-store';
@@ -123,7 +122,6 @@ describe('AD-12: Admin Inventory View', () => {
   });
 
   it('clamps negative input to 0 and rejects decimal inputs', async () => {
-    const user = userEvent.setup();
     render(<InventoryView />);
 
     await waitFor(() => {

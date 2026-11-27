@@ -46,7 +46,10 @@ export function combinations(options: OptionLike[]): Record<string, string>[] {
 export function autoSku(productNumber: string, combo: Record<string, string>): string {
   const cleanNum = productNumber.replace(/^prod_/, '') || 'NEW';
   const parts = Object.values(combo).map((val) =>
-    val.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase(),
+    val
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .slice(0, 3)
+      .toUpperCase(),
   );
 
   if (parts.length === 0) {

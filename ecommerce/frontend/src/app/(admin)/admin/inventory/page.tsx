@@ -8,7 +8,11 @@ export const metadata: Metadata = {
 
 export default function AdminInventoryPage() {
   return (
-    <Suspense fallback={<div className="py-12 text-center text-caption text-fg-muted">Loading inventory...</div>}>
+    <Suspense
+      fallback={
+        <div className="py-12 text-center text-caption text-fg-muted">Loading inventory...</div>
+      }
+    >
       <InventoryView />
     </Suspense>
   );

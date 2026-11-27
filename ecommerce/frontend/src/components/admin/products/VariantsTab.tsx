@@ -236,9 +236,7 @@ export function VariantsTab({
                               type="color"
                               aria-label={`Swatch for ${v.label}`}
                               defaultValue={v.swatch || undefined}
-                              onChange={(e) =>
-                                handleSwatchChange(optIdx, valIdx, e.target.value)
-                              }
+                              onChange={(e) => handleSwatchChange(optIdx, valIdx, e.target.value)}
                               className="size-4 rounded-full border-0 p-0 cursor-pointer bg-transparent"
                             />
                           )}
@@ -295,7 +293,10 @@ export function VariantsTab({
       )}
 
       {/* Variants Table Card */}
-      <SectionCard title="Variants" description="Set price, compare-at price, and stock for each variant.">
+      <SectionCard
+        title="Variants"
+        description="Set price, compare-at price, and stock for each variant."
+      >
         <div className="overflow-x-auto border border-border rounded-lg">
           <table className="w-full text-left text-body border-collapse">
             <thead>
@@ -360,11 +361,16 @@ export function VariantsTab({
               {variants.map((v, i) => {
                 const title = variantTitle(v.options, options);
                 const priceInTaka = v.price ? (v.price.amount / 100).toString() : '';
-                const compareInTaka = v.compareAtPrice ? (v.compareAtPrice.amount / 100).toString() : '';
+                const compareInTaka = v.compareAtPrice
+                  ? (v.compareAtPrice.amount / 100).toString()
+                  : '';
                 const stockStatus = computeStockStatus(v.availableQuantity);
 
                 return (
-                  <tr key={i} className="border-b border-border last:border-b-0 hover:bg-surface-2/30">
+                  <tr
+                    key={i}
+                    className="border-b border-border last:border-b-0 hover:bg-surface-2/30"
+                  >
                     <td className="py-2.5 px-3 font-medium text-fg">{title}</td>
                     <td className="py-2.5 px-3">
                       <div>

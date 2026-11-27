@@ -23,26 +23,19 @@ export interface MediaDrawerProps {
   onDeleted: (id: string) => void;
 }
 
-export function MediaDrawer({
-  media,
-  open,
-  onOpenChange,
-  onUpdated,
-  onDeleted,
-}: MediaDrawerProps) {
+export function MediaDrawer({ media, open, onOpenChange, onUpdated, onDeleted }: MediaDrawerProps) {
   const staff = useStaffStore((s) => s.staff);
   const isViewer = staff?.role === 'viewer';
   const { confirm } = useConfirm();
 
   const [alt, setAlt] = React.useState(media?.alt || '');
+  const [prevMediaId, setPrevMediaId] = React.useState<string | null>(media?.id || null);
+  if (media && media.id !== prevMediaId) {
+    setPrevMediaId(media.id);
+    setAlt(media.alt || '');
+  }
   const [savingAlt, setSavingAlt] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
-
-  React.useEffect(() => {
-    if (media) {
-      setAlt(media.alt || '');
-    }
-  }, [media]);
 
   if (!media) return null;
 
@@ -214,10 +207,7 @@ export function MediaDrawer({
 
                 return (
                   <li key={i}>
-                    <Link
-                      href={href}
-                      className="font-medium text-accent hover:underline"
-                    >
+                    <Link href={href} className="font-medium text-accent hover:underline">
                       {u.label}
                     </Link>
                   </li>

@@ -8,7 +8,11 @@ export const metadata: Metadata = {
 
 export default function AdminMediaPage() {
   return (
-    <Suspense fallback={<div className="py-12 text-center text-caption text-fg-muted">Loading media...</div>}>
+    <Suspense
+      fallback={
+        <div className="py-12 text-center text-caption text-fg-muted">Loading media...</div>
+      }
+    >
       <MediaLibraryView />
     </Suspense>
   );

@@ -94,9 +94,7 @@ describe('AD-13: Admin Media Library', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' }),
-      ).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' })).toBeDefined();
     });
 
     expect(screen.getByText('1600 × 2000')).toBeDefined();
@@ -113,15 +111,11 @@ describe('AD-13: Admin Media Library', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' }),
-      ).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' })).toBeDefined();
     });
 
     // Click used card
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' }));
 
     await waitFor(() => {
       expect(screen.getByText('Remove it from everything that uses it first.')).toBeDefined();
@@ -143,9 +137,7 @@ describe('AD-13: Admin Media Library', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Open unused-photo.jpg' }),
-      ).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Open unused-photo.jpg' })).toBeDefined();
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Open unused-photo.jpg' }));
@@ -181,14 +173,10 @@ describe('AD-13: Admin Media Library', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' }),
-      ).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' })).toBeDefined();
     });
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open ondo-stoneware-mug-1.jpg' }));
 
     await waitFor(() => {
       expect(screen.getByLabelText('Alt text')).toBeDefined();

@@ -45,6 +45,12 @@ export function InventoryView() {
   const pageSizeParam = parseInt(searchParams.get('pageSize') || '25', 10);
 
   const [search, setSearch] = React.useState(qParam);
+  const [prevQ, setPrevQ] = React.useState(qParam);
+  if (prevQ !== qParam) {
+    setPrevQ(qParam);
+    setSearch(qParam);
+  }
+
   const [data, setData] = React.useState<InventoryList | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
@@ -52,33 +58,35 @@ export function InventoryView() {
   // Local changes: Map<variantId, newQuantity>
   const [changes, setChanges] = React.useState<Record<string, number>>({});
 
-  // Sync search input if query param changes externally
   React.useEffect(() => {
-    setSearch(qParam);
-  }, [qParam]);
-
-  const fetchInventory = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.inventory.list({
+    let active = true;
+    adminApi.inventory
+      .list({
         q: qParam || undefined,
-        stock: stockParam === 'all' ? undefined : (stockParam as 'in_stock' | 'low_stock' | 'out_of_stock'),
+        stock:
+          stockParam === 'all'
+            ? undefined
+            : (stockParam as 'in_stock' | 'low_stock' | 'out_of_stock'),
         page: pageParam,
         pageSize: pageSizeParam,
+      })
+      .then((res) => {
+        if (!active) return;
+        setData(res);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (!handleAdminAuthError(err)) {
+          toast(toAdminMessage(err), { variant: 'danger' });
+        }
+        setLoading(false);
       });
-      setData(res);
-    } catch (err) {
-      if (!handleAdminAuthError(err)) {
-        toast(toAdminMessage(err), { variant: 'danger' });
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [qParam, stockParam, pageParam, pageSizeParam]);
 
-  React.useEffect(() => {
-    fetchInventory();
-  }, [fetchInventory]);
+    return () => {
+      active = false;
+    };
+  }, [qParam, stockParam, pageParam, pageSizeParam]);
 
   // Guard navigation/filter changes when unsaved changes exist
   const safelyNavigate = async (updates: Record<string, string | number | undefined>) => {
@@ -123,7 +131,8 @@ export function InventoryView() {
   // Quantity updates
   const handleQuantityDelta = (row: InventoryRow, delta: number) => {
     if (isViewer) return;
-    const current = changes[row.variantId] !== undefined ? changes[row.variantId]! : row.availableQuantity;
+    const current =
+      changes[row.variantId] !== undefined ? changes[row.variantId]! : row.availableQuantity;
     const next = Math.max(0, current + delta);
     if (next === row.availableQuantity) {
       setChanges((prev) => {
@@ -200,10 +209,7 @@ export function InventoryView() {
 
   return (
     <div className="space-y-6 pb-20">
-      <PageHeader
-        title="Inventory"
-        description="Stock for every variant."
-      />
+      <PageHeader title="Inventory" description="Stock for every variant." />
 
       <Toolbar>
         <form onSubmit={handleSearchSubmit} className="flex-1 max-w-sm relative">
@@ -238,9 +244,7 @@ export function InventoryView() {
 
       {/* Table view */}
       {loading && !data ? (
-        <div className="py-16 text-center text-caption text-fg-muted">
-          Loading inventory...
-        </div>
+        <div className="py-16 text-center text-caption text-fg-muted">Loading inventory...</div>
       ) : data && data.items.length === 0 ? (
         <EmptyState
           icon={Package}
@@ -310,16 +314,12 @@ export function InventoryView() {
                           >
                             {row.productName}
                           </Link>
-                          <div className="text-caption text-fg-muted">
-                            {row.variantTitle}
-                          </div>
+                          <div className="text-caption text-fg-muted">{row.variantTitle}</div>
                         </div>
                       </td>
 
                       {/* SKU */}
-                      <td className="py-3 px-4 font-mono text-small text-fg">
-                        {row.sku}
-                      </td>
+                      <td className="py-3 px-4 font-mono text-small text-fg">{row.sku}</td>
 
                       {/* Stock Pill */}
                       <td className="py-3 px-4">
@@ -329,9 +329,7 @@ export function InventoryView() {
                       {/* Quantity */}
                       <td className="py-3 px-4">
                         {isViewer ? (
-                          <span className="font-mono font-medium text-fg">
-                            {currentQty}
-                          </span>
+                          <span className="font-mono font-medium text-fg">{currentQty}</span>
                         ) : (
                           <div className="inline-flex items-center gap-1.5">
                             <button

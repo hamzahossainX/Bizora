@@ -51,14 +51,6 @@ export function ProductsView() {
       .catch((err) => handleAdminAuthError(err));
   }, []);
 
-  const categoriesMap = React.useMemo(() => {
-    const map: Record<string, AdminCategory> = {};
-    for (const cat of categories) {
-      map[cat.id] = cat;
-    }
-    return map;
-  }, [categories]);
-
   // Read current query from URL
   const query = React.useMemo<ProductFilterQuery>(() => {
     const raw = readListQuery<ProductFilterQuery>(searchParams, productsQuerySpec);
