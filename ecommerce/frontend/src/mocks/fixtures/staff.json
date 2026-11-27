@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "id": "stf_001",
+      "email": "admin@aurelo.test",
+      "name": "Rahim Uddin",
+      "role": "admin",
+      "password": "admin-pass-123"
+    },
+    {
+      "id": "stf_002",
+      "email": "viewer@aurelo.test",
+      "name": "Mitu Akter",
+      "role": "viewer",
+      "password": "viewer-pass-123"
+    }
+  ]
+}

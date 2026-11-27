@@ -4,9 +4,12 @@ import type {
   HomeContent,
   Order,
   Product,
+  ShippingMethod,
   StoreConfig,
 } from '@/lib/api/types';
+import type { Media, OrderEvent, StaffUser } from '@/lib/admin/types';
 import type { MockResponse } from './http';
+import { seedAdmin } from './admin/seed';
 
 import storeFixture from '../fixtures/store.json';
 import homeFixture from '../fixtures/home.json';
@@ -25,6 +28,8 @@ export type MockCart = {
 export type MockUser = Customer & { password: string };
 export type MockOrder = Order & { customerId: string | null; confirmationToken: string };
 
+export type MockStaff = StaffUser & { password: string };
+
 export type MockDb = {
   store: StoreConfig;
   home: HomeContent;
@@ -38,6 +43,47 @@ export type MockDb = {
   signInFailures: Map<string, number[]>;
   newsletter: Set<string>;
   nextOrderSeq: number;
+
+  // Admin extensions
+  staff: MockStaff[];
+  adminSessions: Map<string, string /* staffId */>;
+  adminSignInFailures: Map<string, number[]>;
+  media: Media[];
+  mediaBlobs: Map<string, { contentType: string; bytes: Uint8Array<ArrayBuffer> }>;
+  productMeta: Map<
+    string /* productId */,
+    {
+      isActive: boolean;
+      position: number;
+      createdAt: string;
+      updatedAt: string;
+      images: { mediaId: string; alt: string }[];
+    }
+  >;
+  categoryMeta: Map<
+    string /* categoryId */,
+    {
+      position: number;
+      createdAt: string;
+      updatedAt: string;
+      imageMediaId: string | null;
+    }
+  >;
+  archivedProducts: Product[];
+  orderMeta: Map<
+    string /* order number */,
+    {
+      updatedAt: string;
+      staffNote: string | null;
+      history: OrderEvent[];
+    }
+  >;
+  homeUpdatedAt: string;
+  settingsUpdatedAt: string;
+  demoCustomers: MockUser[];
+  demoOrders: MockOrder[];
+  inactiveShippingMethods?: ShippingMethod[];
+  newsletterDates?: Map<string, string>;
 };
 
 declare global {
@@ -45,7 +91,7 @@ declare global {
 }
 
 function initDb(): MockDb {
-  return {
+  const db: MockDb = {
     store: structuredClone(storeFixture) as StoreConfig,
     home: structuredClone(homeFixture) as HomeContent,
     categories: structuredClone(categoriesFixture) as CategoryList,
@@ -58,7 +104,26 @@ function initDb(): MockDb {
     signInFailures: new Map(),
     newsletter: new Set(),
     nextOrderSeq: 200,
+
+    staff: [],
+    adminSessions: new Map(),
+    adminSignInFailures: new Map(),
+    media: [],
+    mediaBlobs: new Map(),
+    productMeta: new Map(),
+    categoryMeta: new Map(),
+    archivedProducts: [],
+    orderMeta: new Map(),
+    homeUpdatedAt: '2026-06-01T09:00:00Z',
+    settingsUpdatedAt: '2026-06-01T09:00:00Z',
+    demoCustomers: [],
+    demoOrders: [],
+    inactiveShippingMethods: [],
+    newsletterDates: new Map(),
   };
+
+  seedAdmin(db);
+  return db;
 }
 
 export function getDb(): MockDb {

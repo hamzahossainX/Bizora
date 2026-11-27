@@ -4,6 +4,7 @@ import * as cart from './cart';
 import * as auth from './auth';
 import * as checkout from './checkout';
 import * as orders from './orders';
+import { handleAdminRequest } from './admin';
 
 export async function handleMockRequest(req: MockRequest): Promise<MockResponse> {
   try {
@@ -28,6 +29,10 @@ export async function handleMockRequest(req: MockRequest): Promise<MockResponse>
     }
 
     const method = req.method.toUpperCase();
+
+    if (cleanPath.startsWith('/admin/')) {
+      return handleAdminRequest({ ...req, path: cleanPath });
+    }
 
     // Catalog & Content
     if (method === 'GET' && cleanPath === '/store') {
