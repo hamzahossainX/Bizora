@@ -34,3 +34,20 @@ CONTRACT_READONLY=1 CONTRACT_BASE_URL=https://api.example.com/v1 npm run contrac
 ```
 
 When it is green, set `API_BASE_URL` in `.env.local` to the same base URL and restart.
+
+## Admin panel
+
+The back-office admin panel is at `/admin`.
+
+### Mock staff logins
+
+- **Admin**: `admin@aurelo.test` / `admin-pass-123` (full read-write access)
+- **Viewer**: `viewer@aurelo.test` / `viewer-pass-123` (view-only access)
+
+### Checking the admin API contract
+
+```bash
+npm run contract:check:admin                                                          # the built-in mock
+CONTRACT_BASE_URL=https://api.example.com/v1 npm run contract:check:admin              # a real backend
+CONTRACT_READONLY=1 CONTRACT_BASE_URL=https://api.example.com/v1 npm run contract:check:admin # read-only
+```
