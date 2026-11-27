@@ -26,7 +26,7 @@ export const useStaffStore = create<StaffState>((set) => ({
       const res = await adminApi.auth.me();
       set({ staff: res, status: 'signed-in' });
       useMetaStore.getState().load();
-    } catch (err) {
+    } catch {
       set({ staff: null, status: 'signed-out' });
     }
   },

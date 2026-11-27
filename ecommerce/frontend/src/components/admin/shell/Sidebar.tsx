@@ -33,16 +33,19 @@ export interface NavGroup {
   items: {
     label: string;
     href: string;
-    icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+    icon: React.ComponentType<{
+      size?: number;
+      className?: string;
+      strokeWidth?: number;
+      'aria-hidden'?: boolean | 'true' | 'false';
+    }>;
   }[];
 }
 
 export const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
     heading: 'Overview',
-    items: [
-      { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-    ],
+    items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }],
   },
   {
     heading: 'Catalog',
@@ -68,9 +71,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    items: [
-      { label: 'Settings', href: '/admin/settings', icon: Settings },
-    ],
+    items: [{ label: 'Settings', href: '/admin/settings', icon: Settings }],
   },
 ];
 

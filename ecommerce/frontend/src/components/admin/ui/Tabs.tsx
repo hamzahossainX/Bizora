@@ -19,14 +19,7 @@ export interface TabsProps {
   className?: string;
 }
 
-export function Tabs({
-  value,
-  defaultValue,
-  onValueChange,
-  tabs,
-  children,
-  className,
-}: TabsProps) {
+export function Tabs({ value, defaultValue, onValueChange, tabs, children, className }: TabsProps) {
   const initialValue = value ?? defaultValue ?? (tabs[0]?.value || '');
 
   return (

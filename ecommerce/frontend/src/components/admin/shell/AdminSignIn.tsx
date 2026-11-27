@@ -18,7 +18,6 @@ export function AdminSignIn() {
   const searchParams = useSearchParams();
   const nextParam = searchParams.get('next');
 
-  const staff = useStaffStore((s) => s.staff);
   const status = useStaffStore((s) => s.status);
   const signIn = useStaffStore((s) => s.signIn);
 
@@ -76,7 +75,10 @@ export function AdminSignIn() {
         </div>
 
         {formError && (
-          <div role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-3 text-body text-danger">
+          <div
+            role="alert"
+            className="rounded-md border border-danger/30 bg-danger/10 p-3 text-body text-danger"
+          >
             {formError}
           </div>
         )}

@@ -108,10 +108,7 @@ export function writeListQuery(query: Record<string, unknown>, spec: QuerySpec):
   return params.toString();
 }
 
-export function withFilter<T extends Record<string, unknown>>(
-  query: T,
-  patch: Partial<T>,
-): T {
+export function withFilter<T extends Record<string, unknown>>(query: T, patch: Partial<T>): T {
   const next = { ...query, ...patch };
   delete next.page;
   return next;

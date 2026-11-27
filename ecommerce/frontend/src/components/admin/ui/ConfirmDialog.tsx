@@ -70,11 +70,7 @@ export function ConfirmHost() {
       title={options.title}
       footer={
         <>
-          <Button
-            variant="secondary"
-            onClick={() => handleClose(false)}
-            className="min-h-11"
-          >
+          <Button variant="secondary" onClick={() => handleClose(false)} className="min-h-11">
             {options.cancelLabel || 'Cancel'}
           </Button>
           <Button

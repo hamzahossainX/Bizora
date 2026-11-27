@@ -27,13 +27,7 @@ function BannerIcon({ tone }: { tone: BannerTone }) {
   return <Info size={18} strokeWidth={1.5} className="text-accent shrink-0" />;
 }
 
-export function Banner({
-  tone = 'info',
-  title,
-  children,
-  action,
-  className,
-}: BannerProps) {
+export function Banner({ tone = 'info', title, children, action, className }: BannerProps) {
   const role = tone === 'danger' ? 'alert' : 'status';
 
   return (

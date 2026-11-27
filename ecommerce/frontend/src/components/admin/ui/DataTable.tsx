@@ -54,7 +54,6 @@ export function DataTable<T>({
 
   const allIds = React.useMemo(() => rows.map(rowKey), [rows, rowKey]);
   const allSelected = allIds.length > 0 && allIds.every((id) => selected.includes(id));
-  const someSelected = selected.length > 0 && !allSelected;
 
   const handleSelectAll = (checked: boolean) => {
     if (!onSelectedChange) return;
@@ -78,7 +77,9 @@ export function DataTable<T>({
   const totalCols = columns.length + (selectable ? 1 : 0);
 
   return (
-    <div className={cn('w-full overflow-x-auto rounded-lg border border-border bg-surface', className)}>
+    <div
+      className={cn('w-full overflow-x-auto rounded-lg border border-border bg-surface', className)}
+    >
       <table className="w-full text-left border-collapse">
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -94,7 +95,6 @@ export function DataTable<T>({
               </th>
             )}
             {columns.map((col) => {
-              const isSorted = col.sortKey && sort?.startsWith(col.sortKey.split('-')[0]);
               const isAsc = sort?.endsWith('-asc');
               const ariaSort = !col.sortKey
                 ? undefined

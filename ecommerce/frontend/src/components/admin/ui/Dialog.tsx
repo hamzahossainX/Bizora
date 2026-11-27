@@ -48,21 +48,9 @@ export function Dialog({
             <div className="fixed inset-0 z-(--aur-z-modal) flex items-center justify-center p-4">
               <RadixDialog.Content asChild>
                 <motion.div
-                  initial={
-                    reduced
-                      ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.98 }
-                  }
-                  animate={
-                    reduced
-                      ? { opacity: 1 }
-                      : { opacity: 1, scale: 1 }
-                  }
-                  exit={
-                    reduced
-                      ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.98 }
-                  }
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                  animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                  exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
                   transition={{ duration: duration.fast, ease: [0.16, 1, 0.3, 1] }}
                   className={cn(
                     'relative w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-modal focus:outline-none',

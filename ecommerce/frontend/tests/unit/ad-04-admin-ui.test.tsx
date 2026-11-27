@@ -1,18 +1,10 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, act, renderHook } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { toast, useToastStore } from '@/stores/admin/toast-store';
 import { useAdminUiStore } from '@/stores/admin/ui-store';
 import { useAnnounceStore } from '@/stores/announce-store';
-import {
-  Banner,
-  ConfirmHost,
-  Switch,
-  Tabs,
-  Textarea,
-  useConfirm,
-} from '@/components/admin/ui';
+import { Banner, ConfirmHost, Switch, Tabs, Textarea, useConfirm } from '@/components/admin/ui';
 
 describe('AD-04: Admin UI Primitives', () => {
   beforeEach(() => {

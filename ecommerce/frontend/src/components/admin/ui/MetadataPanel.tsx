@@ -6,7 +6,6 @@ import { ExternalLink } from 'lucide-react';
 import { SectionCard } from './SectionCard';
 import { KeyValueList, type KeyValueItem } from './KeyValueList';
 import { JsonViewer } from './JsonViewer';
-import { cn } from '@/lib/cn';
 
 export interface MetadataPanelProps {
   items: KeyValueItem[];
@@ -15,12 +14,7 @@ export interface MetadataPanelProps {
   className?: string;
 }
 
-export function MetadataPanel({
-  items,
-  raw,
-  storefrontUrl,
-  className,
-}: MetadataPanelProps) {
+export function MetadataPanel({ items, raw, storefrontUrl, className }: MetadataPanelProps) {
   return (
     <SectionCard
       title="Metadata"

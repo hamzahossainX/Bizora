@@ -29,10 +29,7 @@ export function AdminGuard({ children }: AdminGuardProps) {
 
   if (status !== 'signed-in') {
     return (
-      <div
-        aria-busy="true"
-        className="flex min-h-screen items-center justify-center bg-bg"
-      >
+      <div aria-busy="true" className="flex min-h-screen items-center justify-center bg-bg">
         <span className="sr-only">Loading the admin…</span>
         <div className="w-full max-w-md space-y-4 p-8">
           <Skeleton className="h-8 w-48 rounded" />

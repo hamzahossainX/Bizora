@@ -79,13 +79,7 @@ export function UnsavedChangesBar({
             >
               Discard
             </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={onSave}
-              disabled={saving}
-            >
+            <Button type="button" variant="primary" size="sm" onClick={onSave} disabled={saving}>
               {saving ? 'Saving...' : 'Save'}
             </Button>
           </div>

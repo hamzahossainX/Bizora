@@ -19,15 +19,20 @@ export interface ToolbarProps {
 }
 
 export function Toolbar({ search, children, actions, className }: ToolbarProps) {
+  const [prevSearchValue, setPrevSearchValue] = React.useState(search?.value ?? '');
   const [query, setQuery] = React.useState(search?.value ?? '');
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  if (search?.value !== undefined && search.value !== prevSearchValue) {
+    setPrevSearchValue(search.value);
+    setQuery(search.value);
+  }
+
   React.useEffect(() => {
-    if (search?.value !== undefined && search.value !== query) {
-      setQuery(search.value);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search?.value]);
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value;

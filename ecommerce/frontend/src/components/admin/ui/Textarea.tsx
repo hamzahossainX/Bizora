@@ -29,10 +29,13 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       else if (ref) ref.current = node;
     };
 
-    const calculateRows = (text: string) => {
-      const lines = text.split('\n').length;
-      return Math.min(Math.max(lines, minRows), maxRows);
-    };
+    const calculateRows = React.useCallback(
+      (text: string) => {
+        const lines = text.split('\n').length;
+        return Math.min(Math.max(lines, minRows), maxRows);
+      },
+      [minRows, maxRows],
+    );
 
     const [currentRows, setCurrentRows] = React.useState<number>(() => {
       const initialText = (value ?? defaultValue ?? '') as string;
@@ -43,7 +46,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       if (value !== undefined) {
         setCurrentRows(calculateRows(String(value)));
       }
-    }, [value, minRows, maxRows]);
+    }, [value, calculateRows]);
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       setCurrentRows(calculateRows(e.target.value));

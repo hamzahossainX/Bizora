@@ -82,7 +82,10 @@ export function MobileNav() {
                     </RadixDialog.Close>
                   </div>
 
-                  <nav aria-label="Mobile Admin" className="overflow-y-auto p-3 space-y-4 max-h-[calc(100vh-14rem)]">
+                  <nav
+                    aria-label="Mobile Admin"
+                    className="overflow-y-auto p-3 space-y-4 max-h-[calc(100vh-14rem)]"
+                  >
                     {ADMIN_NAV_GROUPS.map((group, groupIdx) => (
                       <div key={groupIdx} className="space-y-1">
                         {group.heading && (
@@ -107,7 +110,12 @@ export function MobileNav() {
                                   : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
                               )}
                             >
-                              <Icon size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                              <Icon
+                                size={20}
+                                strokeWidth={1.5}
+                                aria-hidden="true"
+                                className="shrink-0"
+                              />
                               <span>{item.label}</span>
                             </Link>
                           );

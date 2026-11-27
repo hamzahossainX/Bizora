@@ -8,7 +8,6 @@ import { useAdminUiStore } from '@/stores/admin/ui-store';
 import { getBreadcrumbs } from './breadcrumbs';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import { IconButton } from '@/components/ui/IconButton';
-import { cn } from '@/lib/cn';
 
 export function TopBar() {
   const pathname = usePathname();
@@ -46,10 +45,7 @@ export function TopBar() {
                     {crumb.label}
                   </span>
                 ) : (
-                  <Link
-                    href={crumb.href}
-                    className="text-fg-muted hover:text-fg transition-colors"
-                  >
+                  <Link href={crumb.href} className="text-fg-muted hover:text-fg transition-colors">
                     {crumb.label}
                   </Link>
                 )}
@@ -68,7 +64,7 @@ export function TopBar() {
         >
           <Search size={14} strokeWidth={1.5} aria-hidden="true" />
           <span className="hidden sm:inline">Search admin</span>
-          <kbd className="hidden sm:inline-block rounded border border-border bg-bg px-1 py-0.2 font-mono text-[10px] text-fg-muted">
+          <kbd className="hidden sm:inline-block rounded border border-border bg-bg px-1 py-0.5 font-mono text-caption text-fg-muted">
             ⌘K
           </kbd>
         </button>

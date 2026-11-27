@@ -1,6 +1,6 @@
 import React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { safeAdminNext } from '@/lib/admin/redirect';
 import { useStaffStore } from '@/stores/admin/staff-store';
 import { useAdminUiStore } from '@/stores/admin/ui-store';
@@ -213,9 +213,7 @@ describe('AD-06: Admin Shell, Staff Sign-In and Guard', () => {
       </AdminShell>,
     );
 
-    expect(
-      screen.getByText('You have view-only access. Changes are disabled.'),
-    ).toBeDefined();
+    expect(screen.getByText('You have view-only access. Changes are disabled.')).toBeDefined();
   });
 
   it('collapse button toggles sidebarCollapsed in useAdminUiStore', () => {

@@ -49,9 +49,7 @@ export function PageHeader({
             </h1>
             {badges && <div className="flex items-center gap-2">{badges}</div>}
           </div>
-          {description && (
-            <p className="text-body text-fg-muted max-w-2xl">{description}</p>
-          )}
+          {description && <p className="text-body text-fg-muted max-w-2xl">{description}</p>}
         </div>
 
         {actions && <div className="flex items-center gap-3 shrink-0">{actions}</div>}

@@ -2,12 +2,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { statusPill } from '@/lib/admin/status';
-import {
-  readListQuery,
-  writeListQuery,
-  withFilter,
-  type QuerySpec,
-} from '@/lib/admin/query';
+import { readListQuery, writeListQuery, withFilter, type QuerySpec } from '@/lib/admin/query';
 import {
   DataTable,
   Pager,
@@ -159,14 +154,7 @@ describe('AD-05: Admin Data-Display Components', () => {
 
   it('Pager: page 2, pageSize 25, totalItems 213 shows range and next page calls onPageChange', () => {
     const pageChangeSpy = vi.fn();
-    render(
-      <Pager
-        page={2}
-        pageSize={25}
-        totalItems={213}
-        onPageChange={pageChangeSpy}
-      />,
-    );
+    render(<Pager page={2} pageSize={25} totalItems={213} onPageChange={pageChangeSpy} />);
 
     expect(screen.getByText(/Showing/)).toBeDefined();
     expect(screen.getByText('26')).toBeDefined();
@@ -232,13 +220,7 @@ describe('AD-05: Admin Data-Display Components', () => {
     const saveSpy = vi.fn();
     const discardSpy = vi.fn();
 
-    render(
-      <UnsavedChangesBar
-        dirty={true}
-        onSave={saveSpy}
-        onDiscard={discardSpy}
-      />,
-    );
+    render(<UnsavedChangesBar dirty={true} onSave={saveSpy} onDiscard={discardSpy} />);
 
     expect(screen.getByText('Unsaved changes')).toBeDefined();
 
