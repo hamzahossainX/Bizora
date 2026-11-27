@@ -113,6 +113,24 @@ describe('AD-06: Admin Shell, Staff Sign-In and Guard', () => {
     });
   });
 
+  it('sign-in: fills demo credentials on button click', () => {
+    render(<AdminSignIn />);
+    const adminDemoBtn = screen.getByText('Admin (Read/Write)');
+    fireEvent.click(adminDemoBtn);
+
+    const emailInput = screen.getByLabelText('Email') as HTMLInputElement;
+    const passwordInput = screen.getByLabelText('Password', { exact: true }) as HTMLInputElement;
+
+    expect(emailInput.value).toBe('admin@aurelo.test');
+    expect(passwordInput.value).toBe('admin-pass-123');
+
+    const viewerDemoBtn = screen.getByText('Viewer (Read-Only)');
+    fireEvent.click(viewerDemoBtn);
+
+    expect(emailInput.value).toBe('viewer@aurelo.test');
+    expect(passwordInput.value).toBe('viewer-pass-123');
+  });
+
   it('guard: me rejects 401 redirects to sign-in with next parameter', async () => {
     currentPathname = '/admin/orders';
     vi.mocked(adminApi.auth.me).mockRejectedValueOnce(
