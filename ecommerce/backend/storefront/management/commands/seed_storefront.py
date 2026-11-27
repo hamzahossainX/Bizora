@@ -12,7 +12,6 @@ from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.utils import timezone
 
 from storefront.models import (
     Cart,
@@ -248,19 +247,6 @@ class Command(BaseCommand):
                     "created_at": parse_dt(item["createdAt"]),
                 },
             )
-
-        # Mirrors the Django superuser so shop sign-in uses the same credentials.
-        Customer.objects.update_or_create(
-            email="admin@aurelo.test",
-            defaults={
-                "public_id": "cus_admin",
-                "username": "admin@aurelo.test",
-                "first_name": "Aurelo",
-                "last_name": "Admin",
-                "password": make_password("admin-pass-123"),
-                "created_at": timezone.now(),
-            },
-        )
 
     @staticmethod
     def _seed_orders(store: StoreConfig) -> None:
