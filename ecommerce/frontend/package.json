@@ -18,7 +18,8 @@
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
     "images:placeholder": "node scripts/make-placeholder-images.mjs",
-    "contract:check": "vitest run --config vitest.contract.config.ts"
+    "contract:check": "vitest run --config vitest.contract.config.ts",
+    "contract:check:admin": "ADMIN_CONTRACT=1 vitest run --config vitest.contract.config.ts tests/contract/live-admin-contract.test.ts"
   },
   "dependencies": {
     "@gsap/react": "2.1.2",

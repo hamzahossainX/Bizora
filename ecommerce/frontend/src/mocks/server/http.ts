@@ -7,6 +7,13 @@ export type MockRequest = {
   body?: unknown;
   headers?: Record<string, string>;
   cookies: Record<string, string>;
+  files?: {
+    field: string;
+    filename: string;
+    contentType: string;
+    bytes: Uint8Array<ArrayBuffer>;
+  }[];
+  fields?: Record<string, string>;
 };
 
 export type MockResponse = {
@@ -14,6 +21,10 @@ export type MockResponse = {
   body: unknown;
   headers: Record<string, string>;
   setCookies: string[];
+  binary?: {
+    contentType: string;
+    bytes: Uint8Array<ArrayBuffer>;
+  };
 };
 
 export const CART_COOKIE = 'aur_cart';

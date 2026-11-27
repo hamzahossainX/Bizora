@@ -423,6 +423,10 @@ export function subscribeNewsletter(body: unknown): MockResponse {
     });
   }
 
-  db.newsletter.add(parsed.data.email.toLowerCase());
+  const email = parsed.data.email.toLowerCase();
+  db.newsletter.add(email);
+  if (!getDb().newsletterDates?.has(email)) {
+    getDb().newsletterDates?.set(email, new Date().toISOString());
+  }
   return json(202, { status: 'subscribed' });
 }
