@@ -23,6 +23,12 @@ from storefront.catalog_views import (
     StoreView,
     SuggestView,
 )
+from storefront.checkout_views import (
+    CheckoutQuoteView,
+    CheckoutView,
+    OrderDetailView,
+    OrdersView,
+)
 
 urlpatterns = [
     path("store", StoreView.as_view(), name="store"),
@@ -40,4 +46,8 @@ urlpatterns = [
     path("auth/sign-in", SignInView.as_view(), name="sign-in"),
     path("auth/sign-out", SignOutView.as_view(), name="sign-out"),
     path("auth/me", MeView.as_view(), name="me"),
+    path("checkout/quote", CheckoutQuoteView.as_view(), name="checkout-quote"),
+    path("checkout", CheckoutView.as_view(), name="checkout"),
+    path("orders", OrdersView.as_view(), name="orders"),
+    path("orders/<str:number>", OrderDetailView.as_view(), name="order-detail"),
 ]
