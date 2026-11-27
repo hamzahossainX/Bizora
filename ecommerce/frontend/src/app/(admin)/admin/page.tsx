@@ -1,5 +1,10 @@
-import { PageHeader } from '@/components/admin/ui/PageHeader';
+import type { Metadata } from 'next';
+import { DashboardView } from '@/components/admin/dashboard/DashboardView';
+
+export const metadata: Metadata = {
+  title: 'Dashboard',
+};
 
 export default function AdminDashboardPage() {
-  return <PageHeader title="Dashboard" description="How the shop is doing." />;
+  return <DashboardView />;
 }

@@ -8,13 +8,16 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
 
 export interface ColumnDef<T> {
-  key: string;
+  key?: string;
+  id?: string;
   header: string;
   cell: (row: T) => React.ReactNode;
   align?: 'left' | 'right';
   sortKey?: string;
   className?: string;
 }
+
+export type Column<T> = ColumnDef<T>;
 
 export interface DataTableProps<T> {
   columns: ColumnDef<T>[];
@@ -106,7 +109,7 @@ export function DataTable<T>({
 
               return (
                 <th
-                  key={col.key}
+                  key={col.key || col.id || col.header}
                   scope="col"
                   aria-sort={ariaSort}
                   className={cn(
@@ -152,7 +155,7 @@ export function DataTable<T>({
                   </td>
                 )}
                 {columns.map((col) => (
-                  <td key={col.key} className={cn('px-4 py-3', col.className)}>
+                  <td key={col.key || col.id || col.header} className={cn('px-4 py-3', col.className)}>
                     <Skeleton className="h-4 w-3/4 rounded-sm" />
                   </td>
                 ))}
@@ -193,7 +196,7 @@ export function DataTable<T>({
                   )}
                   {columns.map((col) => (
                     <td
-                      key={col.key}
+                      key={col.key || col.id || col.header}
                       className={cn(
                         'px-4 py-3',
                         col.align === 'right' && 'text-right tabular-nums',

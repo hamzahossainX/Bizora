@@ -2,6 +2,8 @@ import { ApiError, isApiError, toUserMessage } from '@/lib/api/errors';
 import { ErrorEnvelopeSchema } from '@/lib/api/schemas';
 import { formatBytes } from './format';
 
+export { toUserMessage };
+
 export const ADMIN_USER_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: 'Please sign in.',
   FORBIDDEN: 'You have view-only access.',
