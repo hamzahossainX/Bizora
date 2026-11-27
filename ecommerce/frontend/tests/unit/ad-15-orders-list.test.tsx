@@ -1,7 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { OrdersView } from '@/components/admin/orders/OrdersView';
 import { adminApi } from '@/lib/admin/browser';
 import { useStaffStore } from '@/stores/admin/staff-store';

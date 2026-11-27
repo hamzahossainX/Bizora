@@ -140,7 +140,9 @@ export function CategoryDrawer({
     } catch (err: unknown) {
       if (isApiError(err)) {
         if (err.code === 'STALE_WRITE') {
-          toast.error('Someone else changed this while you were editing. Review the latest version.');
+          toast.error(
+            'Someone else changed this while you were editing. Review the latest version.',
+          );
           onSaved();
           onOpenChange(false);
           return;
@@ -256,7 +258,11 @@ export function CategoryDrawer({
               aria-invalid={!!errors['description']}
             />
             <div className="flex items-center justify-between text-caption text-fg-muted">
-              <span>{errors['description'] && <span className="text-danger">{errors['description']}</span>}</span>
+              <span>
+                {errors['description'] && (
+                  <span className="text-danger">{errors['description']}</span>
+                )}
+              </span>
               <span>{description.length}/500</span>
             </div>
           </div>
@@ -266,7 +272,10 @@ export function CategoryDrawer({
             <label className="text-caption font-medium text-fg">Cover Image</label>
             <div className="flex items-center gap-4">
               {previewImage ? (
-                <div className="relative h-[90px] w-[72px] overflow-hidden rounded border border-border bg-surface-2">
+                <div
+                  style={{ width: 72, height: 90 }}
+                  className="relative overflow-hidden rounded border border-border bg-surface-2"
+                >
                   <Image
                     src={previewImage.url}
                     alt={previewImage.alt || name}
@@ -276,7 +285,10 @@ export function CategoryDrawer({
                   />
                 </div>
               ) : (
-                <div className="flex h-[90px] w-[72px] items-center justify-center rounded border border-dashed border-border bg-surface-2 text-caption text-fg-muted">
+                <div
+                  style={{ width: 72, height: 90 }}
+                  className="flex items-center justify-center rounded border border-dashed border-border bg-surface-2 text-caption text-fg-muted"
+                >
                   No image
                 </div>
               )}

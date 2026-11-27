@@ -8,7 +8,9 @@ export const metadata: Metadata = {
 
 export default function CustomersPage() {
   return (
-    <React.Suspense fallback={<div className="p-8 text-center text-fg-muted">Loading customers...</div>}>
+    <React.Suspense
+      fallback={<div className="p-8 text-center text-fg-muted">Loading customers...</div>}
+    >
       <CustomersView />
     </React.Suspense>
   );

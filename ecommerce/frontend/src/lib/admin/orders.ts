@@ -46,5 +46,7 @@ export function isFinal(
   order: Pick<AdminOrder, 'status' | 'paymentStatus'>,
   meta: Pick<AdminMeta, 'orderStatusTransitions' | 'paymentStatusTransitions'>,
 ): boolean {
-  return allowedStatuses(order, meta).length === 0 && allowedPaymentStatuses(order, meta).length === 0;
+  return (
+    allowedStatuses(order, meta).length === 0 && allowedPaymentStatuses(order, meta).length === 0
+  );
 }

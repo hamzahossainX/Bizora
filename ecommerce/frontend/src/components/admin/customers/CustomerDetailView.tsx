@@ -70,15 +70,24 @@ export function CustomerDetailView({ id }: CustomerDetailViewProps) {
     return (
       <div className="space-y-6">
         <PageHeader title="Customer" description="Customer details" />
-        <EmptyState
-          title="Customer not found."
-          description="The requested customer does not exist or has been removed."
-          action={
+        {error ? (
+          <div className="space-y-4">
+            <p className="text-body text-danger">{error}</p>
             <Button asChild variant="secondary">
               <Link href="/admin/customers">Back to customers</Link>
             </Button>
-          }
-        />
+          </div>
+        ) : (
+          <EmptyState
+            title="Customer not found."
+            description="The requested customer does not exist or has been removed."
+            action={
+              <Button asChild variant="secondary">
+                <Link href="/admin/customers">Back to customers</Link>
+              </Button>
+            }
+          />
+        )}
       </div>
     );
   }
@@ -110,7 +119,12 @@ export function CustomerDetailView({ id }: CustomerDetailViewProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ml-2 text-fg-muted hover:text-fg">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 -ml-2 text-fg-muted hover:text-fg"
+        >
           <Link href="/admin/customers">
             <ArrowLeft size={16} aria-hidden="true" />
             <span>Customers</span>

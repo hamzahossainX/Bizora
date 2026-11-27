@@ -1,7 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { OrderDetailView } from '@/components/admin/orders/OrderDetailView';
 import { ConfirmHost, useConfirmStore } from '@/components/admin/ui/ConfirmDialog';
 import {
@@ -252,9 +251,7 @@ describe('AD-16 Order Detail', () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.getByText('This order is complete. No further changes.'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('This order is complete. No further changes.')).toBeInTheDocument();
     });
 
     expect(screen.queryByRole('button', { name: 'Update order' })).toBeNull();

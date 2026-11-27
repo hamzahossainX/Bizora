@@ -149,9 +149,7 @@ describe('AD-17 Customers', () => {
     });
 
     expect(screen.getByText('Subscribed')).toBeInTheDocument();
-    expect(
-      screen.getByText('Customer details are read-only in this version.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Customer details are read-only in this version.')).toBeInTheDocument();
 
     // Order row link AUR-100101
     const orderLink = screen.getByRole('link', { name: 'AUR-100101' });

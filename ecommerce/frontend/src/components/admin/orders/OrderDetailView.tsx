@@ -13,7 +13,7 @@ import { Banner } from '@/components/admin/ui/Banner';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 import { useMetaStore } from '@/stores/admin/meta-store';
 import { useStaffStore } from '@/stores/admin/staff-store';
-import { useToastStore, toast } from '@/stores/admin/toast-store';
+import { toast } from '@/stores/admin/toast-store';
 import { adminApi } from '@/lib/admin/browser';
 import { toAdminMessage } from '@/lib/admin/errors';
 import { isApiError } from '@/lib/api/errors';
@@ -51,27 +51,37 @@ export function OrderDetailView({ number }: OrderDetailViewProps) {
   const [staffNote, setStaffNote] = React.useState<string>('');
   const [updating, setUpdating] = React.useState(false);
 
-  const fetchOrder = React.useCallback(async () => {
-    setLoading(true);
-    setStaleError(false);
-    try {
-      const res = await adminApi.orders.get(number);
-      setOrder(res);
-      setSelectedStatus(res.status);
-      setSelectedPayment(res.paymentStatus);
-      setStaffNote(res.staffNote || '');
-      setError(null);
-    } catch (err: unknown) {
-      setError(toAdminMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [number]);
+  const [reloadKey, setReloadKey] = React.useState(0);
+  const fetchOrder = React.useCallback(() => {
+    setReloadKey((k) => k + 1);
+  }, []);
 
   React.useEffect(() => {
-    fetchOrder();
+    let active = true;
+    adminApi.orders
+      .get(number)
+      .then((res) => {
+        if (!active) return;
+        setOrder(res);
+        setSelectedStatus(res.status);
+        setSelectedPayment(res.paymentStatus);
+        setStaffNote(res.staffNote || '');
+        setError(null);
+        setStaleError(false);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(toAdminMessage(err));
+        setLoading(false);
+      });
+
     loadMeta();
-  }, [fetchOrder, loadMeta]);
+
+    return () => {
+      active = false;
+    };
+  }, [number, reloadKey, loadMeta]);
 
   if (loading && !order) {
     return (
@@ -232,7 +242,10 @@ export function OrderDetailView({ number }: OrderDetailViewProps) {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {/* Status select */}
                     <div className="space-y-1.5">
-                      <label htmlFor="order-status-select" className="text-caption font-medium text-fg">
+                      <label
+                        htmlFor="order-status-select"
+                        className="text-caption font-medium text-fg"
+                      >
                         Order Status
                       </label>
                       <Select
@@ -255,7 +268,10 @@ export function OrderDetailView({ number }: OrderDetailViewProps) {
 
                     {/* Payment select */}
                     <div className="space-y-1.5">
-                      <label htmlFor="order-payment-select" className="text-caption font-medium text-fg">
+                      <label
+                        htmlFor="order-payment-select"
+                        className="text-caption font-medium text-fg"
+                      >
                         Payment Status
                       </label>
                       <Select
@@ -352,9 +368,7 @@ export function OrderDetailView({ number }: OrderDetailViewProps) {
                   <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border border-surface bg-border" />
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-body-sm font-medium text-fg">{describeEvent(event)}</p>
-                    <time className="text-caption text-fg-muted">
-                      {formatDateTime(event.at)}
-                    </time>
+                    <time className="text-caption text-fg-muted">{formatDateTime(event.at)}</time>
                   </div>
                   {event.note && (
                     <div className="mt-2 rounded bg-surface-2 p-3 text-body-sm text-fg">
@@ -402,7 +416,9 @@ export function OrderDetailView({ number }: OrderDetailViewProps) {
                   Delivery Address
                 </p>
                 <p className="text-fg">{order.shippingAddress.line1}</p>
-                {order.shippingAddress.line2 && <p className="text-fg">{order.shippingAddress.line2}</p>}
+                {order.shippingAddress.line2 && (
+                  <p className="text-fg">{order.shippingAddress.line2}</p>
+                )}
                 <p className="text-fg">
                   {order.shippingAddress.city}, {order.shippingAddress.postalCode}
                 </p>

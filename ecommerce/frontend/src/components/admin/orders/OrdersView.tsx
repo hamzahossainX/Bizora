@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/admin/ui/PageHeader';
 import { Tabs } from '@/components/admin/ui/Tabs';
@@ -9,19 +8,16 @@ import { Toolbar } from '@/components/admin/ui/Toolbar';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { DataTable, type Column } from '@/components/admin/ui/DataTable';
+import { DataTable } from '@/components/admin/ui/DataTable';
 import { Pager } from '@/components/admin/ui/Pager';
-import { StatusPill } from '@/components/admin/ui/StatusPill';
 import { EmptyState } from '@/components/admin/ui/EmptyState';
 import { Banner } from '@/components/admin/ui/Banner';
 import { adminApi } from '@/lib/admin/browser';
 import { toAdminMessage } from '@/lib/admin/errors';
-import { formatDateTime } from '@/lib/admin/format';
-import { formatMoney } from '@/lib/format/money';
 import { writeListQuery, withFilter } from '@/lib/admin/query';
 import { ordersQuerySpec, parseOrdersQuery, type OrderFilterQuery } from './orders-query';
 import { orderColumns } from './order-columns';
-import type { AdminOrderListItem, AdminOrderList } from '@/lib/admin/types';
+import type { AdminOrderList } from '@/lib/admin/types';
 
 export function OrdersView() {
   const router = useRouter();
@@ -34,7 +30,6 @@ export function OrdersView() {
   const [data, setData] = React.useState<AdminOrderList | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [dateError, setDateError] = React.useState<string | null>(null);
 
   const updateQuery = React.useCallback(
     (patch: Partial<OrderFilterQuery>) => {
@@ -46,15 +41,14 @@ export function OrdersView() {
   );
 
   const isInvalidDateRange = Boolean(query.from && query.to && query.from > query.to);
+  const dateError = isInvalidDateRange ? 'The start date must be before the end date.' : null;
+  const effectiveLoading = isInvalidDateRange ? false : loading;
 
   React.useEffect(() => {
     if (isInvalidDateRange) {
-      setDateError('The start date must be before the end date.');
-      setLoading(false);
       return;
     }
 
-    setDateError(null);
     let active = true;
 
     adminApi.orders
@@ -98,10 +92,10 @@ export function OrdersView() {
 
   const hasFilters = Boolean(
     query.q ||
-      (query.status && query.status !== 'all') ||
-      (query.paymentStatus && query.paymentStatus !== 'all') ||
-      query.from ||
-      query.to,
+    (query.status && query.status !== 'all') ||
+    (query.paymentStatus && query.paymentStatus !== 'all') ||
+    query.from ||
+    query.to,
   );
 
   const handlePageChange = (newPage: number) => {
@@ -192,9 +186,7 @@ export function OrdersView() {
             <Select
               aria-label="Sort orders"
               value={query.sort || 'placed-desc'}
-              onChange={(e) =>
-                updateQuery({ sort: e.target.value as OrderFilterQuery['sort'] })
-              }
+              onChange={(e) => updateQuery({ sort: e.target.value as OrderFilterQuery['sort'] })}
               className="h-10 text-body"
             >
               <option value="placed-desc">Newest</option>
@@ -218,7 +210,7 @@ export function OrdersView() {
       ) : null}
 
       {/* Main Table / Empty State */}
-      {!loading && data && data.items.length === 0 ? (
+      {!effectiveLoading && data && data.items.length === 0 ? (
         hasFilters ? (
           <div className="rounded-lg border border-border bg-surface p-12 text-center space-y-4">
             <p className="text-body text-fg-muted">Nothing matches these filters.</p>
@@ -239,7 +231,7 @@ export function OrdersView() {
             rows={data?.items || []}
             rowKey={(r) => r.number}
             caption="Orders"
-            loading={loading}
+            loading={effectiveLoading}
           />
 
           {data && data.totalItems > data.pageSize && (

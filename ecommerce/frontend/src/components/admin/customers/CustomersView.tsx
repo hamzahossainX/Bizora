@@ -100,9 +100,7 @@ export function CustomersView() {
     {
       id: 'totalSpent',
       header: 'Total spent',
-      cell: (row) => (
-        <span className="font-mono text-body-sm">{formatMoney(row.totalSpent)}</span>
-      ),
+      cell: (row) => <span className="font-mono text-body-sm">{formatMoney(row.totalSpent)}</span>,
     },
     {
       id: 'lastOrderAt',
@@ -145,9 +143,7 @@ export function CustomersView() {
           <Select
             aria-label="Sort customers"
             value={query.sort || 'created-desc'}
-            onChange={(e) =>
-              updateQuery({ sort: e.target.value as CustomerFilterQuery['sort'] })
-            }
+            onChange={(e) => updateQuery({ sort: e.target.value as CustomerFilterQuery['sort'] })}
             className="h-10 text-body"
           >
             <option value="created-desc">Newest</option>

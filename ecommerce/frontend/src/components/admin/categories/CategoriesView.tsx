@@ -11,7 +11,6 @@ import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 import { useStaffStore } from '@/stores/admin/staff-store';
 import { adminApi } from '@/lib/admin/browser';
 import { toAdminMessage } from '@/lib/admin/errors';
-import { isApiError } from '@/lib/api/errors';
 import { toast } from '@/stores/admin/toast-store';
 import type { AdminCategory } from '@/lib/admin/types';
 
@@ -25,21 +24,31 @@ export function CategoriesView() {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [selectedCategory, setSelectedCategory] = React.useState<AdminCategory | null>(null);
   const [draggedIndex, setDraggedIndex] = React.useState<number | null>(null);
+  const [reloadKey, setReloadKey] = React.useState(0);
 
-  const fetchCategories = React.useCallback(async () => {
-    try {
-      const items = await adminApi.categories.list();
-      setCategories(items);
-    } catch {
-      toast.error('Failed to load categories.');
-    } finally {
-      setLoading(false);
-    }
+  const fetchCategories = React.useCallback(() => {
+    setReloadKey((k) => k + 1);
   }, []);
 
   React.useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
+    let active = true;
+    adminApi.categories
+      .list()
+      .then((items) => {
+        if (!active) return;
+        setCategories(items);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        toast.error('Failed to load categories.');
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const handleOpenAdd = () => {
     setSelectedCategory(null);
@@ -175,7 +184,10 @@ export function CategoriesView() {
                   ) : null}
 
                   {hasImage ? (
-                    <div className="relative h-[60px] w-[48px] shrink-0 overflow-hidden rounded border border-border bg-surface-2">
+                    <div
+                      style={{ width: 48, height: 60 }}
+                      className="relative shrink-0 overflow-hidden rounded border border-border bg-surface-2"
+                    >
                       <Image
                         src={cat.image!.url}
                         alt={cat.image!.alt || cat.name}
@@ -185,7 +197,10 @@ export function CategoriesView() {
                       />
                     </div>
                   ) : (
-                    <div className="flex h-[60px] w-[48px] shrink-0 items-center justify-center rounded border border-border bg-surface-2 text-caption text-fg-muted">
+                    <div
+                      style={{ width: 48, height: 60 }}
+                      className="flex shrink-0 items-center justify-center rounded border border-border bg-surface-2 text-caption text-fg-muted"
+                    >
                       —
                     </div>
                   )}
@@ -202,10 +217,7 @@ export function CategoriesView() {
                   </div>
                 </div>
 
-                <div
-                  className="flex items-center gap-1"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                   {!isViewer ? (
                     <>
                       <IconButton
