@@ -177,11 +177,7 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Dashboard"
-        description="How the shop is doing."
-        actions={rangeControl}
-      />
+      <PageHeader title="Dashboard" description="How the shop is doing." actions={rangeControl} />
 
       {error ? (
         <Banner
@@ -331,9 +327,7 @@ export function DashboardView() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-body font-medium">
-                      {row.availableQuantity}
-                    </span>
+                    <span className="font-mono text-body font-medium">{row.availableQuantity}</span>
                     <StatusPill kind="stock" value={row.stockStatus} />
                   </div>
                 </Link>
@@ -383,17 +377,13 @@ export function DashboardView() {
                 </div>
                 <div className="flex items-center gap-6 shrink-0 text-right">
                   <span className="text-body text-fg-muted">{prod.unitsSold} sold</span>
-                  <span className="font-mono font-medium text-fg">
-                    {formatMoney(prod.revenue)}
-                  </span>
+                  <span className="font-mono font-medium text-fg">{formatMoney(prod.revenue)}</span>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="py-8 text-center text-body text-fg-muted">
-            No sales in this period.
-          </div>
+          <div className="py-8 text-center text-body text-fg-muted">No sales in this period.</div>
         )}
       </SectionCard>
     </div>

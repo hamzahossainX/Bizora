@@ -124,8 +124,7 @@ export function validateProduct(input: ProductInput): ValidationResult {
     }
 
     if (v.compareAtPrice && v.compareAtPrice.amount <= v.price.amount) {
-      errors[`variants.${i}.compareAtPrice`] =
-        'Compare-at price must be higher than the price.';
+      errors[`variants.${i}.compareAtPrice`] = 'Compare-at price must be higher than the price.';
     }
 
     if (v.availableQuantity < 0) {

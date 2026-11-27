@@ -31,8 +31,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { DetailsTab } from './DetailsTab';
 
 export type ProductEditorProps =
-  | { mode: 'create'; initialInput?: ProductInput }
-  | { mode: 'edit'; id: string };
+  { mode: 'create'; initialInput?: ProductInput } | { mode: 'edit'; id: string };
 
 export function ProductEditor(props: ProductEditorProps) {
   const router = useRouter();
@@ -78,8 +77,6 @@ export function ProductEditor(props: ProductEditorProps) {
     if (props.mode !== 'edit') return;
 
     let active = true;
-    setLoading(true);
-    setNotFound(false);
 
     adminApi.products
       .get(props.id)
@@ -159,7 +156,8 @@ export function ProductEditor(props: ProductEditorProps) {
       if (!handleAdminAuthError(err)) {
         if (isApiError(err)) {
           if (err.code === 'STALE_WRITE') {
-            const current = (err.details as any)?.current as AdminProduct | undefined;
+            const current = (err.details as Record<string, unknown> | undefined)?.current as
+              AdminProduct | undefined;
             if (current) {
               setStaleCurrent(current);
             }
@@ -319,10 +317,7 @@ export function ProductEditor(props: ProductEditorProps) {
 
       {/* Validation Error Summary */}
       {Object.keys(errors).length > 0 && (
-        <div
-          role="alert"
-          className="rounded-md border border-danger/30 bg-danger/10 p-4 space-y-2"
-        >
+        <div role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-4 space-y-2">
           <div className="font-medium text-danger text-body">Please fix these fields:</div>
           <ul className="list-disc pl-5 space-y-1 text-caption text-danger">
             {Object.entries(errors).map(([path, msg]) => (

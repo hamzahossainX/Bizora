@@ -128,16 +128,19 @@ export function ProductsView() {
     };
   }, [query]);
 
-  const handleSetStatus = async (id: string, nextActive: boolean, expectedUpdatedAt: string) => {
-    try {
-      await adminApi.products.setStatus(id, nextActive, expectedUpdatedAt);
-      toast(nextActive ? 'Product restored' : 'Product archived', { variant: 'success' });
-      fetchProducts();
-    } catch (err) {
-      toast(toAdminMessage(err), { variant: 'danger' });
-      fetchProducts();
-    }
-  };
+  const handleSetStatus = React.useCallback(
+    async (id: string, nextActive: boolean, expectedUpdatedAt: string) => {
+      try {
+        await adminApi.products.setStatus(id, nextActive, expectedUpdatedAt);
+        toast(nextActive ? 'Product restored' : 'Product archived', { variant: 'success' });
+        fetchProducts();
+      } catch (err) {
+        toast(toAdminMessage(err), { variant: 'danger' });
+        fetchProducts();
+      }
+    },
+    [fetchProducts],
+  );
 
   const handleBulkAction = async (action: 'archive' | 'restore') => {
     if (!data || selected.length === 0 || bulkBusy) return;
@@ -174,9 +177,9 @@ export function ProductsView() {
 
   const hasFilters = Boolean(
     query.q ||
-      (query.status && query.status !== 'all') ||
-      (query.category && query.category !== '') ||
-      (query.stock && query.stock !== undefined),
+    (query.status && query.status !== 'all') ||
+    (query.category && query.category !== '') ||
+    (query.stock && query.stock !== undefined),
   );
 
   const columns = React.useMemo<Column<AdminProductListItem>[]>(() => {
@@ -220,9 +223,7 @@ export function ProductsView() {
       {
         id: 'category',
         header: 'Category',
-        cell: (row) => (
-          <span className="text-fg-muted">{row.category?.name || '—'}</span>
-        ),
+        cell: (row) => <span className="text-fg-muted">{row.category?.name || '—'}</span>,
       },
       {
         id: 'price',
@@ -301,7 +302,7 @@ export function ProductsView() {
     ];
 
     return cols;
-  }, [categoriesMap, isViewer, router]);
+  }, [isViewer, router, handleSetStatus]);
 
   const handleSortChange = (colKey: string) => {
     let nextSort: ProductFilterQuery['sort'] = 'updated-desc';
@@ -383,12 +384,7 @@ export function ProductsView() {
               >
                 Restore
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={bulkBusy}
-                onClick={() => setSelected([])}
-              >
+              <Button variant="ghost" size="sm" disabled={bulkBusy} onClick={() => setSelected([])}>
                 Clear selection
               </Button>
             </div>
@@ -434,7 +430,7 @@ export function ProductsView() {
             value={query.stock || ''}
             onChange={(e) =>
               updateQuery({
-                stock: (e.target.value as any) || undefined,
+                stock: (e.target.value as ProductFilterQuery['stock']) || undefined,
               })
             }
             className="h-10 text-body"
@@ -452,7 +448,7 @@ export function ProductsView() {
             value={query.sort || 'updated-desc'}
             onChange={(e) =>
               updateQuery({
-                sort: e.target.value as any,
+                sort: (e.target.value as ProductFilterQuery['sort']) || undefined,
               })
             }
             className="h-10 text-body"

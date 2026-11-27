@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { DropdownMenu as RadixMenu } from 'radix-ui';
 import { MoreHorizontal } from 'lucide-react';
-import { IconButton } from '@/components/ui/IconButton';
 import { cn } from '@/lib/cn';
 
 export interface MenuItem {

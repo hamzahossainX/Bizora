@@ -142,9 +142,7 @@ describe('AD-07: Admin Dashboard', () => {
     const { unmount } = render(<DashboardView />);
 
     await waitFor(() => {
-      expect(
-        screen.getByText('3 variants are low or out of stock.'),
-      ).toBeDefined();
+      expect(screen.getByText('3 variants are low or out of stock.')).toBeDefined();
     });
 
     unmount();

@@ -155,7 +155,10 @@ export function DataTable<T>({
                   </td>
                 )}
                 {columns.map((col) => (
-                  <td key={col.key || col.id || col.header} className={cn('px-4 py-3', col.className)}>
+                  <td
+                    key={col.key || col.id || col.header}
+                    className={cn('px-4 py-3', col.className)}
+                  >
                     <Skeleton className="h-4 w-3/4 rounded-sm" />
                   </td>
                 ))}

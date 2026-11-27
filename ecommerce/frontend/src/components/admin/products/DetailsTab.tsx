@@ -109,10 +109,7 @@ export function DetailsTab({
         <SectionCard title="Basics">
           <div className="space-y-4">
             <div>
-              <label
-                htmlFor="field-name"
-                className="block text-caption font-medium text-fg mb-1.5"
-              >
+              <label htmlFor="field-name" className="block text-caption font-medium text-fg mb-1.5">
                 Name
               </label>
               <Input
@@ -123,16 +120,11 @@ export function DetailsTab({
                 aria-invalid={Boolean(errors['name'])}
                 placeholder="Product name"
               />
-              {errors['name'] && (
-                <p className="text-caption text-danger mt-1">{errors['name']}</p>
-              )}
+              {errors['name'] && <p className="text-caption text-danger mt-1">{errors['name']}</p>}
             </div>
 
             <div>
-              <label
-                htmlFor="field-slug"
-                className="block text-caption font-medium text-fg mb-1.5"
-              >
+              <label htmlFor="field-slug" className="block text-caption font-medium text-fg mb-1.5">
                 URL slug
               </label>
               <Input
@@ -146,9 +138,7 @@ export function DetailsTab({
               <p className="text-caption text-fg-muted mt-1 font-mono">
                 /products/{input.slug || '...'}
               </p>
-              {errors['slug'] && (
-                <p className="text-caption text-danger mt-1">{errors['slug']}</p>
-              )}
+              {errors['slug'] && <p className="text-caption text-danger mt-1">{errors['slug']}</p>}
             </div>
 
             <div>
@@ -183,7 +173,8 @@ export function DetailsTab({
         >
           {input.description.length === 0 ? (
             <div className="py-4 text-center text-caption text-fg-muted">
-              No description paragraphs. Click "Add paragraph" to write about this product.
+              No description paragraphs. Click &ldquo;Add paragraph&rdquo; to write about this
+              product.
             </div>
           ) : (
             <div className="space-y-4">
@@ -235,7 +226,8 @@ export function DetailsTab({
         >
           {input.details.length === 0 ? (
             <div className="py-4 text-center text-caption text-fg-muted">
-              No extra details. Click "Add detail" to add specifications, materials, or dimensions.
+              No extra details. Click &ldquo;Add detail&rdquo; to add specifications, materials, or
+              dimensions.
             </div>
           ) : (
             <div className="space-y-3">
