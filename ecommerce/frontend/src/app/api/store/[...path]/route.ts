@@ -36,18 +36,49 @@ async function handle(
   }
 
   let body: unknown;
-  const text = await request.text();
-  if (!text || text.length === 0) {
+  let files:
+    | {
+        field: string;
+        filename: string;
+        contentType: string;
+        bytes: Uint8Array<ArrayBuffer>;
+      }[]
+    | undefined;
+  let fields: Record<string, string> | undefined;
+
+  const contentTypeHeader = headers['content-type'] ?? '';
+  if (contentTypeHeader.toLowerCase().startsWith('multipart/form-data')) {
+    const formData = await request.formData();
+    files = [];
+    fields = {};
+    for (const [key, value] of formData.entries()) {
+      if (value instanceof File) {
+        const arrayBuf = await value.arrayBuffer();
+        files.push({
+          field: key,
+          filename: value.name,
+          contentType: value.type,
+          bytes: new Uint8Array(arrayBuf) as Uint8Array<ArrayBuffer>,
+        });
+      } else if (typeof value === 'string') {
+        fields[key] = value;
+      }
+    }
     body = undefined;
   } else {
-    try {
-      body = JSON.parse(text);
-    } catch {
-      const errRes = apiError(400, 'VALIDATION_FAILED', 'Body is not valid JSON.');
-      return new Response(JSON.stringify(errRes.body), {
-        status: 400,
-        headers: errRes.headers,
-      });
+    const text = await request.text();
+    if (!text || text.length === 0) {
+      body = undefined;
+    } else {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        const errRes = apiError(400, 'VALIDATION_FAILED', 'Body is not valid JSON.');
+        return new Response(JSON.stringify(errRes.body), {
+          status: 400,
+          headers: errRes.headers,
+        });
+      }
     }
   }
 
@@ -63,6 +94,8 @@ async function handle(
     body,
     headers,
     cookies,
+    files,
+    fields,
   };
 
   const mockRes = await handleMockRequest(mockReq);
@@ -72,6 +105,15 @@ async function handle(
     for (const sc of mockRes.setCookies) {
       resHeaders.append('set-cookie', sc);
     }
+  }
+
+  if (mockRes.binary) {
+    resHeaders.set('content-type', mockRes.binary.contentType);
+    resHeaders.set('cache-control', 'public, max-age=31536000, immutable');
+    return new Response(mockRes.binary.bytes, {
+      status: mockRes.status,
+      headers: resHeaders,
+    });
   }
 
   return new Response(mockRes.status === 204 ? null : JSON.stringify(mockRes.body), {

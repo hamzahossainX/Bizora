@@ -47,6 +47,7 @@ export function seedAdmin(db: MockDb): void {
   db.settingsUpdatedAt = '2026-06-01T09:00:00Z';
   db.demoCustomers = [];
   db.demoOrders = [];
+  db.newsletterDates = new Map();
 
   // 1. Media
   const urlMap = new Map<string, { url: string; alt: string; width: number; height: number; createdAt: string }>();
@@ -193,6 +194,11 @@ export function seedAdmin(db: MockDb): void {
       password: 'demo-pass-123',
       createdAt,
     });
+
+    if (i % 3 === 0) {
+      db.newsletter.add(email);
+      db.newsletterDates.set(email, createdAt);
+    }
   }
 
   // 4. Demo orders (36)

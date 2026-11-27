@@ -5,6 +5,7 @@ import * as auth from './auth';
 import * as checkout from './checkout';
 import * as orders from './orders';
 import { handleAdminRequest } from './admin';
+import { getDb } from './db';
 
 export async function handleMockRequest(req: MockRequest): Promise<MockResponse> {
   try {
@@ -32,6 +33,24 @@ export async function handleMockRequest(req: MockRequest): Promise<MockResponse>
 
     if (cleanPath.startsWith('/admin/')) {
       return handleAdminRequest({ ...req, path: cleanPath });
+    }
+
+    const mediaBlobMatch = cleanPath.match(/^\/media\/([^/]+)$/);
+    if (method === 'GET' && mediaBlobMatch) {
+      const id = decodeURIComponent(mediaBlobMatch[1]);
+      const blob = getDb().mediaBlobs.get(id);
+      if (!blob) {
+        return apiError(404, 'NOT_FOUND', 'Media not found.');
+      }
+      return {
+        status: 200,
+        body: null,
+        headers: {
+          'content-type': blob.contentType,
+        },
+        setCookies: [],
+        binary: blob,
+      };
     }
 
     // Catalog & Content

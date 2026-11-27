@@ -427,11 +427,11 @@ export const HomeContentInputSchema = z.object({
       href: z.string().regex(/^\//, 'CTA link must start with /'),
     }),
   }),
-  featuredCategorySlugs: z.array(z.string()).min(1).max(4),
+  featuredCategorySlugs: z.array(SlugSchema).min(1).max(4),
   editorial: z.object({
     eyebrow: z.string().max(120),
     headline: z.string().min(1).max(200),
-    paragraphs: z.array(z.string().min(1).max(2000)).min(1).max(4),
+    body: z.array(z.string().min(1).max(2000)).min(1).max(4),
     imageMediaId: z.string(),
     imageAlt: z.string().max(500),
     cta: z.object({
@@ -442,9 +442,9 @@ export const HomeContentInputSchema = z.object({
   values: z
     .array(
       z.object({
-        icon: z.string(),
+        icon: z.enum(['truck', 'leaf', 'refresh', 'shield']),
         title: z.string().min(1).max(100),
-        text: z.string().min(1).max(300),
+        body: z.string().min(1).max(300),
       }),
     )
     .length(4),
