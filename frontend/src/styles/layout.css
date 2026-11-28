@@ -121,7 +121,7 @@
 
 .sidebar-context-label {
   color: var(--color-nav-muted);
-  font-size: 11px;
+  font-size: var(--text-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-overline);
   font-weight: 600;
@@ -194,7 +194,7 @@
 .nav-group-header p {
   margin: 0;
   color: var(--color-nav-muted);
-  font-size: 11px;
+  font-size: var(--text-overline);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-overline);
@@ -280,7 +280,7 @@
 
 .nav-badge {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--text-overline);
   font-weight: 600;
   line-height: 1;
   height: 18px;
@@ -440,7 +440,7 @@
 }
 
 .sidebar-dev-badge {
-  font-size: 11px;
+  font-size: var(--text-overline);
   font-weight: 500;
   color: var(--color-nav-muted);
   text-align: center;
@@ -551,7 +551,7 @@
 }
 
 .topbar-role-badge {
-  font-size: 11px;
+  font-size: var(--text-overline);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-overline);
@@ -606,7 +606,7 @@
 
 .topbar-kbd {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-overline);
   font-weight: 500;
   padding: 1px 5px;
   border-radius: var(--radius-sm);
@@ -660,7 +660,7 @@
 }
 
 .user-role-tag {
-  font-size: 11px;
+  font-size: var(--text-overline);
   color: var(--color-text-muted);
   text-transform: capitalize;
 }
@@ -817,7 +817,7 @@
 }
 
 .quick-search-item-category {
-  font-size: 11px;
+  font-size: var(--text-overline);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -864,7 +864,7 @@
 
 .quick-search-shortcut-hint kbd {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-overline);
   padding: 1px 4px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);

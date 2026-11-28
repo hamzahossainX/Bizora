@@ -160,7 +160,7 @@
   --font-mono:
     var(--font-plex-mono, 'IBM Plex Mono'), ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --text-overline: 11px;
+  --text-overline: 12px;
   --text-caption: 12px;
   --text-table: 13px;
   --text-body: 14px;
