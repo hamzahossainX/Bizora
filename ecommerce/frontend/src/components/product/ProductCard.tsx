@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/format/money';
 import { Price } from '@/components/ui/Price';
 import { Badge } from '@/components/ui/Badge';
 import { VisuallyHidden } from '@/components/ui/VisuallyHidden';
+import { SpotlightCard } from '@/components/motion/SpotlightCard';
 import type { ProductSummary } from '@/lib/api/types';
 import { cn } from '@/lib/cn';
 
@@ -49,9 +50,9 @@ export default function ProductCard({
 
   return (
     <article className={cn('group relative flex flex-col', className)}>
-      {/* Image Well */}
-      <div className="relative aspect-4/5 w-full overflow-hidden rounded-md bg-surface-2">
-        <div className={cn('h-full w-full', isOutOfStock && 'opacity-70')}>
+      {/* Image Well with Spotlight interaction */}
+      <SpotlightCard className="aspect-4/5 w-full rounded-md bg-surface-2">
+        <div className={cn('relative h-full w-full', isOutOfStock && 'opacity-70')}>
           {firstImage && (
             <Image
               src={firstImage.url}
@@ -59,7 +60,7 @@ export default function ProductCard({
               fill
               sizes={sizes}
               priority={priority}
-              className="object-cover"
+              className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             />
           )}
 
@@ -69,7 +70,7 @@ export default function ProductCard({
               alt=""
               fill
               sizes={sizes}
-              className="object-cover opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+              className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
               aria-hidden="true"
             />
           )}
@@ -85,7 +86,7 @@ export default function ProductCard({
             ))}
           </div>
         )}
-      </div>
+      </SpotlightCard>
 
       {/* Meta */}
       <div className="mt-3 space-y-1">

@@ -5,6 +5,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/cart/CartDrawer';
 import SearchDialog from '@/components/search/SearchDialog';
+import { Preloader } from '@/components/motion/Preloader';
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [store, categories] = await Promise.all([
@@ -14,6 +15,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <>
+      <Preloader />
       <SkipLink />
       <Header storeName={store.name} categories={categories} />
       <main id="main" tabIndex={-1} className="min-h-dvh outline-none">

@@ -108,9 +108,7 @@ export function AdminSignIn() {
             >
               <div className="text-caption font-medium text-fg">Viewer (Read-Only)</div>
               <div className="text-xs font-mono text-fg-muted truncate">viewer@aurelo.test</div>
-              <div className="text-xs font-mono text-fg-muted mt-0.5">
-                pass: viewer-pass-123
-              </div>
+              <div className="text-xs font-mono text-fg-muted mt-0.5">pass: viewer-pass-123</div>
             </button>
           </div>
         </div>
