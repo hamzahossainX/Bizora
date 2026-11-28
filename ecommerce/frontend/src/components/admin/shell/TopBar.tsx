@@ -23,7 +23,7 @@ export function TopBar() {
   };
 
   return (
-    <header className="sticky top-0 z-(--aur-z-sticky) flex h-16 w-full items-center justify-between border-b border-border bg-bg px-4 lg:px-8">
+    <header className="sticky top-0 z-(--aur-z-sticky) flex h-16 w-full items-center justify-between border-b border-border/80 bg-bg/85 backdrop-blur-md px-4 lg:px-8">
       {/* Left: Mobile hamburger + Breadcrumbs */}
       <div className="flex items-center gap-3">
         <IconButton
@@ -60,7 +60,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-3 text-caption text-fg-muted hover:text-fg hover:bg-surface-2 transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-border/80 bg-surface/80 px-3.5 text-caption text-fg-muted hover:text-fg hover:bg-surface hover:border-accent/40 shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
         >
           <Search size={14} strokeWidth={1.5} aria-hidden="true" />
           <span className="sr-only sm:not-sr-only">Search admin</span>

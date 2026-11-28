@@ -85,14 +85,14 @@ export function DataTable<T>({
       role="region"
       aria-label={caption || 'Data table'}
       className={cn(
-        'w-full overflow-x-auto rounded-lg border border-border bg-surface focus-visible:outline-2 focus-visible:outline-focus',
+        'w-full overflow-x-auto rounded-xl border border-border/70 bg-surface/90 backdrop-blur-md shadow-xs focus-visible:outline-2 focus-visible:outline-focus',
         className,
       )}
     >
       <table className="w-full text-left border-collapse">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-border bg-surface text-label-caps text-fg-muted font-medium">
+          <tr className="border-b border-border/70 bg-surface-2/50 text-label-caps text-fg-muted font-medium tracking-wider">
             {selectable && (
               <th scope="col" className="w-12 px-4 py-3">
                 <Checkbox
@@ -151,7 +151,7 @@ export function DataTable<T>({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border text-body text-fg">
+        <tbody className="divide-y divide-border/60 text-body text-fg">
           {loading ? (
             Array.from({ length: 8 }, (_, i) => (
               <tr key={i} className={cn('animate-pulse', rowHeightClass)} aria-hidden="true">
@@ -187,8 +187,8 @@ export function DataTable<T>({
                   key={id}
                   onClick={() => onRowClick?.(row)}
                   className={cn(
-                    'transition-colors hover:bg-surface-2',
-                    isSelected && 'bg-surface-2/60',
+                    'transition-colors duration-150 hover:bg-surface-2/70 hover:bg-accent/5',
+                    isSelected && 'bg-accent/10 hover:bg-accent/15',
                     onRowClick && 'cursor-pointer',
                     rowHeightClass,
                   )}

@@ -96,7 +96,7 @@ export function DashboardView() {
     <div
       role="radiogroup"
       aria-label="Date range"
-      className="inline-flex rounded-lg border border-border bg-surface p-1"
+      className="inline-flex rounded-lg border border-border/70 bg-surface/90 backdrop-blur-md p-1 shadow-xs"
     >
       {RANGES.map((opt) => {
         const isChecked = range === opt.value;
@@ -110,8 +110,8 @@ export function DashboardView() {
             className={cn(
               'rounded-md px-3 py-1.5 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2',
               isChecked
-                ? 'bg-bg text-fg shadow-xs font-semibold'
-                : 'text-fg-muted hover:text-fg hover:bg-surface-2',
+                ? 'bg-surface-2 text-fg shadow-xs font-semibold'
+                : 'text-fg-muted hover:text-fg hover:bg-surface-2/50',
             )}
           >
             {opt.label}
@@ -305,7 +305,7 @@ export function DashboardView() {
                 <Link
                   key={row.variantId}
                   href={`/admin/products/${row.productId}?tab=variants`}
-                  className="flex items-center justify-between gap-3 py-3 px-2 rounded-md hover:bg-surface-2 transition-colors"
+                  className="flex items-center justify-between gap-3 py-3 px-2 rounded-lg hover:bg-surface-2/70 hover:bg-accent/5 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {row.image ? (
@@ -314,10 +314,10 @@ export function DashboardView() {
                         alt=""
                         width={40}
                         height={40}
-                        className="h-10 w-10 rounded-xs object-cover border border-border shrink-0"
+                        className="h-10 w-10 rounded-md object-cover border border-border/70 shrink-0"
                       />
                     ) : (
-                      <div className="h-10 w-10 rounded-xs bg-surface-2 border border-border shrink-0" />
+                      <div className="h-10 w-10 rounded-md bg-surface-2 border border-border/70 shrink-0" />
                     )}
                     <div className="min-w-0">
                       <div className="font-medium text-fg truncate">
@@ -363,14 +363,14 @@ export function DashboardView() {
                       alt=""
                       width={40}
                       height={40}
-                      className="h-10 w-10 rounded-xs object-cover border border-border shrink-0"
+                      className="h-10 w-10 rounded-md object-cover border border-border/70 shrink-0"
                     />
                   ) : (
-                    <div className="h-10 w-10 rounded-xs bg-surface-2 border border-border shrink-0" />
+                    <div className="h-10 w-10 rounded-md bg-surface-2 border border-border/70 shrink-0" />
                   )}
                   <Link
                     href={`/admin/products/${prod.productId}`}
-                    className="font-medium text-fg hover:text-accent truncate"
+                    className="font-medium text-fg hover:text-accent transition-colors truncate"
                   >
                     {prod.name}
                   </Link>

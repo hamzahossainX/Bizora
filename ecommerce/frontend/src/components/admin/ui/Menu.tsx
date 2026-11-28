@@ -39,7 +39,7 @@ export function Menu({ trigger, items, align = 'end', className }: MenuProps) {
           align={align}
           sideOffset={4}
           className={cn(
-            'z-(--aur-z-popover) min-w-44 rounded-md border border-border bg-surface p-1 shadow-float focus:outline-none',
+            'z-(--aur-z-popover) min-w-44 rounded-xl border border-border/70 bg-surface/95 backdrop-blur-xl p-1.5 shadow-xl glow-accent focus:outline-none',
             className,
           )}
         >
@@ -49,8 +49,8 @@ export function Menu({ trigger, items, align = 'end', className }: MenuProps) {
               onSelect={item.onSelect}
               disabled={item.disabled}
               className={cn(
-                'relative flex min-h-11 cursor-pointer select-none items-center rounded-sm px-3 py-2 text-body font-medium outline-none transition-colors motion-reduce:transition-none',
-                'hover:bg-surface-2 focus:bg-surface-2',
+                'relative flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 py-2 text-body font-medium outline-none transition-colors motion-reduce:transition-none',
+                'hover:bg-surface-2/80 focus:bg-surface-2/80',
                 'disabled:pointer-events-none disabled:opacity-50',
                 item.tone === 'danger'
                   ? 'text-danger hover:bg-danger/10 focus:bg-danger/10'

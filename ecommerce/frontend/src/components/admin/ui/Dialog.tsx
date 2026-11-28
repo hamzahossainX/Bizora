@@ -53,14 +53,14 @@ export function Dialog({
                   exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
                   transition={{ duration: duration.fast, ease: [0.16, 1, 0.3, 1] }}
                   className={cn(
-                    'relative w-full max-w-lg rounded-lg border border-border bg-surface p-6 shadow-modal focus:outline-none',
+                    'relative w-full max-w-lg rounded-xl border border-border/70 bg-surface/95 backdrop-blur-xl p-6 shadow-modal glow-accent focus:outline-none',
                     className,
                   )}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
                       {title && (
-                        <RadixDialog.Title className="font-display text-title font-semibold text-fg">
+                        <RadixDialog.Title className="font-display text-title font-semibold text-fg tracking-tight">
                           {title}
                         </RadixDialog.Title>
                       )}

@@ -27,13 +27,16 @@ export function SectionCard({
     <section
       aria-labelledby={headingId}
       className={cn(
-        'rounded-lg border border-border bg-surface p-6 shadow-xs space-y-4',
+        'rounded-xl border border-border/70 bg-surface/85 backdrop-blur-md p-6 shadow-xs space-y-4 transition-all duration-200',
         className,
       )}
     >
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-border/70 pb-4">
         <div className="space-y-0.5">
-          <h2 id={headingId} className="font-display text-title font-semibold text-fg">
+          <h2
+            id={headingId}
+            className="font-display text-title font-semibold text-fg tracking-tight"
+          >
             {title}
           </h2>
           {description && <p className="text-body text-fg-muted">{description}</p>}
