@@ -699,7 +699,7 @@ export default function Support({
   }
 
   return (
-    <div className="workspace-page stack-lg">
+    <div className="support-workspace-container stack-md">
       {/* Workspace Tabs */}
       <Tabs tabs={supportTabs} activeTab={activeTab} ariaLabel="Support Workspace Navigation" />
 
@@ -724,6 +724,7 @@ export default function Support({
               <div className="inbox-channel-tabs" role="tablist" aria-label="Channels">
                 {CHANNELS.map((ch) => {
                   const isActive = selectedChannel === ch.id
+                  const ChannelIcon = ch.icon || MessageSquare
                   return (
                     <button
                       key={ch.id}
@@ -731,10 +732,10 @@ export default function Support({
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setSelectedChannel(ch.id)}
-                      className={`badge ${isActive ? 'badge-primary' : 'badge-outline'}`}
-                      style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                      className={`inbox-channel-chip ${isActive ? 'is-active' : ''}`}
                     >
-                      {ch.label}
+                      <ChannelIcon size={12} />
+                      <span>{ch.label}</span>
                     </button>
                   )
                 })}
@@ -893,9 +894,9 @@ export default function Support({
                     {/* Back button on mobile */}
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="btn btn-ghost btn-sm inbox-back-btn"
                       onClick={() => setMobileThreadOpen(false)}
-                      style={{ display: 'inline-flex', padding: '4px' }}
+                      style={{ padding: '4px' }}
                       aria-label="Back to conversations list"
                     >
                       <ChevronRight size={18} style={{ transform: 'rotate(180deg)' }} />
@@ -910,18 +911,8 @@ export default function Support({
                     />
 
                     <div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          flexWrap: 'wrap',
-                          gap: 'var(--space-2)',
-                        }}
-                      >
-                        <h2
-                          className="font-semibold text-card"
-                          style={{ margin: 0, fontSize: 'var(--text-card)' }}
-                        >
+                      <div className="inbox-thread-identity">
+                        <h2 className="inbox-thread-title">
                           {activeConversation.customer_display_name ||
                             activeConversation.display_name ||
                             `Customer #${activeConversation.customer?.id || activeConversation.customer || '—'}`}
@@ -947,12 +938,12 @@ export default function Support({
                         )}
                         <StatusChip status={activeConversation.status || 'OPEN'} size="sm" />
                       </div>
-                      <span className="text-caption text-secondary">
+                      <div className="inbox-thread-subtitle">
                         Started{' '}
                         {activeConversation.started_at
                           ? dateTime(activeConversation.started_at, timezone)
                           : '—'}
-                      </span>
+                      </div>
                     </div>
                   </div>
 
@@ -1088,7 +1079,7 @@ export default function Support({
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: 3,
-                                  fontSize: '11px',
+                                  fontSize: 'var(--text-caption)',
                                 }}
                               >
                                 {msg.delivery_status === 'DELIVERED' || msg.delivery_status === 'SENT' ? (
@@ -1177,38 +1168,38 @@ export default function Support({
                     </div>
                   )}
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 'var(--space-2)',
-                      }}
-                    >
+                  <div className="composer-toolbar-top">
+                    <div className="composer-mode-switcher" role="tablist" aria-label="Composer mode">
                       <button
                         type="button"
+                        role="tab"
+                        aria-selected={composerMode === 'message'}
                         onClick={() => setComposerMode('message')}
-                        className={`badge ${composerMode === 'message' ? 'badge-primary' : 'badge-outline'}`}
-                        style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                        className={`composer-mode-btn ${composerMode === 'message' ? 'is-active is-message' : ''}`}
                       >
-                        Customer Message
+                        <MessageSquare size={13} />
+                        <span>Customer Message</span>
                       </button>
                       <button
                         type="button"
+                        role="tab"
+                        aria-selected={composerMode === 'note'}
                         onClick={() => setComposerMode('note')}
-                        className={`badge ${composerMode === 'note' ? 'badge-primary' : 'badge-outline'}`}
-                        style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                        className={`composer-mode-btn ${composerMode === 'note' ? 'is-active is-note' : ''}`}
                       >
-                        Internal Note
+                        <FileText size={13} />
+                        <span>Internal Note</span>
                       </button>
                     </div>
 
-                    <span className="font-mono text-caption text-muted" style={{ fontWeight: 600 }}>
-                      {composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
-                        ? 'Facebook Messenger Live Reply'
-                        : 'Saved — not sent'}
-                    </span>
+                    <div className="composer-status-pill">
+                      <span className="composer-status-dot" />
+                      <span>
+                        {composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
+                          ? 'Facebook Messenger Live Reply'
+                          : 'Saved — not sent'}
+                      </span>
+                    </div>
                   </div>
 
                   <Textarea
@@ -1231,52 +1222,23 @@ export default function Support({
                     aria-label="Composer input"
                   />
 
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: 'var(--space-2)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <span className="text-caption text-muted">
-                        Execution status:{' '}
-                        <span className="font-mono font-semibold">
+                  <div className="composer-footer">
+                    <div className="composer-footer-hints">
+                      <div className="composer-execution-badge">
+                        <span className="composer-execution-label">Execution:</span>
+                        <span className="composer-execution-value">
                           {composerMode === 'message' && activeConversation?.channel === 'MESSENGER'
                             ? 'LIVE SEND (META GRAPH API)'
                             : 'SIMULATED / PREPARED'}
                         </span>
-                      </span>
-                      <span
-                        className="text-caption text-muted font-mono"
-                        style={{ fontSize: 'var(--text-caption)' }}
-                      >
-                        Press{' '}
-                        <kbd
-                          style={{
-                            padding: '1px 4px',
-                            background: 'var(--color-surface-subtle)',
-                            border: '1px solid var(--color-border)',
-                            borderRadius: 3,
-                          }}
-                        >
-                          Enter ↵
-                        </kbd>{' '}
-                        to send,{' '}
-                        <kbd
-                          style={{
-                            padding: '1px 4px',
-                            background: 'var(--color-surface-subtle)',
-                            border: '1px solid var(--color-border)',
-                            borderRadius: 3,
-                          }}
-                        >
-                          Shift + Enter
-                        </kbd>{' '}
-                        for new line
-                      </span>
+                      </div>
+                      <div className="composer-kbd-hint">
+                        <span>Press</span>
+                        <kbd className="composer-kbd">Enter ↵</kbd>
+                        <span>to send,</span>
+                        <kbd className="composer-kbd">Shift + Enter</kbd>
+                        <span>for new line</span>
+                      </div>
                     </div>
 
                     <Button
@@ -1352,34 +1314,32 @@ export default function Support({
 
                 <div className="divider" style={{ margin: 'var(--space-3) 0' }} />
 
-                <div className="stack-sm">
-                  <span className="font-semibold text-caption text-secondary">METADATA &amp; STATUS</span>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Channel</span>
-                    <span className="font-mono text-caption">
+                <div className="inbox-context-card">
+                  <div className="inbox-context-card-header">Metadata &amp; Status</div>
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Channel</span>
+                    <span className="inbox-context-row-value">
                       {(CHANNEL_CONFIG[activeConversation.channel] || {}).label ||
                         activeConversation.channel ||
                         '—'}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Priority</span>
-                    <span className="font-mono text-caption font-semibold">
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Priority</span>
+                    <span className="inbox-context-row-value" style={{ fontWeight: 600 }}>
                       {activeConversation.priority || 'NORMAL'}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Assigned</span>
-                    <span className="font-mono text-caption">
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Assigned</span>
+                    <span className="inbox-context-row-value">
                       {activeConversation.assigned_to || 'UNASSIGNED'}
                     </span>
                   </div>
                 </div>
 
-                <div className="divider" style={{ margin: 'var(--space-3) 0' }} />
-
-                <div className="stack-sm">
-                  <span className="font-semibold text-caption text-secondary">COMPLIANCE &amp; POLICY</span>
+                <div className="inbox-context-card">
+                  <div className="inbox-context-card-header">Compliance &amp; Policy</div>
                   <UnavailableState
                     owner="Business Memory & Knowledge"
                     reason="Customer policy context registry is unmounted."
@@ -1411,7 +1371,10 @@ export default function Support({
                 </div>
 
                 <div style={{ marginTop: 'var(--space-2)' }}>
-                  <span className="badge badge-outline" style={{ fontSize: '11px', padding: '2px 8px' }}>
+                  <span
+                    className="badge badge-outline"
+                    style={{ fontSize: 'var(--text-caption)', padding: '2px 8px' }}
+                  >
                     {activeConversation?.channel === 'MESSENGER'
                       ? 'Direct Facebook Messenger Contact'
                       : activeConversation?.channel === 'WHATSAPP'
@@ -1420,37 +1383,35 @@ export default function Support({
                   </span>
                 </div>
 
-                <div className="divider" style={{ margin: 'var(--space-3) 0' }} />
-
-                <div className="stack-sm">
-                  <span className="font-semibold text-caption text-secondary">CONTACT DETAILS</span>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Channel</span>
-                    <span className="font-mono text-caption">
+                <div className="inbox-context-card">
+                  <div className="inbox-context-card-header">Contact Details</div>
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Channel</span>
+                    <span className="inbox-context-row-value">
                       {(CHANNEL_CONFIG[activeConversation?.channel] || {}).label ||
                         activeConversation?.channel ||
                         '—'}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Short ID</span>
-                    <span className="font-mono text-caption">·{activeConversation?.short_id || '—'}</span>
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Short ID</span>
+                    <span className="inbox-context-row-value">·{activeConversation?.short_id || '—'}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Started</span>
-                    <span className="font-mono text-caption">
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Started</span>
+                    <span className="inbox-context-row-value">
                       {activeConversation?.started_at ? relativeTime(activeConversation.started_at) : '—'}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Priority</span>
-                    <span className="font-mono text-caption font-semibold">
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Priority</span>
+                    <span className="inbox-context-row-value" style={{ fontWeight: 600 }}>
                       {activeConversation?.priority || 'NORMAL'}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="text-caption text-muted">Status</span>
-                    <span className="font-mono text-caption">{activeConversation?.status || 'OPEN'}</span>
+                  <div className="inbox-context-row">
+                    <span className="inbox-context-row-label">Status</span>
+                    <span className="inbox-context-row-value">{activeConversation?.status || 'OPEN'}</span>
                   </div>
                 </div>
 
