@@ -79,7 +79,7 @@ export function AdminSignIn() {
         <div className="rounded-md border border-border bg-surface-raised p-3.5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-caption font-semibold text-fg">Demo Staff Logins</span>
-            <span className="text-[11px] text-fg-muted">Click to fill</span>
+            <span className="text-xs text-fg-muted">Click to fill</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
@@ -93,8 +93,8 @@ export function AdminSignIn() {
               className="rounded border border-border bg-surface p-2 text-left hover:border-accent hover:bg-surface/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <div className="text-caption font-medium text-fg">Admin (Read/Write)</div>
-              <div className="text-[11px] font-mono text-fg-muted truncate">admin@aurelo.test</div>
-              <div className="text-[10px] font-mono text-fg-muted mt-0.5">pass: admin-pass-123</div>
+              <div className="text-xs font-mono text-fg-muted truncate">admin@aurelo.test</div>
+              <div className="text-xs font-mono text-fg-muted mt-0.5">pass: admin-pass-123</div>
             </button>
             <button
               type="button"
@@ -107,8 +107,8 @@ export function AdminSignIn() {
               className="rounded border border-border bg-surface p-2 text-left hover:border-accent hover:bg-surface/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <div className="text-caption font-medium text-fg">Viewer (Read-Only)</div>
-              <div className="text-[11px] font-mono text-fg-muted truncate">viewer@aurelo.test</div>
-              <div className="text-[10px] font-mono text-fg-muted mt-0.5">
+              <div className="text-xs font-mono text-fg-muted truncate">viewer@aurelo.test</div>
+              <div className="text-xs font-mono text-fg-muted mt-0.5">
                 pass: viewer-pass-123
               </div>
             </button>
