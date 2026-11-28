@@ -3781,12 +3781,8 @@ td small {
 
 .inbox-channel-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.inbox-channel-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .inbox-conv-list {
@@ -3839,7 +3835,19 @@ td small {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  flex-wrap: wrap;
   background: var(--color-surface);
+}
+
+.inbox-thread-header > :first-child {
+  min-width: 0;
+}
+
+.inbox-thread-header > :last-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .inbox-thread-messages {
