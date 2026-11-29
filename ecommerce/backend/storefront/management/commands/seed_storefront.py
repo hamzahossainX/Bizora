@@ -1,4 +1,4 @@
-"""Seed the storefront database from the fixtures shipped with the frontend."""
+"""Seed storefront and back office demo data from the frontend fixtures."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from backoffice.models import Media, OrderEvent, StaffLoginAttempt, StaffSession, StaffUser
 from storefront.models import (
     Cart,
     CartLine,
@@ -50,7 +51,7 @@ def hash_token(token: str) -> str:
 
 
 class Command(BaseCommand):
-    help = "Seed storefront configuration, catalog, demo customer and demo orders."
+    help = "Seed storefront catalog, demo data and back office staff/media library."
 
     def add_arguments(self, parser) -> None:
         parser.add_argument(
@@ -64,12 +65,16 @@ class Command(BaseCommand):
             if options["reset"]:
                 self._reset()
 
+            media_by_url = self._media_id_by_url()
             store = self._seed_store()
-            self._seed_home()
-            categories = self._seed_categories()
-            self._seed_products(categories)
+            self._seed_home(media_by_url)
+            categories = self._seed_categories(media_by_url)
+            self._seed_products(categories, media_by_url)
             self._seed_customers()
             self._seed_orders(store)
+            self._seed_staff()
+            self._seed_media(media_by_url)
+            self._seed_newsletter()
 
         self.stdout.write(
             self.style.SUCCESS(
@@ -78,7 +83,10 @@ class Command(BaseCommand):
                 f"products={Product.objects.count()} "
                 f"variants={Variant.objects.count()} "
                 f"customers={Customer.objects.count()} "
-                f"orders={Order.objects.count()}"
+                f"orders={Order.objects.count()} "
+                f"staff={StaffUser.objects.count()} "
+                f"media={Media.objects.count()} "
+                f"newsletter={NewsletterSubscriber.objects.count()}"
             )
         )
 
@@ -102,6 +110,11 @@ class Command(BaseCommand):
         PaymentMethod.objects.all().delete()
         Country.objects.all().delete()
         StoreConfig.objects.all().delete()
+        OrderEvent.objects.all().delete()
+        StaffLoginAttempt.objects.all().delete()
+        StaffSession.objects.all().delete()
+        StaffUser.objects.all().delete()
+        Media.objects.all().delete()
 
     @staticmethod
     def _seed_store() -> StoreConfig:
@@ -158,13 +171,48 @@ class Command(BaseCommand):
         return store
 
     @staticmethod
-    def _seed_home() -> None:
-        HomeContent.objects.update_or_create(
-            singleton=1, defaults={"content": load_fixture("home.json")}
-        )
+    def _media_id_by_url() -> dict[str, str]:
+        """Match the admin mock's deterministic media ids for fixture images."""
+        urls: list[str] = []
+        for product in load_fixture("products.json")["items"]:
+            urls.extend(image["url"] for image in product["images"])
+        for category in load_fixture("categories.json")["items"]:
+            if category.get("image"):
+                urls.append(category["image"]["url"])
+        home = load_fixture("home.json")
+        for section in ("hero", "editorial"):
+            image = home.get(section, {}).get("image")
+            if image:
+                urls.append(image["url"])
+
+        unique: list[str] = []
+        for url in urls:
+            if url not in unique:
+                unique.append(url)
+        return {
+            url: f"med_{index:04d}" for index, url in enumerate(unique, start=1)
+        }
 
     @staticmethod
-    def _seed_categories() -> dict[str, Category]:
+    def _with_media_id(image: dict[str, Any] | None, media_by_url: dict[str, str]) -> dict[str, Any] | None:
+        if not image:
+            return None
+        result = dict(image)
+        result["mediaId"] = media_by_url.get(image["url"], "")
+        return result
+
+    @staticmethod
+    def _seed_home(media_by_url: dict[str, str]) -> None:
+        content = load_fixture("home.json")
+        for section in ("hero", "editorial"):
+            if content.get(section, {}).get("image"):
+                content[section]["image"] = Command._with_media_id(
+                    content[section]["image"], media_by_url
+                )
+        HomeContent.objects.update_or_create(singleton=1, defaults={"content": content})
+
+    @staticmethod
+    def _seed_categories(media_by_url: dict[str, str]) -> dict[str, Category]:
         categories: dict[str, Category] = {}
         for position, item in enumerate(load_fixture("categories.json")["items"]):
             category, _ = Category.objects.update_or_create(
@@ -173,7 +221,7 @@ class Command(BaseCommand):
                     "slug": item["slug"],
                     "name": item["name"],
                     "description": item["description"],
-                    "image": item.get("image"),
+                    "image": Command._with_media_id(item.get("image"), media_by_url),
                     "position": position,
                 },
             )
@@ -181,7 +229,9 @@ class Command(BaseCommand):
         return categories
 
     @staticmethod
-    def _seed_products(categories: dict[str, Category]) -> None:
+    def _seed_products(
+        categories: dict[str, Category], media_by_url: dict[str, str]
+    ) -> None:
         for position, item in enumerate(load_fixture("products.json")["items"]):
             product, _ = Product.objects.update_or_create(
                 public_id=item["id"],
@@ -209,6 +259,7 @@ class Command(BaseCommand):
             for image_position, image in enumerate(item["images"]):
                 ProductImage.objects.create(
                     product=product,
+                    media_id=media_by_url.get(image["url"], ""),
                     url=image["url"],
                     alt=image["alt"],
                     width=image["width"],
@@ -293,3 +344,69 @@ class Command(BaseCommand):
                     line_total_amount=line["lineTotal"]["amount"],
                     position=position,
                 )
+
+    @staticmethod
+    def _seed_staff() -> None:
+        for item in load_fixture("staff.json")["items"]:
+            StaffUser.objects.update_or_create(
+                public_id=item["id"],
+                defaults={
+                    "email": item["email"],
+                    "name": item["name"],
+                    "role": item["role"],
+                    "password": make_password(item["password"]),
+                    "is_active": True,
+                },
+            )
+
+    @staticmethod
+    def _seed_media(media_by_url: dict[str, str]) -> None:
+        created_at = parse_dt("2026-06-01T09:00:00Z")
+        details: dict[str, dict[str, Any]] = {}
+
+        for product in load_fixture("products.json")["items"]:
+            for image in product["images"]:
+                details.setdefault(
+                    image["url"],
+                    {"alt": image["alt"] or product["name"], "width": image["width"], "height": image["height"]},
+                )
+        for category in load_fixture("categories.json")["items"]:
+            image = category.get("image")
+            if image:
+                details.setdefault(
+                    image["url"],
+                    {"alt": image["alt"] or category["name"], "width": image["width"], "height": image["height"]},
+                )
+        home = load_fixture("home.json")
+        for section, fallback in (("hero", "Hero"), ("editorial", "Editorial")):
+            image = home.get(section, {}).get("image")
+            if image:
+                details.setdefault(
+                    image["url"],
+                    {"alt": image["alt"] or fallback, "width": image["width"], "height": image["height"]},
+                )
+
+        for url, media_id in media_by_url.items():
+            item = details[url]
+            Media.objects.update_or_create(
+                public_id=media_id,
+                defaults={
+                    "url": url,
+                    "alt": item["alt"],
+                    "width": item["width"],
+                    "height": item["height"],
+                    "content_type": "image/jpeg",
+                    "size_bytes": 0,
+                    "filename": url.split("/")[-1] or "image.jpg",
+                },
+            )
+            Media.objects.filter(public_id=media_id).update(created_at=created_at)
+
+    @staticmethod
+    def _seed_newsletter() -> None:
+        for item in load_fixture("newsletter.json")["items"]:
+            email = item["email"]
+            NewsletterSubscriber.objects.get_or_create(email=email)
+            NewsletterSubscriber.objects.filter(email=email).update(
+                created_at=parse_dt(item["createdAt"])
+            )

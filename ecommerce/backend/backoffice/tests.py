@@ -17,7 +17,17 @@ from rest_framework.test import APIRequestFactory
 from backoffice.auth import StaffPrincipal, require_admin, require_staff
 from backoffice.models import Media, StaffLoginAttempt, StaffSession, StaffUser
 from storefront.errors import StorefrontError
-from storefront.models import Category, Customer, Order, Product, ShippingMethod, Variant
+from storefront.models import (
+    Category,
+    Customer,
+    HomeContent,
+    NewsletterSubscriber,
+    Order,
+    Product,
+    ProductImage,
+    ShippingMethod,
+    Variant,
+)
 
 
 class StaffAuthTests(TestCase):
@@ -127,13 +137,6 @@ class AdminReadApiTests(TestCase):
         call_command("seed_storefront")
 
     def setUp(self) -> None:
-        StaffUser.objects.create(
-            public_id="stf_001",
-            email="admin@aurelo.test",
-            name="Rahim Uddin",
-            role=StaffUser.ROLE_ADMIN,
-            password=make_password("admin-pass-123"),
-        )
         self.client = Client()
         response = self.client.post(
             reverse("admin-sign-in"),
@@ -238,20 +241,6 @@ class AdminWriteApiTests(TestCase):
     @classmethod
     def setUpTestData(cls) -> None:
         call_command("seed_storefront")
-        StaffUser.objects.create(
-            public_id="stf_001",
-            email="admin@aurelo.test",
-            name="Rahim Uddin",
-            role=StaffUser.ROLE_ADMIN,
-            password=make_password("admin-pass-123"),
-        )
-        StaffUser.objects.create(
-            public_id="stf_002",
-            email="viewer@aurelo.test",
-            name="Mitu Akter",
-            role=StaffUser.ROLE_VIEWER,
-            password=make_password("viewer-pass-123"),
-        )
         Media.objects.create(
             public_id="med_test",
             url="/mock/test.png",
@@ -633,20 +622,6 @@ class MediaApiTests(TestCase):
     @classmethod
     def setUpTestData(cls) -> None:
         call_command("seed_storefront")
-        StaffUser.objects.create(
-            public_id="stf_001",
-            email="admin@aurelo.test",
-            name="Rahim Uddin",
-            role=StaffUser.ROLE_ADMIN,
-            password=make_password("admin-pass-123"),
-        )
-        StaffUser.objects.create(
-            public_id="stf_002",
-            email="viewer@aurelo.test",
-            name="Mitu Akter",
-            role=StaffUser.ROLE_VIEWER,
-            password=make_password("viewer-pass-123"),
-        )
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -790,3 +765,38 @@ class MediaApiTests(TestCase):
 
         response = viewer_client.delete(reverse("admin-media-detail", args=["med_0001"]))
         self.assertEqual(response.status_code, 403)
+
+
+class SeedBackofficeDataTests(TestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        call_command("seed_storefront", "--reset")
+
+    def test_seed_populates_backoffice_demo_data(self) -> None:
+        self.assertTrue(
+            StaffUser.objects.filter(
+                email="admin@aurelo.test", role=StaffUser.ROLE_ADMIN
+            ).exists()
+        )
+        self.assertTrue(
+            StaffUser.objects.filter(
+                email="viewer@aurelo.test", role=StaffUser.ROLE_VIEWER
+            ).exists()
+        )
+        self.assertGreaterEqual(Media.objects.count(), 1)
+        self.assertTrue(Media.objects.filter(public_id="med_0001").exists())
+        self.assertGreaterEqual(NewsletterSubscriber.objects.count(), 4)
+
+        image = ProductImage.objects.exclude(media_id="").first()
+        self.assertIsNotNone(image)
+        category = Category.objects.exclude(image__isnull=True).first()
+        self.assertIn("mediaId", category.image or {})
+        home = HomeContent.objects.first()
+        self.assertIn("mediaId", home.content["hero"]["image"])
+
+        response = Client().post(
+            reverse("admin-sign-in"),
+            data=json.dumps({"email": "admin@aurelo.test", "password": "admin-pass-123"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
