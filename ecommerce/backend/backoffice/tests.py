@@ -1,4 +1,4 @@
-"""Tests for staff authentication and back office meta."""
+"""Tests for staff authentication and back office APIs."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from django.urls import reverse
 from rest_framework.test import APIRequestFactory
 
 from backoffice.auth import StaffPrincipal, require_admin, require_staff
-from backoffice.models import StaffLoginAttempt, StaffSession, StaffUser
+from backoffice.models import Media, StaffLoginAttempt, StaffSession, StaffUser
 from storefront.errors import StorefrontError
-from storefront.models import Customer, Order
+from storefront.models import Category, Customer, Order, Product, ShippingMethod, Variant
 
 
 class StaffAuthTests(TestCase):
@@ -228,3 +228,398 @@ class AdminReadApiTests(TestCase):
         response = anonymous.get(reverse("admin-products"))
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json()["error"]["code"], "UNAUTHENTICATED")
+
+
+class AdminWriteApiTests(TestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        call_command("seed_storefront")
+        StaffUser.objects.create(
+            public_id="stf_001",
+            email="admin@aurelo.test",
+            name="Rahim Uddin",
+            role=StaffUser.ROLE_ADMIN,
+            password=make_password("admin-pass-123"),
+        )
+        StaffUser.objects.create(
+            public_id="stf_002",
+            email="viewer@aurelo.test",
+            name="Mitu Akter",
+            role=StaffUser.ROLE_VIEWER,
+            password=make_password("viewer-pass-123"),
+        )
+        Media.objects.create(
+            public_id="med_test",
+            url="/mock/test.png",
+            alt="Test",
+            width=800,
+            height=600,
+            content_type="image/png",
+            size_bytes=1024,
+            filename="test.png",
+        )
+
+    def setUp(self) -> None:
+        self.client = Client()
+        response = self.client.post(
+            reverse("admin-sign-in"),
+            data=json.dumps({"email": "admin@aurelo.test", "password": "admin-pass-123"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def _send(self, method: str, name: str, body=None, args=None, client=None):
+        client = client or self.client
+        url = reverse(name, args=args or [])
+        if body is None:
+            return getattr(client, method)(url)
+        return getattr(client, method)(
+            url, data=json.dumps(body), content_type="application/json"
+        )
+
+    def _product_input(self, slug: str, **overrides) -> dict:
+        data = {
+            "name": "Contract Product",
+            "slug": slug,
+            "subtitle": "Contract testing",
+            "description": ["Test product"],
+            "categoryId": "cat_ceramics",
+            "details": [],
+            "badges": [],
+            "isActive": True,
+            "options": [],
+            "variants": [
+                {
+                    "sku": f"SKU-{slug}",
+                    "options": {},
+                    "price": {"amount": 1250, "currency": "BDT"},
+                    "compareAtPrice": None,
+                    "availableQuantity": 7,
+                }
+            ],
+            "images": [{"mediaId": "med_test", "alt": "Product image"}],
+        }
+        data.update(overrides)
+        return data
+
+    def test_product_create_update_stale_write_and_archive(self) -> None:
+        response = self._send("post", "admin-products", self._product_input("contract-one"))
+        self.assertEqual(response.status_code, 201, response.content)
+        created = response.json()
+        self.assertEqual(created["slug"], "contract-one")
+        self.assertEqual(created["images"][0]["mediaId"], "med_test")
+        self.assertEqual(created["variants"][0]["title"], "Default")
+
+        update_input = self._product_input("contract-one", name="Contract Product Updated")
+        update_input["variants"][0]["id"] = created["variants"][0]["id"]
+        update_input["expectedUpdatedAt"] = created["updatedAt"]
+        response = self._send(
+            "patch", "admin-product-detail", update_input, args=[created["id"]]
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        updated = response.json()
+        self.assertIn("Updated", updated["name"])
+
+        stale_input = dict(update_input)
+        stale_input["expectedUpdatedAt"] = "2020-01-01T00:00:00.000Z"
+        response = self._send(
+            "patch", "admin-product-detail", stale_input, args=[created["id"]]
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "STALE_WRITE")
+
+        response = self._send(
+            "patch",
+            "admin-product-status",
+            {"isActive": False, "expectedUpdatedAt": updated["updatedAt"]},
+            args=[created["id"]],
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["isActive"], False)
+        self.assertFalse(Product.objects.get(public_id=created["id"]).is_active)
+
+    def test_product_duplicate_slug_and_sku(self) -> None:
+        first = self._send("post", "admin-products", self._product_input("contract-dup")).json()
+        response = self._send("post", "admin-products", self._product_input("contract-dup"))
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "SLUG_TAKEN")
+
+        duplicate_sku = self._product_input("contract-other")
+        duplicate_sku["variants"][0]["sku"] = first["variants"][0]["sku"]
+        response = self._send("post", "admin-products", duplicate_sku)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "SKU_TAKEN")
+
+    def test_category_create_update_reorder_and_delete(self) -> None:
+        response = self._send(
+            "post",
+            "admin-categories",
+            {
+                "name": "Test Cat",
+                "slug": "test-cat",
+                "description": "A test category",
+                "imageMediaId": "med_test",
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        created = response.json()
+        self.assertEqual(created["image"]["mediaId"], "med_test")
+
+        response = self._send(
+            "patch",
+            "admin-category-detail",
+            {
+                "name": "Renamed Cat",
+                "slug": "test-cat",
+                "description": "A test category",
+                "imageMediaId": "med_test",
+                "expectedUpdatedAt": "2020-01-01T00:00:00.000Z",
+            },
+            args=[created["id"]],
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "STALE_WRITE")
+
+        response = self._send(
+            "patch",
+            "admin-category-detail",
+            {
+                "name": "Renamed Cat",
+                "slug": "test-cat",
+                "description": "A test category",
+                "imageMediaId": "med_test",
+                "expectedUpdatedAt": created["updatedAt"],
+            },
+            args=[created["id"]],
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["name"], "Renamed Cat")
+
+        categories = self.client.get(reverse("admin-categories")).json()["items"]
+        ids = [item["id"] for item in categories]
+        response = self._send("post", "admin-category-reorder", {"ids": list(reversed(ids))})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["items"][0]["id"], ids[-1])
+        self.assertEqual(response.json()["items"][0]["position"], 0)
+
+        response = self._send("delete", "admin-category-detail", args=[created["id"]])
+        self.assertEqual(response.status_code, 204)
+
+        nonempty_id = Category.objects.get(slug="ceramics").public_id
+        response = self._send("delete", "admin-category-detail", args=[nonempty_id])
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "CATEGORY_NOT_EMPTY")
+
+    def test_inventory_adjust(self) -> None:
+        response = self.client.get(reverse("admin-inventory"), {"pageSize": 5})
+        row = response.json()["items"][0]
+        new_quantity = row["availableQuantity"] + 2
+        response = self._send(
+            "post",
+            "admin-inventory-adjust",
+            {
+                "changes": [
+                    {
+                        "variantId": row["variantId"],
+                        "availableQuantity": new_quantity,
+                    }
+                ]
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        items = response.json()["items"]
+        self.assertTrue(any(item["variantId"] == row["variantId"] for item in items))
+        self.assertEqual(
+            Variant.objects.get(public_id=row["variantId"]).available_quantity, new_quantity
+        )
+
+        response = self._send(
+            "post",
+            "admin-inventory-adjust",
+            {"changes": [{"variantId": "var_missing", "availableQuantity": 1}]},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "VARIANT_NOT_FOUND")
+
+    def test_order_status_note_and_transitions(self) -> None:
+        order = Order.objects.first()
+        order.status = Order.STATUS_PLACED
+        order.payment_status = Order.PAYMENT_PENDING
+        order.save()
+        current = self.client.get(reverse("admin-order-detail", args=[order.number])).json()
+
+        response = self._send(
+            "patch",
+            "admin-order-detail",
+            {
+                "status": "processing",
+                "staffNote": "Packing now",
+                "expectedUpdatedAt": current["updatedAt"],
+            },
+            args=[order.number],
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        updated = response.json()
+        self.assertEqual(updated["status"], "processing")
+        self.assertEqual(updated["staffNote"], "Packing now")
+        self.assertIn("status", [event["type"] for event in updated["history"]])
+        self.assertIn("note", [event["type"] for event in updated["history"]])
+
+        response = self._send(
+            "patch",
+            "admin-order-detail",
+            {"status": "delivered", "expectedUpdatedAt": "2020-01-01T00:00:00.000Z"},
+            args=[order.number],
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "STALE_WRITE")
+
+        response = self._send(
+            "patch",
+            "admin-order-detail",
+            {"status": "delivered", "expectedUpdatedAt": updated["updatedAt"]},
+            args=[order.number],
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "INVALID_TRANSITION")
+
+    def test_cancel_order_restocks_variant(self) -> None:
+        order = Order.objects.first()
+        order.status = Order.STATUS_PLACED
+        order.save()
+        line = order.lines.first()
+        variant = Variant.objects.filter(sku=line.sku).first()
+        self.assertIsNotNone(variant)
+        before = variant.available_quantity
+        current = self.client.get(reverse("admin-order-detail", args=[order.number])).json()
+
+        response = self._send(
+            "patch",
+            "admin-order-detail",
+            {"status": "cancelled", "expectedUpdatedAt": current["updatedAt"]},
+            args=[order.number],
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            Variant.objects.get(pk=variant.pk).available_quantity, before + line.quantity
+        )
+
+    def test_home_content_update_and_stale_write(self) -> None:
+        current = self.client.get(reverse("admin-home-content")).json()
+        body = {
+            "hero": {
+                "eyebrow": current["hero"]["eyebrow"],
+                "headline": current["hero"]["headline"],
+                "subheadline": current["hero"]["subheadline"],
+                "imageMediaId": "med_test",
+                "imageAlt": "New hero alt",
+                "cta": current["hero"]["cta"],
+            },
+            "featuredCategorySlugs": current["featuredCategorySlugs"],
+            "editorial": {
+                "eyebrow": current["editorial"]["eyebrow"],
+                "headline": current["editorial"]["headline"],
+                "body": current["editorial"]["body"],
+                "imageMediaId": "med_test",
+                "imageAlt": "New editorial alt",
+                "cta": current["editorial"]["cta"],
+            },
+            "values": current["values"],
+            "expectedUpdatedAt": current["updatedAt"],
+        }
+        response = self._send("patch", "admin-home-content", body)
+        self.assertEqual(response.status_code, 200, response.content)
+        updated = response.json()
+        self.assertEqual(updated["hero"]["image"]["alt"], "New hero alt")
+        self.assertEqual(updated["hero"]["image"]["mediaId"], "med_test")
+
+        stale_body = dict(body)
+        stale_body["expectedUpdatedAt"] = "2020-01-01T00:00:00.000Z"
+        response = self._send("patch", "admin-home-content", stale_body)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "STALE_WRITE")
+
+    def test_settings_writes(self) -> None:
+        current = self.client.get(reverse("admin-settings")).json()
+        store_body = dict(current["store"])
+        store_body["name"] = "Aurelo Updated"
+        store_body["expectedUpdatedAt"] = current["updatedAt"]
+        response = self._send("patch", "admin-settings-store", store_body)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["store"]["name"], "Aurelo Updated")
+
+        shipping_body = {
+            "id": "test-express",
+            "label": "Test Express",
+            "description": "Fast delivery",
+            "price": {"amount": 500, "currency": "BDT"},
+            "freeOverThreshold": False,
+            "estimatedDays": {"min": 1, "max": 2},
+            "isActive": True,
+        }
+        response = self._send("post", "admin-shipping-methods", shipping_body)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertTrue(
+            any(
+                method["id"] == "test-express"
+                for method in response.json()["shippingMethods"]
+            )
+        )
+
+        response = self._send(
+            "patch",
+            "admin-shipping-method-detail",
+            {**shipping_body, "isActive": False},
+            args=["test-express"],
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(
+            next(
+                method["isActive"]
+                for method in response.json()["shippingMethods"]
+                if method["id"] == "test-express"
+            )
+        )
+
+        response = self._send("delete", "admin-shipping-method-detail", args=["test-express"])
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(
+            any(
+                method["id"] == "test-express"
+                for method in response.json()["shippingMethods"]
+            )
+        )
+        self.assertTrue(ShippingMethod.objects.filter(external_id="test-express").count() == 0)
+
+        payment = current["paymentMethods"][0]
+        response = self._send(
+            "patch",
+            "admin-payment-method-detail",
+            {"enabled": payment["enabled"]},
+            args=[payment["id"]],
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_viewer_writes_are_forbidden(self) -> None:
+        viewer_client = Client()
+        response = viewer_client.post(
+            reverse("admin-sign-in"),
+            data=json.dumps(
+                {"email": "viewer@aurelo.test", "password": "viewer-pass-123"}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        response = self._send(
+            "post",
+            "admin-categories",
+            {
+                "name": "Forbidden Cat",
+                "slug": "forbidden-cat",
+                "description": "Forbidden",
+                "imageMediaId": None,
+            },
+            client=viewer_client,
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "FORBIDDEN")
