@@ -101,6 +101,7 @@ class Country(models.Model):
 
 class HomeContent(SingletonModel):
     content = models.JSONField()
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "storefront_home_content"
@@ -113,6 +114,8 @@ class Category(models.Model):
     description = models.CharField(max_length=500, blank=True)
     image = models.JSONField(null=True, blank=True)
     position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "storefront_category"
@@ -137,6 +140,7 @@ class Product(models.Model):
     options = models.JSONField(default=list)
     default_variant_id = models.CharField(max_length=120)
     created_at = models.DateTimeField()
+    updated_at = models.DateTimeField(auto_now=True)
     position = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 
@@ -154,6 +158,7 @@ class Product(models.Model):
 
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
+    media_id = models.CharField(max_length=64, blank=True)
     url = models.CharField(max_length=500)
     alt = models.CharField(max_length=500, blank=True)
     width = models.PositiveIntegerField()
@@ -292,6 +297,7 @@ class Order(models.Model):
     payment_method_id = models.CharField(max_length=64)
     payment_method_label = models.CharField(max_length=120)
     note = models.CharField(max_length=500, null=True, blank=True)
+    staff_note = models.CharField(max_length=1000, null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PLACED)
     payment_status = models.CharField(
         max_length=20, choices=PAYMENT_CHOICES, default=PAYMENT_PENDING

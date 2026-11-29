@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "storefront",
+    "backoffice",
 ]
 
 MIDDLEWARE = [
@@ -170,6 +171,8 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+MEDIA_URL = "/v1/media-files/"
+MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 SESSION_COOKIE_SECURE = not DEBUG
@@ -192,4 +195,15 @@ STOREFRONT = {
     "SECURE_COOKIES": not DEBUG,
     "JWT_SECRET": os.environ.get("STOREFRONT_JWT_SECRET") or SECRET_KEY,
     "JWT_LIFETIME_DAYS": _env_int("STOREFRONT_JWT_LIFETIME_DAYS", 30),
+}
+
+BACKOFFICE = {
+    "SESSION_COOKIE": "aur_admin_session",
+    "COOKIE_MAX_AGE": 60 * 60 * 12,
+    "SECURE_COOKIES": not DEBUG,
+    "MAX_UPLOAD_BYTES": 5 * 1024 * 1024,
+    "ALLOWED_IMAGE_TYPES": ["image/jpeg", "image/png", "image/webp"],
+    "MAX_IMAGES_PER_PRODUCT": 12,
+    "MAX_LOGIN_ATTEMPTS": 5,
+    "LOGIN_WINDOW_SECONDS": 60,
 }
