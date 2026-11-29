@@ -73,3 +73,6 @@ credentials.local.json
 ecommerce/plan/
 plan/
 
+# Local admin media uploads
+ecommerce/backend/media/
+
