@@ -7,11 +7,11 @@ from backoffice.read_views import (
     CustomerListView,
     DashboardView,
     InventoryListView,
-    MediaListView,
     NewsletterListView,
     OrderListView,
     SettingsView,
 )
+from backoffice.media_views import MediaItemView, MediaWriteView
 from backoffice.views import MetaView, MeView, SignInView, SignOutView
 from backoffice.write_views import (
     CategoryItemView,
@@ -47,7 +47,8 @@ urlpatterns = [
     path("categories/<str:category_id>", CategoryItemView.as_view(), name="admin-category-detail"),
     path("inventory", InventoryListView.as_view(), name="admin-inventory"),
     path("inventory/adjust", InventoryAdjustView.as_view(), name="admin-inventory-adjust"),
-    path("media", MediaListView.as_view(), name="admin-media"),
+    path("media", MediaWriteView.as_view(), name="admin-media"),
+    path("media/<str:media_id>", MediaItemView.as_view(), name="admin-media-detail"),
     path("orders", OrderListView.as_view(), name="admin-orders"),
     path("orders/<str:number>", OrderItemView.as_view(), name="admin-order-detail"),
     path("customers", CustomerListView.as_view(), name="admin-customers"),

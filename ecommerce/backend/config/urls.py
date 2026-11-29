@@ -9,6 +9,7 @@ from django.views.decorators.http import require_safe
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 
+from backoffice.media_views import ServeMediaView
 from storefront.errors import StorefrontError
 
 
@@ -32,6 +33,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz", health, name="health"),
     path("v1/admin/", include("backoffice.urls")),
+    path("api/store/media/<str:media_id>", ServeMediaView.as_view(), name="media-bytes"),
+    path("v1/media/<str:media_id>", ServeMediaView.as_view(), name="media-bytes-alias"),
     path("v1/", include("storefront.urls")),
     # The contract checker expects a JSON error envelope, not Django's HTML 404.
     re_path(r"^.*$", unknown_route),

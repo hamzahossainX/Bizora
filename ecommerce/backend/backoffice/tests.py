@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+import tempfile
+from io import BytesIO
 
 from django.contrib.auth.hashers import make_password
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 from rest_framework.test import APIRequestFactory
 
 from backoffice.auth import StaffPrincipal, require_admin, require_staff
@@ -623,3 +627,166 @@ class AdminWriteApiTests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["error"]["code"], "FORBIDDEN")
+
+
+class MediaApiTests(TestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        call_command("seed_storefront")
+        StaffUser.objects.create(
+            public_id="stf_001",
+            email="admin@aurelo.test",
+            name="Rahim Uddin",
+            role=StaffUser.ROLE_ADMIN,
+            password=make_password("admin-pass-123"),
+        )
+        StaffUser.objects.create(
+            public_id="stf_002",
+            email="viewer@aurelo.test",
+            name="Mitu Akter",
+            role=StaffUser.ROLE_VIEWER,
+            password=make_password("viewer-pass-123"),
+        )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls._media_dir = tempfile.TemporaryDirectory(prefix="aurelo-media-tests-")
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        super().tearDownClass()
+        cls._media_dir.cleanup()
+
+    def setUp(self) -> None:
+        media_settings = override_settings(MEDIA_ROOT=self._media_dir.name)
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
+
+        self.client = Client()
+        response = self.client.post(
+            reverse("admin-sign-in"),
+            data=json.dumps({"email": "admin@aurelo.test", "password": "admin-pass-123"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    @staticmethod
+    def _png(width: int = 4, height: int = 3) -> bytes:
+        buffer = BytesIO()
+        Image.new("RGB", (width, height), (200, 120, 80)).save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    def test_upload_update_delete_and_serve_media(self) -> None:
+        data = self._png()
+        upload = SimpleUploadedFile("pixel.png", data, content_type="image/png")
+        response = self.client.post(
+            reverse("admin-media"), {"file": upload, "alt": "Contract Alt"}
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        created = response.json()
+        self.assertTrue(created["id"].startswith("med_"))
+        self.assertEqual(created["url"], f"/api/store/media/{created['id']}")
+        self.assertEqual(created["alt"], "Contract Alt")
+        self.assertEqual(created["width"], 4)
+        self.assertEqual(created["height"], 3)
+        self.assertEqual(created["contentType"], "image/png")
+        self.assertEqual(created["sizeBytes"], len(data))
+        self.assertEqual(created["filename"], "pixel.png")
+        self.assertEqual(created["usage"], [])
+
+        anonymous = Client()
+        for url in (created["url"], f"/v1/media/{created['id']}"):
+            served = anonymous.get(url)
+            self.assertEqual(served.status_code, 200)
+            self.assertEqual(served["Content-Type"], "image/png")
+            self.assertEqual(b"".join(served.streaming_content), data)
+
+        response = self.client.patch(
+            reverse("admin-media-detail", args=[created["id"]]),
+            data=json.dumps({"alt": "New Contract Alt"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["alt"], "New Contract Alt")
+
+        response = self.client.delete(reverse("admin-media-detail", args=[created["id"]]))
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Media.objects.filter(public_id=created["id"]).exists())
+        self.assertEqual(anonymous.get(created["url"]).status_code, 404)
+
+    def test_upload_validation_errors(self) -> None:
+        response = self.client.post(reverse("admin-media"), {})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "VALIDATION_FAILED")
+        self.assertIn("file", response.json()["error"]["fields"])
+
+        large = SimpleUploadedFile(
+            "large.png", b"x" * (5 * 1024 * 1024 + 1), content_type="image/png"
+        )
+        response = self.client.post(reverse("admin-media"), {"file": large})
+        self.assertEqual(response.status_code, 413)
+        body = response.json()["error"]
+        self.assertEqual(body["code"], "FILE_TOO_LARGE")
+        self.assertEqual(body["details"]["maxUploadBytes"], 5242880)
+
+        wrong_type = SimpleUploadedFile("notes.txt", b"hello", content_type="text/plain")
+        response = self.client.post(reverse("admin-media"), {"file": wrong_type})
+        self.assertEqual(response.status_code, 415)
+        body = response.json()["error"]
+        self.assertEqual(body["code"], "UNSUPPORTED_FILE_TYPE")
+        self.assertEqual(body["details"]["allowed"], ["image/jpeg", "image/png", "image/webp"])
+
+        broken = SimpleUploadedFile("broken.png", b"not-an-image", content_type="image/png")
+        response = self.client.post(reverse("admin-media"), {"file": broken})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "VALIDATION_FAILED")
+
+    def test_delete_media_in_use_is_rejected(self) -> None:
+        media = Media.objects.create(
+            public_id="med_in_use",
+            url="/mock/in-use.png",
+            alt="In use",
+            width=10,
+            height=10,
+            content_type="image/png",
+            size_bytes=10,
+            filename="in-use.png",
+        )
+        category = Category.objects.first()
+        category.image = {
+            "mediaId": media.public_id,
+            "url": media.url,
+            "alt": media.alt,
+            "width": media.width,
+            "height": media.height,
+        }
+        category.save(update_fields=["image", "updated_at"])
+
+        response = self.client.delete(reverse("admin-media-detail", args=[media.public_id]))
+        self.assertEqual(response.status_code, 409)
+        body = response.json()["error"]
+        self.assertEqual(body["code"], "MEDIA_IN_USE")
+        self.assertTrue(
+            any(item["kind"] == "category" for item in body["details"]["usage"])
+        )
+        self.assertTrue(Media.objects.filter(public_id=media.public_id).exists())
+
+    def test_viewer_media_writes_are_forbidden(self) -> None:
+        viewer_client = Client()
+        response = viewer_client.post(
+            reverse("admin-sign-in"),
+            data=json.dumps(
+                {"email": "viewer@aurelo.test", "password": "viewer-pass-123"}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        upload = SimpleUploadedFile("pixel.png", self._png(), content_type="image/png")
+        response = viewer_client.post(reverse("admin-media"), {"file": upload})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "FORBIDDEN")
+
+        response = viewer_client.delete(reverse("admin-media-detail", args=["med_0001"]))
+        self.assertEqual(response.status_code, 403)
