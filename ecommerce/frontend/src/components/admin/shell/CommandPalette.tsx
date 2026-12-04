@@ -276,7 +276,7 @@ export function CommandPalette() {
                   animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
                   exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -8 }}
                   transition={{ duration: duration.fast }}
-                  className="pointer-events-auto w-full max-w-xl rounded-xl border border-border/80 bg-surface/95 backdrop-blur-xl shadow-modal overflow-hidden flex flex-col glow-accent"
+                  className="pointer-events-auto w-full max-w-xl rounded-lg border border-border bg-surface shadow-float overflow-hidden flex flex-col"
                 >
                   <RadixDialog.Title className="sr-only">Search admin</RadixDialog.Title>
                   <RadixDialog.Description className="sr-only">

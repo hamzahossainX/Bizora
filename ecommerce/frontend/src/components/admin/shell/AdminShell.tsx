@@ -16,13 +16,7 @@ export interface AdminShellProps {
 export function AdminShell({ children }: AdminShellProps) {
   return (
     <AdminGuard>
-      <div className="min-h-screen bg-bg text-fg flex flex-col antialiased relative">
-        {/* Ambient Dark Accent Glow */}
-        <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
-          <div className="absolute -top-40 right-1/4 w-96 h-96 rounded-full bg-accent/8 blur-3xl" />
-          <div className="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-accent/5 blur-3xl" />
-        </div>
-
+      <div className="min-h-screen bg-bg text-fg flex flex-col antialiased">
         {/* Skip Link */}
         <a
           href="#main"
