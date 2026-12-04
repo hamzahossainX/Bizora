@@ -50,7 +50,7 @@ export function Switch({
         aria-label={ariaLabel || label}
         className={cn(
           'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-          'bg-border-strong data-[state=checked]:bg-accent data-[state=checked]:shadow-xs',
+          'bg-border-strong data-[state=checked]:bg-accent',
         )}
       >
         <RadixSwitch.Thumb

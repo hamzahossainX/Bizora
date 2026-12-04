@@ -76,7 +76,7 @@ export function Toolbar({ search, children, actions, className }: ToolbarProps) 
               value={query}
               onChange={handleInputChange}
               placeholder={search.placeholder || 'Search...'}
-              className="h-10 w-full rounded-lg border border-border/70 bg-surface/85 backdrop-blur-xs pl-10 pr-9 text-body text-fg placeholder:text-fg-muted transition-all duration-150 focus-visible:border-accent/60 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+              className="h-10 w-full rounded-sm border border-border-strong bg-surface pl-10 pr-9 text-body text-fg placeholder:text-fg-muted transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
             />
             {query && (
               <IconButton

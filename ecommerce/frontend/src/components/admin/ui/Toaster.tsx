@@ -36,9 +36,8 @@ export function Toaster() {
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              'pointer-events-auto flex items-start gap-3 rounded-xl border border-border/70 bg-surface/95 backdrop-blur-xl p-4 shadow-xl glow-accent',
-              item.kind === 'error' && 'border-danger/50 bg-danger/5',
-              item.kind === 'success' && 'border-success/40 bg-success/5',
+              'pointer-events-auto flex items-start gap-3 rounded-md border border-border bg-surface p-4 shadow-float',
+              item.kind === 'error' && 'border-danger/40',
             )}
           >
             <div className="pt-0.5">

@@ -34,11 +34,11 @@ export function Banner({ tone = 'info', title, children, action, className }: Ba
     <div
       role={role}
       className={cn(
-        'flex items-start gap-3 rounded-xl border p-4 text-body backdrop-blur-xs',
-        tone === 'info' && 'border-accent/25 bg-accent/5 text-fg',
-        tone === 'success' && 'border-success/25 bg-success/5 text-fg',
-        tone === 'warning' && 'border-warning/35 bg-warning/10 text-fg',
-        tone === 'danger' && 'border-danger/35 bg-danger/10 text-fg',
+        'flex items-start gap-3 rounded-md border p-4 text-body',
+        tone === 'info' && 'border-accent/20 bg-accent/5 text-fg',
+        tone === 'success' && 'border-success/20 bg-success/5 text-fg',
+        tone === 'warning' && 'border-warning/30 bg-warning/10 text-fg',
+        tone === 'danger' && 'border-danger/30 bg-danger/10 text-fg',
         className,
       )}
     >

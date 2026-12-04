@@ -59,7 +59,7 @@ export function UnsavedChangesBar({
           exit={{ y: '100%', opacity: 0 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className={cn(
-            'fixed bottom-6 left-1/2 -translate-x-1/2 z-(--aur-z-modal) w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-border/80 bg-surface/95 backdrop-blur-xl p-4 shadow-2xl glow-accent',
+            'fixed bottom-6 left-1/2 -translate-x-1/2 z-(--aur-z-modal) w-[calc(100%-2rem)] max-w-2xl rounded-lg border border-border bg-surface p-4 shadow-float',
             'flex flex-wrap items-center justify-between gap-4',
             className,
           )}

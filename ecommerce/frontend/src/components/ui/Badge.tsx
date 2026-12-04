@@ -7,11 +7,11 @@ export interface BadgeProps extends React.ComponentProps<'span'> {
 
 export function Badge({ variant = 'neutral', className, children, ...props }: BadgeProps) {
   const variantClasses = {
-    neutral: 'bg-surface-2 text-fg border border-border/60',
-    accent: 'bg-accent text-accent-fg font-semibold shadow-xs',
-    success: 'bg-success/15 text-success border border-success/30 font-medium',
-    warning: 'bg-warning/15 text-warning border border-warning/30 font-medium',
-    danger: 'bg-danger/15 text-danger border border-danger/30 font-medium',
+    neutral: 'bg-surface-2 text-fg',
+    accent: 'bg-accent text-accent-fg',
+    success: 'bg-surface text-success border border-success',
+    warning: 'bg-surface text-warning border border-warning',
+    danger: 'bg-surface text-danger border border-danger',
   }[variant];
 
   return (

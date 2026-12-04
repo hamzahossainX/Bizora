@@ -72,7 +72,7 @@ describe('AD-10: Image uploader, media picker and product images tab', () => {
           if (progressCb) progressCb(0.5);
           setTimeout(() => {
             resolve(uploadedMedia);
-          }, 150);
+          }, 50);
         }, 10);
       });
     });

@@ -44,7 +44,7 @@ export function BarChart({ data, label, className }: BarChartProps) {
       </table>
 
       {/* Visual Chart */}
-      <div className="flex h-44 items-end gap-1.5 pt-6 px-1 border-b border-border/80">
+      <div className="flex h-44 items-end gap-1 pt-6 px-1 border-b border-border">
         {data.map((item, idx) => {
           const heightPct = Math.max(4, Math.round((item.value / maxValue) * 100));
           return (
@@ -54,11 +54,11 @@ export function BarChart({ data, label, className }: BarChartProps) {
             >
               <div
                 style={{ height: `${heightPct}%` }}
-                className="w-full rounded-t-xs bg-gradient-to-t from-accent/50 via-accent/75 to-accent transition-all duration-200 group-hover:from-accent group-hover:via-accent group-hover:to-accent shadow-xs"
+                className="w-full rounded-t-xs bg-accent transition-all duration-200 group-hover:bg-accent/80"
                 title={`${item.label}: ${item.display}`}
               />
               {/* Tooltip hint on hover */}
-              <div className="pointer-events-none absolute -top-8 hidden rounded-md bg-surface/95 backdrop-blur-md border border-border/80 px-2.5 py-1 text-caption font-medium text-fg shadow-float group-hover:block z-10 whitespace-nowrap">
+              <div className="pointer-events-none absolute -top-8 hidden rounded bg-surface border border-border px-2 py-0.5 text-caption font-medium text-fg shadow-float group-hover:block z-10 whitespace-nowrap">
                 {item.label}: {item.display}
               </div>
             </div>

@@ -29,7 +29,7 @@ export function Tabs({ value, defaultValue, onValueChange, tabs, children, class
       onValueChange={onValueChange}
       className={cn('w-full', className)}
     >
-      <RadixTabs.List className="flex items-center gap-6 border-b border-border/70 overflow-x-auto">
+      <RadixTabs.List className="flex items-center gap-6 border-b border-border overflow-x-auto">
         {tabs.map((tab) => (
           <RadixTabs.Trigger
             key={tab.value}
@@ -43,7 +43,7 @@ export function Tabs({ value, defaultValue, onValueChange, tabs, children, class
           >
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-caption tabular-nums text-fg-muted transition-colors group-data-[state=active]:bg-accent/15 group-data-[state=active]:text-accent">
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-caption tabular-nums text-fg-muted group-data-[state=active]:text-fg">
                 {tab.count}
               </span>
             )}

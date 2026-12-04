@@ -52,15 +52,15 @@ export function Drawer({
                 exit={reduced ? { opacity: 0 } : { x: '100%', opacity: 1 }}
                 transition={reduced ? { duration: 0.15 } : spring.snappy}
                 className={cn(
-                  'fixed right-0 top-0 h-dvh w-full sm:max-w-lg bg-surface/95 backdrop-blur-xl border-l border-border/70 shadow-2xl sm:rounded-l-xl flex flex-col z-(--aur-z-drawer) focus:outline-none',
+                  'fixed right-0 top-0 h-dvh w-full sm:max-w-lg bg-surface shadow-modal sm:rounded-l-lg flex flex-col z-(--aur-z-drawer) focus:outline-none',
                   className,
                 )}
               >
                 {/* Header */}
-                <div className="flex h-16 items-center justify-between border-b border-border/70 px-6">
+                <div className="flex h-16 items-center justify-between border-b border-border px-6">
                   <div>
                     {title && (
-                      <RadixDialog.Title className="font-display text-title font-semibold text-fg tracking-tight">
+                      <RadixDialog.Title className="font-display text-title font-semibold text-fg">
                         {title}
                       </RadixDialog.Title>
                     )}
@@ -82,7 +82,7 @@ export function Drawer({
 
                 {/* Footer */}
                 {footer && (
-                  <div className="border-t border-border/70 px-6 py-4 flex items-center justify-end gap-3 bg-surface/95 backdrop-blur-xl">
+                  <div className="border-t border-border px-6 py-4 flex items-center justify-end gap-3 bg-surface">
                     {footer}
                   </div>
                 )}
