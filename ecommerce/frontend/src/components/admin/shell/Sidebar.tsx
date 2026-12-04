@@ -41,7 +41,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'sticky top-0 h-screen border-r border-border/80 bg-surface/95 backdrop-blur-md flex flex-col justify-between transition-all duration-200 select-none shrink-0',
+        'sticky top-0 h-screen border-r border-border bg-surface flex flex-col justify-between transition-all duration-200 select-none shrink-0',
         sidebarCollapsed ? 'w-18' : 'w-64',
       )}
     >
@@ -57,7 +57,7 @@ export function Sidebar() {
             href="/admin"
             className="flex items-center gap-2 font-display text-title font-semibold text-fg focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
           >
-            <span>Aurelo</span>
+            <span>Karughor</span>
             {!sidebarCollapsed && <Badge variant="accent">Admin</Badge>}
           </Link>
 
@@ -92,22 +92,14 @@ export function Sidebar() {
                     aria-current={active ? 'page' : undefined}
                     title={sidebarCollapsed ? item.label : undefined}
                     className={cn(
-                      'relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-body font-medium transition-all motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2',
+                      'relative flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-body font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2',
                       active
-                        ? 'bg-accent/10 text-fg font-semibold shadow-xs before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:bg-accent before:rounded-r'
+                        ? 'bg-surface-2 text-fg before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:bg-accent before:rounded-r'
                         : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
                       sidebarCollapsed && 'justify-center px-0',
                     )}
                   >
-                    <Icon
-                      size={20}
-                      strokeWidth={1.5}
-                      aria-hidden="true"
-                      className={cn(
-                        'shrink-0 transition-colors',
-                        active ? 'text-accent' : 'text-fg-muted',
-                      )}
-                    />
+                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                     {!sidebarCollapsed && <span>{item.label}</span>}
                   </Link>
                 );

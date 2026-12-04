@@ -60,16 +60,11 @@ export function AdminSignIn() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-bg relative overflow-hidden">
-      {/* Background ambient spotlight */}
-      <div className="fixed inset-0 pointer-events-none -z-10" aria-hidden="true">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full bg-accent/12 blur-3xl" />
-      </div>
-
-      <div className="w-full max-w-md rounded-2xl border border-border/80 bg-surface/90 backdrop-blur-xl p-8 shadow-modal space-y-6 glow-accent">
+    <div className="flex min-h-screen items-center justify-center p-4 bg-bg">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-float space-y-6">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <span className="font-display text-title font-semibold text-fg">Aurelo</span>
+          <span className="font-display text-title font-semibold text-fg">Karughor</span>
           <Badge variant="accent">Admin</Badge>
         </div>
 

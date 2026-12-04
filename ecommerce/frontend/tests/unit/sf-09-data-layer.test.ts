@@ -204,7 +204,7 @@ describe('SF-09 Data Layer & Mock/Real Switch', () => {
       const api = createApi(mockTransport);
 
       const store = await api.store.get();
-      expect(store.name).toBe('Aurelo');
+      expect(store.name).toBe('Karughor');
 
       const saleProducts = await api.catalog.listProducts({ collection: 'sale' });
       expect(saleProducts.totalItems).toBe(5);
@@ -470,7 +470,7 @@ describe('SF-09 Data Layer & Mock/Real Switch', () => {
     it('defaults serverApi to in-process mock mode when API_BASE_URL is not set', async () => {
       expect(isMockMode).toBe(true);
       const store = await serverApi.store.get();
-      expect(store.name).toBe('Aurelo');
+      expect(store.name).toBe('Karughor');
     });
 
     it('targets /api/store path prefix via browserApi', async () => {

@@ -127,7 +127,7 @@ export function Preloader() {
       aria-hidden="true"
     >
       <div className="flex items-center justify-between text-xs font-mono uppercase tracking-widest text-fg-muted">
-        <span>Aurelo Studio</span>
+        <span>Karughor Studio</span>
         <span>Est. 2026</span>
       </div>
 
@@ -136,10 +136,10 @@ export function Preloader() {
           data-preloader-title
           className="font-display text-display-xl tracking-tight text-fg font-medium"
         >
-          Aurelo
+          Karughor
         </h1>
         <p data-preloader-sub className="text-body text-fg-muted max-w-sm mx-auto">
-          Calm, well-made objects for the home.
+          Handcrafted objects from Bengal for mindful living.
         </p>
       </div>
 

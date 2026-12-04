@@ -84,7 +84,7 @@ export default function AccountLink() {
           ) : (
             <div className="space-y-2 p-1">
               <div className="px-2 pt-1 pb-2 border-b border-border">
-                <p className="text-body-sm font-semibold text-fg">Welcome to Bizora</p>
+                <p className="text-body-sm font-semibold text-fg">Welcome to Karughor</p>
                 <p className="text-caption text-fg-muted">
                   Sign in to track orders and save your address
                 </p>

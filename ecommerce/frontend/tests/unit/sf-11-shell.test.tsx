@@ -152,7 +152,7 @@ describe('SF-11 Store Shell', () => {
     it('renders brand, category links, help links, contact mailto, and copyright', () => {
       render(<Footer store={mockStore} categories={mockCategories} />);
 
-      expect(screen.getByText('Aurelo')).toBeInTheDocument();
+      expect(screen.getByText('Karughor')).toBeInTheDocument();
       expect(screen.getByText(mockStore.tagline)).toBeInTheDocument();
 
       const contactLink = screen.getByRole('link', { name: /contact/i });
@@ -162,7 +162,7 @@ describe('SF-11 Store Shell', () => {
       expect(deliveryLink).toHaveAttribute('href', '/shop');
       expect(deliveryLink).toHaveAttribute('title', 'Policy pages are coming soon');
 
-      expect(screen.getByText(/© 2026 Aurelo/)).toBeInTheDocument();
+      expect(screen.getByText(/© 2026 Karughor/)).toBeInTheDocument();
       expect(document.getElementById('newsletter-slot')).toBeInTheDocument();
     });
   });
