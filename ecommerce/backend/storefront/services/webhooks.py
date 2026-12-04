@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import logging
+import threading
 import urllib.error
 import urllib.request
 import uuid
@@ -13,7 +14,7 @@ from datetime import datetime, timedelta
 from typing import Any, Callable, Iterable
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connections, transaction
 from django.utils import timezone
 
 from storefront.models import Customer, Order, OutboxEvent, Product
@@ -292,6 +293,25 @@ def dispatch_outbox_event_best_effort(outbox_pk: int) -> bool:
         return False
 
 
+def _schedule_post_commit_dispatch(outbox_pk: int) -> None:
+    if not getattr(settings, "STOREFRONT_ASYNC_WEBHOOK_DISPATCH", True):
+        dispatch_outbox_event_best_effort(outbox_pk)
+        return
+
+    def _worker() -> None:
+        try:
+            dispatch_outbox_event_best_effort(outbox_pk)
+        finally:
+            connections.close_all()
+
+    thread = threading.Thread(
+        target=_worker,
+        name=f"karughor-outbox-{outbox_pk}",
+        daemon=True,
+    )
+    thread.start()
+
+
 def enqueue_outbox_event(
     *,
     event_type: str,
@@ -327,7 +347,7 @@ def enqueue_outbox_event(
         and getattr(settings, "BIZORA_WEBHOOK_SECRET", "").strip()
     ):
         event_pk = event.pk
-        transaction.on_commit(lambda: dispatch_outbox_event_best_effort(event_pk))
+        transaction.on_commit(lambda: _schedule_post_commit_dispatch(event_pk))
 
     return event
 
