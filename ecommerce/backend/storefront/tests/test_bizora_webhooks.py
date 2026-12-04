@@ -74,6 +74,7 @@ class OutboxEmissionTests(TestCase):
         self.assertEqual(envelope["data"]["displayName"], "Rafi Ahmed")
 
     def test_checkout_enqueues_order_placed(self) -> None:
+        initial_qty = self.variant.available_quantity
         self.client.post(
             "/v1/cart/items",
             {"variantId": self.variant.public_id, "quantity": 2},
@@ -116,6 +117,75 @@ class OutboxEmissionTests(TestCase):
         self.assertEqual(len(data["lines"]), 1)
         self.assertEqual(data["lines"][0]["externalProductId"], self.variant.product.public_id)
         self.assertEqual(data["lines"][0]["quantity"], 2)
+
+        self.variant.refresh_from_db()
+        self.assertEqual(self.variant.available_quantity, initial_qty - 2)
+
+        prod_event = OutboxEvent.objects.get(
+            event_type="product.upserted", aggregate_id=self.variant.product.public_id
+        )
+        matching_var = next(
+            v
+            for v in prod_event.payload["data"]["variants"]
+            if v["externalId"] == self.variant.public_id
+        )
+        self.assertEqual(matching_var["availableQuantity"], initial_qty - 2)
+
+    def test_cancelling_order_restocks_and_enqueues_product_upserted(self) -> None:
+        self._sign_in_admin()
+        initial_qty = self.variant.available_quantity
+        self.client.post(
+            "/v1/cart/items",
+            {"variantId": self.variant.public_id, "quantity": 3},
+            format="json",
+        )
+        quote = self.client.get("/v1/checkout/quote?shippingMethodId=standard").json()
+        order_resp = self.client.post(
+            "/v1/checkout",
+            {
+                "email": "cancel@karughor.bd",
+                "phone": "+8801712345678",
+                "shippingAddress": {
+                    "firstName": "Tariq",
+                    "lastName": "Islam",
+                    "line1": "Road 8",
+                    "line2": None,
+                    "city": "Dhaka",
+                    "postalCode": "1212",
+                    "countryCode": "BD",
+                },
+                "shippingMethodId": quote["shippingMethodId"],
+                "paymentMethodId": "cod",
+                "expectedTotal": quote["total"],
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="cancel-restock-key-1",
+        )
+        self.assertEqual(order_resp.status_code, 201)
+        order_number = order_resp.json()["order"]["number"]
+        OutboxEvent.objects.all().delete()
+
+        detail = self.client.get(f"/v1/admin/orders/{order_number}").json()
+        cancel_resp = self.client.patch(
+            f"/v1/admin/orders/{order_number}",
+            {"status": "cancelled", "expectedUpdatedAt": detail["updatedAt"]},
+            format="json",
+        )
+        self.assertEqual(cancel_resp.status_code, 200)
+        self.variant.refresh_from_db()
+        self.assertEqual(self.variant.available_quantity, initial_qty)
+
+        status_event = OutboxEvent.objects.get(event_type="order.status_changed")
+        self.assertEqual(status_event.payload["data"]["status"], "cancelled")
+        restock_event = OutboxEvent.objects.get(
+            event_type="product.upserted", aggregate_id=self.variant.product.public_id
+        )
+        matching_var = next(
+            v
+            for v in restock_event.payload["data"]["variants"]
+            if v["externalId"] == self.variant.public_id
+        )
+        self.assertEqual(matching_var["availableQuantity"], initial_qty)
 
     @override_settings(STOREFRONT_PUBLIC_BASE_URL="https://shop.karughor.bd")
     def test_backoffice_product_and_inventory_enqueue_product_upserted(self) -> None:

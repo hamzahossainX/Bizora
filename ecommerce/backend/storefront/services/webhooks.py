@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime, timedelta
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from django.conf import settings
 from django.db import transaction
@@ -330,6 +330,37 @@ def enqueue_outbox_event(
         transaction.on_commit(lambda: dispatch_outbox_event_best_effort(event_pk))
 
     return event
+
+
+def enqueue_products_upserted(
+    product_ids: Iterable[int],
+    *,
+    occurred_at: datetime | None = None,
+    dispatch_on_commit: bool = True,
+) -> list[OutboxEvent]:
+    """Enqueue ``product.upserted`` outbox snapshots for a deduplicated set of products."""
+    unique_ids = sorted({int(pid) for pid in product_ids if pid is not None})
+    if not unique_ids:
+        return []
+    products = (
+        Product.objects.select_related("category")
+        .prefetch_related("variants", "images")
+        .filter(pk__in=unique_ids)
+        .order_by("id")
+    )
+    events: list[OutboxEvent] = []
+    for product in products:
+        events.append(
+            enqueue_outbox_event(
+                event_type="product.upserted",
+                aggregate_type="product",
+                aggregate_id=product.public_id,
+                data=product_upserted_payload(product),
+                occurred_at=occurred_at or product.updated_at,
+                dispatch_on_commit=dispatch_on_commit,
+            )
+        )
+    return events
 
 
 def flush_pending_outbox(

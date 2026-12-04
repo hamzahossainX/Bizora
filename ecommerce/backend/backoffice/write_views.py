@@ -63,6 +63,7 @@ from storefront.models import (
 from storefront.presenters import iso
 from storefront.services.webhooks import (
     enqueue_outbox_event,
+    enqueue_products_upserted,
     order_status_changed_payload,
     product_upserted_payload,
 )
@@ -341,19 +342,10 @@ class InventoryAdjustView(BackofficeAPIView):
                 variant.available_quantity = quantity
                 variant.save(update_fields=["available_quantity"])
                 Product.objects.filter(pk=variant.product_id).update(updated_at=now)
-            for product_id in sorted({variant.product_id for variant, _ in targets}):
-                fresh = (
-                    Product.objects.select_related("category")
-                    .prefetch_related("variants", "images")
-                    .get(pk=product_id)
-                )
-                enqueue_outbox_event(
-                    event_type="product.upserted",
-                    aggregate_type="product",
-                    aggregate_id=fresh.public_id,
-                    data=product_upserted_payload(fresh),
-                    occurred_at=now,
-                )
+            enqueue_products_upserted(
+                (variant.product_id for variant, _ in targets),
+                occurred_at=now,
+            )
 
         rows = []
         for variant, _quantity in targets:
@@ -372,7 +364,8 @@ class InventoryAdjustView(BackofficeAPIView):
 # ---------------------------------------------------------------------------
 
 
-def _restock_order_lines(order: Order, now) -> None:
+def _restock_order_lines(order: Order, now) -> set[int]:
+    product_ids: set[int] = set()
     for line in order.lines.all():
         variant = Variant.objects.filter(sku=line.sku).first()
         if variant is None:
@@ -380,6 +373,8 @@ def _restock_order_lines(order: Order, now) -> None:
         variant.available_quantity += line.quantity
         variant.save(update_fields=["available_quantity"])
         Product.objects.filter(pk=variant.product_id).update(updated_at=now)
+        product_ids.add(variant.product_id)
+    return product_ids
 
 
 class OrderItemView(OrderDetailView):
@@ -419,11 +414,12 @@ class OrderItemView(OrderDetailView):
         now = timezone.now()
         events: list[OrderEvent] = []
         status_or_payment_changed = False
+        restocked_product_ids: set[int] = set()
         with transaction.atomic():
             target_status = data.get("status")
             if target_status and target_status != order.status:
                 if target_status == Order.STATUS_CANCELLED:
-                    _restock_order_lines(order, now)
+                    restocked_product_ids = _restock_order_lines(order, now)
                 events.append(
                     OrderEvent(
                         order=order,
@@ -475,6 +471,8 @@ class OrderItemView(OrderDetailView):
                     data=order_status_changed_payload(order, note=data.get("staffNote")),
                     occurred_at=now,
                 )
+            if restocked_product_ids:
+                enqueue_products_upserted(restocked_product_ids, occurred_at=now)
 
         return Response(present_admin_order(_fresh_order(order), currency))
 

@@ -15,11 +15,15 @@ from django.db.models import F
 from django.utils import timezone
 
 from storefront.errors import StorefrontError
-from storefront.models import Cart, CheckoutIdempotency, Order, OrderLine, ShippingMethod, Variant
+from storefront.models import Cart, CheckoutIdempotency, Order, OrderLine, Product, ShippingMethod, Variant
 from storefront.presenters import image, money, present_cart, present_order
 from storefront.services import cart as cart_service
 from storefront.services.pricing import calculate_tax, get_store
-from storefront.services.webhooks import enqueue_outbox_event, order_placed_payload
+from storefront.services.webhooks import (
+    enqueue_outbox_event,
+    enqueue_products_upserted,
+    order_placed_payload,
+)
 
 
 def request_hash(body: dict[str, Any]) -> str:
@@ -180,11 +184,13 @@ def place_order(request: Any, body: dict[str, Any], idempotency_key: str) -> dic
         currency=store.currency,
     )
 
+    affected_product_ids: set[int] = set()
     for index, line in enumerate(
         locked_cart.lines.select_related("variant__product").prefetch_related("variant__product__images")
     ):
         variant = line.variant
         product = variant.product
+        affected_product_ids.add(product.pk)
         OrderLine.objects.create(
             public_id=f"oline_{sequence}_{index + 1}",
             order=order,
@@ -201,6 +207,9 @@ def place_order(request: Any, body: dict[str, Any], idempotency_key: str) -> dic
         Variant.objects.filter(pk=variant.pk).update(
             available_quantity=F("available_quantity") - line.quantity
         )
+
+    if affected_product_ids:
+        Product.objects.filter(pk__in=affected_product_ids).update(updated_at=order.placed_at)
 
     locked_cart.delete()
     response_body = {"order": present_order(order, store.currency), "confirmationToken": confirmation_token}
@@ -219,6 +228,7 @@ def place_order(request: Any, body: dict[str, Any], idempotency_key: str) -> dic
         data=order_placed_payload(order),
         occurred_at=order.placed_at,
     )
+    enqueue_products_upserted(affected_product_ids, occurred_at=order.placed_at)
     return response_body
 
 
