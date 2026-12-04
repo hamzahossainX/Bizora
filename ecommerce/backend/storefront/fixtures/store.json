@@ -1,9 +1,9 @@
 {
-  "name": "Aurelo",
+  "name": "Karughor",
   "tagline": "Objects for slow living",
   "currency": "BDT",
   "locale": "en-BD",
-  "supportEmail": "help@aurelo.test",
+  "supportEmail": "hello@karughor.bd",
   "taxRateBps": 500,
   "taxLabel": "VAT",
   "maxQuantityPerLine": 10,

@@ -61,6 +61,12 @@ from storefront.models import (
     Variant,
 )
 from storefront.presenters import iso
+from storefront.services.webhooks import (
+    enqueue_outbox_event,
+    enqueue_products_upserted,
+    order_status_changed_payload,
+    product_upserted_payload,
+)
 
 _STALE_MESSAGE = "Someone else changed this while you were editing. Review the latest version."
 
@@ -124,8 +130,16 @@ class ProductsWriteView(ProductListView):
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             product = catalog.create_product(serializer.validated_data)
+            fresh = _fresh_product(product)
+            enqueue_outbox_event(
+                event_type="product.upserted",
+                aggregate_type="product",
+                aggregate_id=fresh.public_id,
+                data=product_upserted_payload(fresh),
+                occurred_at=fresh.updated_at,
+            )
         currency = get_store().currency
-        return Response(present_product(_fresh_product(product), currency), status=201)
+        return Response(present_product(fresh, currency), status=201)
 
 
 class ProductItemView(ProductDetailView):
@@ -145,7 +159,15 @@ class ProductItemView(ProductDetailView):
 
         with transaction.atomic():
             catalog.apply_product_input(product, data, position=product.position)
-        return Response(present_product(_fresh_product(product), currency))
+            fresh = _fresh_product(product)
+            enqueue_outbox_event(
+                event_type="product.upserted",
+                aggregate_type="product",
+                aggregate_id=fresh.public_id,
+                data=product_upserted_payload(fresh),
+                occurred_at=fresh.updated_at,
+            )
+        return Response(present_product(fresh, currency))
 
 
 class ProductStatusView(BackofficeAPIView):
@@ -162,9 +184,18 @@ class ProductStatusView(BackofficeAPIView):
         data = serializer.validated_data
         _check_stale(data.get("expectedUpdatedAt"), iso(product.updated_at), current)
 
-        product.is_active = data["isActive"]
-        product.save(update_fields=["is_active", "updated_at"])
-        return Response(present_product(_fresh_product(product), currency))
+        with transaction.atomic():
+            product.is_active = data["isActive"]
+            product.save(update_fields=["is_active", "updated_at"])
+            fresh = _fresh_product(product)
+            enqueue_outbox_event(
+                event_type="product.upserted",
+                aggregate_type="product",
+                aggregate_id=fresh.public_id,
+                data=product_upserted_payload(fresh),
+                occurred_at=fresh.updated_at,
+            )
+        return Response(present_product(fresh, currency))
 
 
 # ---------------------------------------------------------------------------
@@ -311,6 +342,10 @@ class InventoryAdjustView(BackofficeAPIView):
                 variant.available_quantity = quantity
                 variant.save(update_fields=["available_quantity"])
                 Product.objects.filter(pk=variant.product_id).update(updated_at=now)
+            enqueue_products_upserted(
+                (variant.product_id for variant, _ in targets),
+                occurred_at=now,
+            )
 
         rows = []
         for variant, _quantity in targets:
@@ -329,7 +364,8 @@ class InventoryAdjustView(BackofficeAPIView):
 # ---------------------------------------------------------------------------
 
 
-def _restock_order_lines(order: Order, now) -> None:
+def _restock_order_lines(order: Order, now) -> set[int]:
+    product_ids: set[int] = set()
     for line in order.lines.all():
         variant = Variant.objects.filter(sku=line.sku).first()
         if variant is None:
@@ -337,6 +373,8 @@ def _restock_order_lines(order: Order, now) -> None:
         variant.available_quantity += line.quantity
         variant.save(update_fields=["available_quantity"])
         Product.objects.filter(pk=variant.product_id).update(updated_at=now)
+        product_ids.add(variant.product_id)
+    return product_ids
 
 
 class OrderItemView(OrderDetailView):
@@ -375,11 +413,13 @@ class OrderItemView(OrderDetailView):
 
         now = timezone.now()
         events: list[OrderEvent] = []
+        status_or_payment_changed = False
+        restocked_product_ids: set[int] = set()
         with transaction.atomic():
             target_status = data.get("status")
             if target_status and target_status != order.status:
                 if target_status == Order.STATUS_CANCELLED:
-                    _restock_order_lines(order, now)
+                    restocked_product_ids = _restock_order_lines(order, now)
                 events.append(
                     OrderEvent(
                         order=order,
@@ -391,6 +431,7 @@ class OrderItemView(OrderDetailView):
                     )
                 )
                 order.status = target_status
+                status_or_payment_changed = True
 
             target_payment = data.get("paymentStatus")
             if target_payment and target_payment != order.payment_status:
@@ -405,6 +446,7 @@ class OrderItemView(OrderDetailView):
                     )
                 )
                 order.payment_status = target_payment
+                status_or_payment_changed = True
 
             if "staffNote" in data and data["staffNote"] != order.staff_note:
                 events.append(
@@ -421,6 +463,16 @@ class OrderItemView(OrderDetailView):
             order.save()
             for event in events:
                 event.save()
+            if status_or_payment_changed:
+                enqueue_outbox_event(
+                    event_type="order.status_changed",
+                    aggregate_type="order",
+                    aggregate_id=order.public_id,
+                    data=order_status_changed_payload(order, note=data.get("staffNote")),
+                    occurred_at=now,
+                )
+            if restocked_product_ids:
+                enqueue_products_upserted(restocked_product_ids, occurred_at=now)
 
         return Response(present_admin_order(_fresh_order(order), currency))
 

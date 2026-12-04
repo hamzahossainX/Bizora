@@ -1,30 +1,30 @@
 {
   "hero": {
-    "eyebrow": "Autumn edit 2026",
-    "headline": "Made slowly. Kept for years.",
-    "subheadline": "Ceramics, linen and light from small workshops, chosen to be used every day.",
+    "eyebrow": "Dhaka Craft Edit 2026",
+    "headline": "Crafted in Bengal. Built to keep.",
+    "subheadline": "Stoneware, handloom linen, and ambient lighting curated by Karughor artisans across Bangladesh.",
     "image": {
       "url": "/mock/editorial/hero.jpg",
-      "alt": "Stoneware mugs and a linen throw on an oak table in morning light",
+      "alt": "Karughor handcrafted stoneware mugs, woven linen throw, and table lamp in warm morning light",
       "width": 2400,
       "height": 1600
     },
     "cta": {
-      "label": "Shop the collection",
+      "label": "Explore collection",
       "href": "/shop"
     }
   },
   "featuredCategorySlugs": ["ceramics", "linen", "lighting", "bags"],
   "editorial": {
-    "eyebrow": "From the workshop",
-    "headline": "Every Ondo mug starts as 400 grams of clay",
+    "eyebrow": "From the artisan studio",
+    "headline": "Every Ondo mug starts as 400 grams of river clay",
     "body": [
-      "Each piece is thrown, trimmed and glazed by hand, so no two are quite the same.",
-      "Small differences in colour and form are part of the object, not a flaw."
+      "Each vessel is wheel-thrown, hand-trimmed, and glazed in small batches across independent studios.",
+      "Subtle shifts in warmth and texture are the mark of genuine handwork."
     ],
     "image": {
       "url": "/mock/editorial/workshop.jpg",
-      "alt": "Hands shaping a mug on a potter's wheel",
+      "alt": "Artisan potter shaping stoneware on the wheel in morning light",
       "width": 1600,
       "height": 2000
     },
@@ -41,18 +41,18 @@
     },
     {
       "icon": "leaf",
-      "title": "Made by small workshops",
-      "body": "Natural materials, made in small batches."
+      "title": "Curated artisan workshops",
+      "body": "Natural clay, handloom cotton, and brass crafted in small batches."
     },
     {
       "icon": "refresh",
-      "title": "Easy returns",
-      "body": "Changed your mind? Return unused items within 14 days."
+      "title": "Easy 14-day returns",
+      "body": "Changed your mind? Return unused pieces within 14 days."
     },
     {
       "icon": "shield",
       "title": "Cash on delivery",
-      "body": "Pay when your order arrives."
+      "body": "Inspect your parcel and pay safely when it arrives."
     }
   ]
 }

@@ -27,13 +27,13 @@ class PublicCatalogApiTests(TestCase):
             "paymentMethods",
             "countries",
         }
-        assert store["name"] == "Aurelo"
+        assert store["name"] == "Karughor"
         assert store["currency"] == "BDT"
         assert [method["id"] for method in store["shippingMethods"]] == ["standard", "express"]
         assert [method["id"] for method in store["paymentMethods"]] == ["cod", "bkash", "card"]
 
         home = self.client.get("/v1/content/home").json()
-        assert home["hero"]["headline"] == "Made slowly. Kept for years."
+        assert home["hero"]["headline"] == "Crafted in Bengal. Built to keep."
         assert home["featuredCategorySlugs"] == ["ceramics", "linen", "lighting", "bags"]
 
     def test_categories_have_live_product_counts(self) -> None:

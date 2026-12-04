@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.conf import settings
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -12,6 +13,7 @@ from storefront.presenters import present_customer
 from storefront.services import accounts
 from storefront.services import cart as cart_service
 from storefront.services import identity
+from storefront.services.webhooks import customer_upserted_payload, enqueue_outbox_event
 from storefront.views import StorefrontAPIView
 
 
@@ -37,7 +39,15 @@ class RegisterView(StorefrontAPIView):
     def post(self, request: Request) -> Response:
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        customer = accounts.register(serializer.validated_data)
+        with transaction.atomic():
+            customer = accounts.register(serializer.validated_data)
+            enqueue_outbox_event(
+                event_type="customer.upserted",
+                aggregate_type="customer",
+                aggregate_id=customer.public_id,
+                data=customer_upserted_payload(customer),
+                occurred_at=customer.created_at,
+            )
         token = identity.issue_token(customer)
         cart_service.merge_guest_cart(
             customer, request.COOKIES.get(settings.STOREFRONT["CART_COOKIE"])

@@ -75,6 +75,6 @@ class ServeMediaView(APIView):
 
     def get(self, request: Request, media_id: str):
         media = Media.objects.filter(public_id=media_id).first()
-        if media is None or not media.file:
+        if media is None or not media.file or not media.file.storage.exists(media.file.name):
             raise StorefrontError(404, "NOT_FOUND", "Media not found.")
         return FileResponse(media.file.open("rb"), content_type=media.content_type)

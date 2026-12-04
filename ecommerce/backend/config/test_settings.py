@@ -12,3 +12,5 @@ DATABASES = {
         "NAME": ":memory:",
     }
 }
+
+STOREFRONT_ASYNC_WEBHOOK_DISPATCH = False

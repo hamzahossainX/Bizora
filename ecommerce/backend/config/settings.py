@@ -124,6 +124,7 @@ DATABASES: dict[str, dict] = {
 }
 
 _database_url = os.environ.get("DATABASE_URL", "").strip()
+_db_schema = os.environ.get("STOREFRONT_DB_SCHEMA", "").strip()
 if _database_url:
     _parsed = urlsplit(_database_url)
     if (
@@ -133,6 +134,9 @@ if _database_url:
     ):
         raise ImproperlyConfigured("DATABASE_URL must be a valid PostgreSQL connection URI.")
     _db_name = unquote(_parsed.path.lstrip("/"))
+    _pg_options = dict(parse_qsl(_parsed.query))
+    if _db_schema and "options" not in _pg_options:
+        _pg_options["options"] = f"-c search_path={_db_schema}"
     DATABASES["default"] = {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": _db_name,
@@ -140,7 +144,7 @@ if _database_url:
         "PASSWORD": unquote(_parsed.password or ""),
         "HOST": _parsed.hostname,
         "PORT": str(_parsed.port or 5432),
-        "OPTIONS": dict(parse_qsl(_parsed.query)),
+        "OPTIONS": _pg_options,
         "TEST": {
             # Supabase users usually cannot CREATE DATABASE. Point this at a
             # pre-created empty database when running tests against PostgreSQL.
@@ -148,14 +152,15 @@ if _database_url:
         },
     }
 elif os.environ.get("POSTGRES_DB"):
+    _pg_options = {"options": f"-c search_path={_db_schema}"} if _db_schema else {}
     DATABASES["default"] = {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("POSTGRES_DB", "aurelo_store"),
+        "NAME": os.environ.get("POSTGRES_DB", "karughor_store"),
         "USER": os.environ.get("POSTGRES_USER", "postgres"),
         "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
         "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-        "OPTIONS": {},
+        "OPTIONS": _pg_options,
     }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -207,3 +212,14 @@ BACKOFFICE = {
     "MAX_LOGIN_ATTEMPTS": 5,
     "LOGIN_WINDOW_SECONDS": 60,
 }
+
+# Bizora transactional outbox webhook configuration
+BIZORA_WEBHOOK_URL = os.environ.get("BIZORA_WEBHOOK_URL", "").strip()
+BIZORA_WEBHOOK_SECRET = os.environ.get("BIZORA_WEBHOOK_SECRET", "").strip()
+BIZORA_WEBHOOK_TIMEOUT_SECONDS = _env_int("BIZORA_WEBHOOK_TIMEOUT_SECONDS", 15)
+BIZORA_WEBHOOK_MAX_ATTEMPTS = _env_int("BIZORA_WEBHOOK_MAX_ATTEMPTS", 5)
+STOREFRONT_ASYNC_WEBHOOK_DISPATCH = _env_flag("STOREFRONT_ASYNC_WEBHOOK_DISPATCH", default=True)
+STOREFRONT_PUBLIC_BASE_URL = os.environ.get("STOREFRONT_PUBLIC_BASE_URL", "").strip()
+STOREFRONT_EXTERNAL_ACCOUNT_ID = os.environ.get(
+    "STOREFRONT_EXTERNAL_ACCOUNT_ID", "karughor-default"
+).strip()
