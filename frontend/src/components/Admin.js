@@ -58,6 +58,7 @@ import KnowledgeBase from './KnowledgeBase'
 import SimulationSandbox from './SimulationSandbox'
 import { FailedRecordsList, WebhooksList } from './IntegrationRecordLists'
 import TrackingIntegration from './TrackingIntegration'
+import StorefrontSync from './StorefrontSync'
 import ConfigViewNav from './ConfigViewNav'
 import ConfigSectionsEditor from './ConfigSectionsEditor'
 import ConfigRulesPolicies from './ConfigRulesPolicies'
@@ -778,6 +779,13 @@ export default function Admin({
             >
               Tracking
             </button>
+            <button
+              type="button"
+              className={`admin-subnav-btn ${integrationsSubTab === 'storefront' ? 'is-active' : ''}`}
+              onClick={() => setIntegrationsSubTab('storefront')}
+            >
+              Storefront Sync
+            </button>
           </div>
 
           {/* Sub-view: Connections */}
@@ -907,6 +915,7 @@ export default function Admin({
           {integrationsSubTab === 'tracking' && (
             <TrackingIntegration businessId={businessId} role={business?.role} />
           )}
+          {integrationsSubTab === 'storefront' && <StorefrontSync businessId={businessId} />}
         </div>
       )}
 
