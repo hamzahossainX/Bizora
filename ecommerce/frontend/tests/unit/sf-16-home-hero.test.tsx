@@ -42,13 +42,13 @@ describe('SF-16 Home hero and category tiles', () => {
     render(<Hero hero={home.hero} />);
 
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('Made slowly. Kept for years.');
+    expect(heading).toHaveTextContent('Crafted in Bengal. Built to keep.');
 
-    const ctaLink = screen.getByRole('link', { name: /shop the collection/i });
+    const ctaLink = screen.getByRole('link', { name: /explore collection/i });
     expect(ctaLink).toHaveAttribute('href', '/shop');
 
     const image = screen.getByAltText(
-      'Stoneware mugs and a linen throw on an oak table in morning light',
+      'Karughor handcrafted stoneware mugs, woven linen throw, and table lamp in warm morning light',
     );
     expect(image).toBeInTheDocument();
   });

@@ -57,7 +57,7 @@ export function Sidebar() {
             href="/admin"
             className="flex items-center gap-2 font-display text-title font-semibold text-fg focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
           >
-            <span>Aurelo</span>
+            <span>Karughor</span>
             {!sidebarCollapsed && <Badge variant="accent">Admin</Badge>}
           </Link>
 

@@ -108,3 +108,23 @@
   letter-spacing: var(--text-label--letter-spacing);
   text-transform: uppercase;
 }
+
+@utility glass-panel {
+  background-color: color-mix(in srgb, var(--aur-surface) 80%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--aur-border) 70%, transparent);
+}
+
+@utility glass-card {
+  background-color: color-mix(in srgb, var(--aur-surface) 85%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--aur-border) 60%, transparent);
+}
+
+@utility glow-accent {
+  box-shadow: 0 0 24px -6px color-mix(in srgb, var(--aur-accent) 25%, transparent);
+}
+
+@utility border-glow {
+  border-color: color-mix(in srgb, var(--aur-accent) 40%, var(--aur-border));
+}

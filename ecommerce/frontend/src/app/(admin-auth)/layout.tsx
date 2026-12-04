@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'Sign in — Aurelo Admin',
+    absolute: 'Sign in — Karughor Admin',
   },
   robots: {
     index: false,

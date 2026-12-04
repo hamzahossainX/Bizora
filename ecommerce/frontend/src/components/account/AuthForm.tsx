@@ -173,7 +173,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             <div className="lg:col-span-5 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-surface-2 border border-border text-caption font-medium text-fg">
                 <Sparkles size={14} className="text-accent" />
-                <span>Join the Bizora Community</span>
+                <span>Join the Karughor Community</span>
               </div>
 
               <div className="space-y-3">
@@ -351,7 +351,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                   </div>
 
                   <p className="text-caption text-fg-muted text-center leading-normal">
-                    By creating an account, you agree to Bizora&apos;s{' '}
+                    By creating an account, you agree to Karughor&apos;s{' '}
                     <Link href="/about" className="underline hover:text-fg">
                       Terms
                     </Link>{' '}

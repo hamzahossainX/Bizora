@@ -3,8 +3,8 @@ import { AdminShell } from '@/components/admin/shell/AdminShell';
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'Dashboard — Aurelo Admin',
-    template: '%s — Aurelo Admin',
+    absolute: 'Dashboard — Karughor Admin',
+    template: '%s — Karughor Admin',
   },
   robots: {
     index: false,

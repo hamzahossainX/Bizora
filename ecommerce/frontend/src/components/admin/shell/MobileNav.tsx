@@ -69,7 +69,9 @@ export function MobileNav() {
                 <div>
                   <div className="flex h-16 items-center justify-between border-b border-border px-4">
                     <div className="flex items-center gap-2">
-                      <span className="font-display text-title font-semibold text-fg">Aurelo</span>
+                      <span className="font-display text-title font-semibold text-fg">
+                        Karughor
+                      </span>
                       <Badge variant="accent">Admin</Badge>
                     </div>
                     <RadixDialog.Close asChild>

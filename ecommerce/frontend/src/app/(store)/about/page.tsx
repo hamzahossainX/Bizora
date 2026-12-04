@@ -4,9 +4,9 @@ import { Sparkles, Heart, ShieldCheck, Leaf, Layers, ArrowRight, CheckCircle2 } 
 import { Container } from '@/components/ui/Container';
 
 export const metadata: Metadata = {
-  title: 'About Bizora — Handcrafted Objects for Mindful Living',
+  title: 'About Karughor — Handcrafted Objects for Mindful Living',
   description:
-    'Bizora bridges the rich heritage of Bengal craftsmanship with thoughtful, minimalist modern living. Discover our artisanal journey, ethical commitment, and quality promise.',
+    'Karughor bridges the rich heritage of Bengal craftsmanship with thoughtful, minimalist modern living. Discover our artisanal journey, ethical commitment, and quality promise.',
 };
 
 export default function AboutPage() {
@@ -23,7 +23,7 @@ export default function AboutPage() {
               Home
             </Link>
             <span>/</span>
-            <span className="text-fg font-medium">About Bizora</span>
+            <span className="text-fg font-medium">About Karughor</span>
           </nav>
         </Container>
       </div>
@@ -42,9 +42,9 @@ export default function AboutPage() {
           </h1>
 
           <p className="text-body-lg text-fg-muted leading-relaxed font-sans max-w-2xl mx-auto">
-            Bizora was created out of a desire for enduring, tactile simplicity. We curate and craft
-            everyday lifestyle essentials designed to age with grace, honoring the human hands that
-            shaped them.
+            Karughor was created out of a desire for enduring, tactile simplicity. We curate and
+            craft everyday lifestyle essentials designed to age with grace, honoring the human hands
+            that shaped them.
           </p>
 
           <div className="pt-2 flex flex-wrap justify-center gap-4">
@@ -66,7 +66,7 @@ export default function AboutPage() {
             <div className="lg:col-span-6 space-y-6">
               <div className="space-y-3">
                 <span className="text-caption font-bold tracking-wider text-accent uppercase">
-                  The Bizora Story
+                  The Karughor Story
                 </span>
                 <h2 className="font-display text-display-sm sm:text-display-md text-fg font-medium">
                   Bridging Ancient Heritage with Contemporary Spaces
@@ -75,7 +75,7 @@ export default function AboutPage() {
 
               <div className="space-y-4 text-body text-fg-muted leading-relaxed font-sans">
                 <p>
-                  In a world dominated by mass production and disposable goods, Bizora stands for
+                  In a world dominated by mass production and disposable goods, Karughor stands for
                   deliberate stillness. We partner with multi-generational master craftspeople
                   across Bengal—from rural potters working with riverbed terracotta to brass
                   artisans hammering metal with centuries-old precision.
@@ -115,7 +115,7 @@ export default function AboutPage() {
             <div className="lg:col-span-6">
               <div className="rounded-2xl border border-border bg-surface p-8 sm:p-10 shadow-card space-y-6">
                 <h3 className="font-display text-title font-semibold text-fg border-b border-border pb-4">
-                  Why Customers Love Bizora
+                  Why Customers Love Karughor
                 </h3>
 
                 <ul className="space-y-4">
@@ -185,7 +185,7 @@ export default function AboutPage() {
               Our Core Principles
             </span>
             <h2 className="font-display text-display-sm sm:text-display-md text-fg font-medium">
-              Four Pillars of Bizora
+              Four Pillars of Karughor
             </h2>
             <p className="text-body text-fg-muted">
               Every creation, collaboration, and customer interaction is guided by our four
