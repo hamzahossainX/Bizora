@@ -131,7 +131,15 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
 
   const handleBlur = (name: keyof CheckoutFormValues) => {
     const err = validateField(name, values, store);
-    setErrors((prev) => ({ ...prev, [name]: err }));
+    setErrors((prev) => {
+      if (!err) {
+        if (!(name in prev)) return prev;
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      }
+      return { ...prev, [name]: err };
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -270,7 +278,7 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
     }
   };
 
-  const hasErrors = Object.keys(errors).length > 0;
+  const hasErrors = CHECKOUT_FIELDS.some((k) => Boolean(errors[k]));
   const totalStr = quote ? formatMoney(quote.total) : '';
 
   if (!cart) return null;

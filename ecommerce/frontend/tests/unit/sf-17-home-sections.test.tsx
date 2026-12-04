@@ -66,7 +66,7 @@ describe('SF-17 Home page sections', () => {
     render(<EditorialBand editorial={home.editorial} />);
 
     expect(
-      screen.getByRole('heading', { name: 'Every Ondo mug starts as 400 grams of clay' }),
+      screen.getByRole('heading', { name: 'Every Ondo mug starts as 400 grams of river clay' }),
     ).toBeInTheDocument();
 
     const ctaLink = screen.getByRole('link', { name: /shop ceramics/i });

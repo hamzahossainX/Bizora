@@ -126,6 +126,19 @@ describe('SF-27 Checkout page', () => {
     });
   });
 
+  it('does not show error summary when blurring empty optional fields', async () => {
+    render(<CheckoutForm store={store} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Place order — ৳3,129' })).toBeInTheDocument();
+    });
+
+    fireEvent.blur(screen.getByLabelText(/Apartment, suite, unit/i));
+    fireEvent.blur(screen.getByLabelText(/Order note/i));
+
+    expect(screen.queryByText('Please fix these fields:')).not.toBeInTheDocument();
+  });
+
   it('submits valid values, calls placeOrder, resets cart, and redirects', async () => {
     mockPlaceOrder.mockResolvedValueOnce({
       order: {
