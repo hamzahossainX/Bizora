@@ -19,6 +19,7 @@ from storefront.models import Cart, CheckoutIdempotency, Order, OrderLine, Shipp
 from storefront.presenters import image, money, present_cart, present_order
 from storefront.services import cart as cart_service
 from storefront.services.pricing import calculate_tax, get_store
+from storefront.services.webhooks import enqueue_outbox_event, order_placed_payload
 
 
 def request_hash(body: dict[str, Any]) -> str:
@@ -210,6 +211,13 @@ def place_order(request: Any, body: dict[str, Any], idempotency_key: str) -> dic
         status=201,
         order=order,
         expires_at=timezone.now() + timedelta(hours=24),
+    )
+    enqueue_outbox_event(
+        event_type="order.placed",
+        aggregate_type="order",
+        aggregate_id=order.public_id,
+        data=order_placed_payload(order),
+        occurred_at=order.placed_at,
     )
     return response_body
 

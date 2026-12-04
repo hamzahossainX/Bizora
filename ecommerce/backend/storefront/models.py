@@ -374,3 +374,39 @@ class LoginAttempt(models.Model):
     class Meta:
         db_table = "storefront_login_attempt"
         indexes = [models.Index(fields=["email", "occurred_at"], name="sf_login_email_time_idx")]
+
+
+class OutboxEvent(models.Model):
+    """Transactional outbox entry guaranteeing at-least-once webhook delivery to Bizora."""
+
+    STATUS_PENDING = "pending"
+    STATUS_DELIVERED = "delivered"
+    STATUS_FAILED = "failed"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_DELIVERED, "Delivered"),
+        (STATUS_FAILED, "Failed"),
+    ]
+
+    event_id = models.CharField(max_length=120, unique=True)
+    event_type = models.CharField(max_length=64, db_index=True)
+    aggregate_type = models.CharField(max_length=32)
+    aggregate_id = models.CharField(max_length=100)
+    payload = models.JSONField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.TextField(blank=True, default="")
+    next_attempt_at = models.DateTimeField(db_index=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "storefront_outbox_event"
+        indexes = [
+            models.Index(fields=["status", "next_attempt_at"], name="sf_outbox_status_next_idx"),
+        ]
+        ordering = ["created_at", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.event_type} ({self.event_id})"

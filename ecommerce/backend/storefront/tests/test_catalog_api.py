@@ -27,7 +27,7 @@ class PublicCatalogApiTests(TestCase):
             "paymentMethods",
             "countries",
         }
-        assert store["name"] == "Aurelo"
+        assert store["name"] == "Karughor"
         assert store["currency"] == "BDT"
         assert [method["id"] for method in store["shippingMethods"]] == ["standard", "express"]
         assert [method["id"] for method in store["paymentMethods"]] == ["cod", "bkash", "card"]

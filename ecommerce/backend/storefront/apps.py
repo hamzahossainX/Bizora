@@ -4,4 +4,4 @@ from django.apps import AppConfig
 class StorefrontConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "storefront"
-    verbose_name = "Aurelo Storefront"
+    verbose_name = "Karughor Storefront"
