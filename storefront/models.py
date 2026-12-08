@@ -283,3 +283,51 @@ class StorefrontVariant(models.Model):
         if available <= LOW_STOCK_THRESHOLD:
             return "low_stock"
         return "in_stock"
+
+
+class CustomerAccount(models.Model):
+    """Storefront login for a canonical ``app.Customer`` (one account per email per business)."""
+
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    customer = models.ForeignKey("app.Customer", on_delete=models.PROTECT, related_name="storefront_accounts")
+    public_id = models.CharField(max_length=64)
+    email = models.EmailField(max_length=254)
+    first_name = models.CharField(max_length=60)
+    last_name = models.CharField(max_length=60)
+    password = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "storefront_customer_account"
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["business", "email"], name="sfc_account_business_email_uniq"),
+            models.UniqueConstraint(fields=["business", "public_id"], name="sfc_account_business_pid_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return self.email
+
+
+class CustomerSession(models.Model):
+    account = models.ForeignKey(CustomerAccount, on_delete=models.CASCADE, related_name="sessions")
+    jti = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "storefront_customer_session"
+        indexes = [models.Index(fields=["account", "expires_at"], name="sfc_session_account_exp_idx")]
+
+
+class LoginAttempt(models.Model):
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    email = models.EmailField(max_length=254)
+    successful = models.BooleanField(default=False)
+    occurred_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "storefront_login_attempt"
+        indexes = [models.Index(fields=["business", "email", "occurred_at"], name="sfc_login_email_time_idx")]

@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import APIView
 
+from storefront.auth import StorefrontAuthentication
 from storefront.errors import StorefrontError, api_exception_handler, new_request_id
 from storefront.tenancy import resolve_store
 from storefront.throttling import AuthThrottle, ReadThrottle, WriteThrottle
@@ -29,7 +30,7 @@ class StorefrontAPIView(APIView):
     """
 
     permission_classes = [AllowAny]
-    authentication_classes: list = []
+    authentication_classes = [StorefrontAuthentication]
     renderer_classes = [JSONRenderer]
     parser_classes = [JSONParser]
     auth_throttled = False

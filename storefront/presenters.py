@@ -173,3 +173,13 @@ def present_facets(
             else None
         ),
     }
+
+
+def present_customer(account: Any) -> dict[str, Any]:
+    return {
+        "id": account.public_id,
+        "email": account.email,
+        "firstName": account.first_name,
+        "lastName": account.last_name,
+        "createdAt": iso(account.created_at),
+    }
