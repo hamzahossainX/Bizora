@@ -126,3 +126,88 @@ export function attributionRows(data) {
     })),
   }
 }
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function dayLabel(bucket) {
+  const [, month, day] = String(bucket).split('-')
+  return `${Number(day)} ${SHORT_MONTHS[Number(month) - 1] || ''}`.trim()
+}
+
+/**
+ * Real order / revenue / audit activity per bucket for the selected reporting period.
+ * day → last 24 hours, week & rolling7 → last 7 days, month → this calendar month, rolling30 → 30 days.
+ */
+export function trendPoints(data, period = 'month') {
+  const trends = data?.trends
+  if (trends?.status !== 'AVAILABLE') return []
+  if (period === 'day') {
+    return (trends.hourly || []).map((p) => ({ ...p, date: `${String(p.bucket).slice(11, 16)}` }))
+  }
+  const daily = trends.daily || []
+  let points = daily
+  if (period === 'week' || period === 'rolling7') points = daily.slice(-7)
+  if (period === 'month' && daily.length) {
+    const month = String(daily[daily.length - 1].bucket).slice(0, 7)
+    points = daily.filter((p) => String(p.bucket).startsWith(month))
+  }
+  return points.map((p) => ({ ...p, date: dayLabel(p.bucket) }))
+}
+
+export function channelRows(data) {
+  const block = data?.channels
+  if (block?.status !== 'AVAILABLE') {
+    return { available: false, reason: block?.reason || 'No customer touchpoints are recorded yet.', rows: [] }
+  }
+  return {
+    available: true,
+    total: block.total,
+    rows: (block.channels || []).map((c) => ({
+      category: c.label,
+      count: c.count,
+      value: Math.round(c.share * 1000) / 10,
+    })),
+  }
+}
+
+function countCard(count, noun, emptyText) {
+  const n = Number(count) || 0
+  return n > 0
+    ? { status: 'ACTIVE', statusLabel: 'Recording', desc: `${n.toLocaleString('en-US')} ${noun} recorded.` }
+    : { status: 'INACTIVE', statusLabel: 'No data yet', desc: emptyText }
+}
+
+/** Per-domain cards built from stored record counts and connections, never assumed "Operational". */
+export function domainHealthCards(data) {
+  const counts = data?.canonical_counts || {}
+  const signals = Object.fromEntries((data?.business_health?.signals || []).map((s) => [s.key, s]))
+  const connections = data?.intelligence?.freshness?.connections || []
+  const courier = connections.find((c) => /steadfast|courier|pathao|redx/i.test(`${c.source} ${c.name}`))
+
+  const support = countCard(counts.conversations, 'conversations', 'No customer conversations recorded yet.')
+  const urgent = signals.open_conversations?.detail?.urgent
+  if (support.status === 'ACTIVE' && signals.open_conversations) {
+    support.desc += ` ${signals.open_conversations.value} unresolved${urgent ? `, ${urgent} urgent` : ''}.`
+    if (urgent) Object.assign(support, { status: 'PENDING', statusLabel: 'Needs attention' })
+  }
+
+  const shipments = countCard(counts.shipments, 'shipments', 'No shipments recorded yet.')
+  if (!courier) {
+    shipments.desc += ' No courier connection is configured; tracking updates are not received automatically.'
+  } else if (courier.is_mock || courier.status !== 'CONNECTED') {
+    shipments.desc += ` Courier connection "${courier.name}" is ${courier.is_mock ? 'a mock' : courier.status.toLowerCase()}.`
+  } else {
+    shipments.desc += ` Courier connection "${courier.name}" is live.`
+  }
+
+  return [
+    { id: 'commerce', name: 'Commerce & Orders', authority: 'Core Ledger (Deterministic)',
+      ...countCard(counts.orders, 'orders', 'No orders recorded yet.') },
+    { id: 'payments', name: 'Payments & Billing', authority: 'Financial Ledger',
+      ...countCard(counts.payments, 'payments', 'No payments recorded yet.') },
+    { id: 'support', name: 'Customer Support', authority: 'Support Queue & Triage', ...support },
+    { id: 'shipments', name: 'Shipments & Logistics', authority: 'Carrier Dispatch', ...shipments },
+    { id: 'identity', name: 'Identity Resolution', authority: 'Customer 360 Engine',
+      ...countCard(counts.customers, 'customer profiles', 'No customers recorded yet.') },
+  ]
+}

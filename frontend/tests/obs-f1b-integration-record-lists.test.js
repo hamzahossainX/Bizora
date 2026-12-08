@@ -16,7 +16,7 @@ import {
 } from '../src/lib/observability/records.js'
 
 test('constants: RECORD_KINDS, FAILED_RECORD_STATUSES, WEBHOOK_STATUSES, page size, preview chars (OBS-F1b)', () => {
-  assert.deepEqual(RECORD_KINDS, ['failed-records', 'webhooks'])
+  assert.deepEqual(RECORD_KINDS, ['failed-records', 'webhooks', 'syncs'])
   assert.deepEqual(FAILED_RECORD_STATUSES, ['OPEN', 'REVIEWING', 'RETRYING', 'RESOLVED', 'IGNORED'])
   assert.deepEqual(WEBHOOK_STATUSES, ['RECEIVED', 'ROUTING', 'PROCESSED', 'FAILED', 'REJECTED'])
   assert.equal(RECORD_PAGE_SIZE, 25)
@@ -340,4 +340,16 @@ test('source checks: Admin.js integration (OBS-F1b)', () => {
     !code.includes('No inbound webhook traffic'),
     'Admin.js must no longer contain No inbound webhook traffic',
   )
+})
+
+test('syncs: path validates sync statuses and rows normalize counters (OBS-F1b)', async () => {
+  const { recordListPath: path, normalizeRecordPage: normalize, SYNC_STATUSES } = await import('../src/lib/observability/records.js')
+  assert.deepEqual([...SYNC_STATUSES], ['PENDING', 'RUNNING', 'COMPLETED', 'PARTIAL', 'FAILED'])
+  assert.match(path(3, 'syncs', { status: 'FAILED' }), /observability\/syncs\/\?page=1&page_size=25&status=FAILED$/)
+  assert.throws(() => path(3, 'syncs', { status: 'PROCESSED' }))
+  const page = normalize({ count: 1, results: [{ id: 7, connection_id: 2, entity_type: 'ORDER', status: 'PARTIAL',
+    records_received: 10, records_succeeded: 8, records_failed: 2, stalled: false, started_at: '2026-12-01T00:00:00Z' }] }, 'syncs')
+  assert.equal(page.total, 1)
+  assert.deepEqual([page.rows[0].recordsReceived, page.rows[0].recordsSucceeded, page.rows[0].recordsFailed], [10, 8, 2])
+  assert.equal(page.rows[0].payloadId, null)
 })

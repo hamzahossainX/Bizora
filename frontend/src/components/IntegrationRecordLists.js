@@ -9,6 +9,7 @@ import {
   RECORD_PAGE_SIZE,
   FAILED_RECORD_STATUSES,
   WEBHOOK_STATUSES,
+  SYNC_STATUSES,
   recordListPath,
   normalizeRecordPage,
   canOpenPayload,
@@ -287,6 +288,74 @@ export function WebhooksList({ businessId, role, timezone }) {
       columns={columns}
       emptyTitle="No webhook deliveries"
       emptyDescription="The server lists no inbound webhook deliveries for this filter."
+      businessId={businessId}
+      role={role}
+      timezone={timezone}
+    />
+  )
+}
+
+export function SyncsList({ businessId, role, timezone, onRetry }) {
+  const columns = [
+    {
+      key: 'startedAt',
+      label: 'Started',
+      render: (row) => dateTime(row.startedAt, timezone) || '—',
+    },
+    {
+      key: 'resource',
+      label: 'Resource',
+      render: (row) => (
+        <span>
+          <span className="font-mono">{row.entityType || '—'}</span>
+          {row.connectionId ? <span> · connection #{row.connectionId}</span> : null}
+        </span>
+      ),
+    },
+    {
+      key: 'type',
+      label: 'Type',
+      render: (row) => [enumLabel(row.syncType), enumLabel(row.trigger)].filter((v) => v && v !== '—').join(' · ') || '—',
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (row) => <StatusChip status={row.stalled ? 'STALLED' : row.status} />,
+    },
+    {
+      key: 'records',
+      label: 'Received / OK / Failed',
+      render: (row) => (
+        <span className="font-mono">
+          {row.recordsReceived ?? '—'} / {row.recordsSucceeded ?? '—'} / {row.recordsFailed ?? '—'}
+        </span>
+      ),
+    },
+    ...(onRetry
+      ? [
+          {
+            key: 'retry',
+            label: '',
+            render: (row) =>
+              row.status === 'FAILED' || row.status === 'PARTIAL' ? (
+                <Button variant="outline" size="sm" onClick={() => onRetry(row.id)}>
+                  Retry Sync
+                </Button>
+              ) : null,
+          },
+        ]
+      : []),
+  ]
+
+  return (
+    <RecordListShared
+      title="Sync runs"
+      subtitle="Integration sync runs recorded by the server, newest first."
+      kind="syncs"
+      statuses={SYNC_STATUSES}
+      columns={columns}
+      emptyTitle="No sync runs"
+      emptyDescription="No integration sync has been recorded for this filter. Direct storefront orders are written live and do not create sync runs."
       businessId={businessId}
       role={role}
       timezone={timezone}

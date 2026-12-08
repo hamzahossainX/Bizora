@@ -52,11 +52,12 @@ import {
 } from './ui'
 import { dateTime, relativeTime } from '../lib/format/index.js'
 import { clientApi, newIdempotencyKey } from '../lib/clientApi'
+import { MANAGER_ROLES } from '../lib/catalog'
 import { operationBody, describeAttempt, operationErrorText } from '../lib/observability/operations'
 import DialyraTelephony from './DialyraTelephony'
 import KnowledgeBase from './KnowledgeBase'
 import SimulationSandbox from './SimulationSandbox'
-import { FailedRecordsList, WebhooksList } from './IntegrationRecordLists'
+import { FailedRecordsList, WebhooksList, SyncsList } from './IntegrationRecordLists'
 import TrackingIntegration from './TrackingIntegration'
 import StorefrontSync from './StorefrontSync'
 import ConfigViewNav from './ConfigViewNav'
@@ -846,58 +847,12 @@ export default function Admin({
 
           {/* Sub-view: Syncs */}
           {integrationsSubTab === 'syncs' && (
-            <div className="stack-sm">
-              <DataTable
-                rows={[
-                  {
-                    id: 1,
-                    provider: 'Simulated commerce',
-                    resource: 'products',
-                    status: 'COMPLETED',
-                    items_synced: 42,
-                    started_at: '2026-11-10T13:36:46Z',
-                  },
-                ]}
-                columns={[
-                  {
-                    key: 'provider',
-                    label: 'Provider',
-                    render: (row) => <span className="font-semibold">{row.provider}</span>,
-                  },
-                  {
-                    key: 'resource',
-                    label: 'Resource',
-                    render: (row) => <span className="font-mono">{row.resource}</span>,
-                  },
-                  {
-                    key: 'status',
-                    label: 'Sync Status',
-                    render: (row) => <StatusChip status={row.status} size="sm" />,
-                  },
-                  {
-                    key: 'items_synced',
-                    label: 'Items Synced',
-                    align: 'right',
-                    render: (row) => <span className="font-mono">{row.items_synced}</span>,
-                  },
-                  {
-                    key: 'started_at',
-                    label: 'Started At',
-                    render: (row) => <span className="text-caption">{dateTime(row.started_at)}</span>,
-                  },
-                  {
-                    key: 'actions',
-                    label: '',
-                    align: 'right',
-                    render: (row) => (
-                      <Button variant="outline" size="sm" onClick={() => setSelectedSyncId(row.id)}>
-                        Retry Sync
-                      </Button>
-                    ),
-                  },
-                ]}
-              />
-            </div>
+            <SyncsList
+              businessId={businessId}
+              role={business?.role}
+              timezone={business?.timezone}
+              onRetry={MANAGER_ROLES.has(business?.role) ? setSelectedSyncId : undefined}
+            />
           )}
 
           {/* Sub-view: Failed Records */}

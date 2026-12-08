@@ -1,9 +1,10 @@
 import { businessApiPath } from '../catalog.js'
 import { canViewPayloads } from './payloads.js'
 
-export const RECORD_KINDS = Object.freeze(['failed-records', 'webhooks'])
+export const RECORD_KINDS = Object.freeze(['failed-records', 'webhooks', 'syncs'])
 export const FAILED_RECORD_STATUSES = Object.freeze(['OPEN', 'REVIEWING', 'RETRYING', 'RESOLVED', 'IGNORED'])
 export const WEBHOOK_STATUSES = Object.freeze(['RECEIVED', 'ROUTING', 'PROCESSED', 'FAILED', 'REJECTED'])
+export const SYNC_STATUSES = Object.freeze(['PENDING', 'RUNNING', 'COMPLETED', 'PARTIAL', 'FAILED'])
 export const RECORD_PAGE_SIZE = 25
 export const MESSAGE_PREVIEW_CHARS = 160
 
@@ -20,7 +21,8 @@ export function recordListPath(businessId, kind, { page = 1, pageSize = RECORD_P
 
   const hasStatus = typeof status === 'string' && status.trim() !== ''
   if (hasStatus) {
-    const allowed = kind === 'failed-records' ? FAILED_RECORD_STATUSES : WEBHOOK_STATUSES
+    const allowed =
+      kind === 'failed-records' ? FAILED_RECORD_STATUSES : kind === 'syncs' ? SYNC_STATUSES : WEBHOOK_STATUSES
     if (!allowed.includes(status)) {
       throw new Error(`Unsupported status: ${status}`)
     }
@@ -68,6 +70,24 @@ export function normalizeRecordPage(data, kind) {
         status: typeof item.status === 'string' ? item.status : null,
         payloadId,
         lastSeenAt: typeof item.last_seen_at === 'string' ? item.last_seen_at : null,
+      }
+    }
+
+    if (kind === 'syncs') {
+      const count = (value) => (typeof value === 'number' && Number.isInteger(value) ? value : null)
+      return {
+        id: item.id,
+        connectionId: count(item.connection_id),
+        entityType: typeof item.entity_type === 'string' ? item.entity_type : null,
+        syncType: typeof item.sync_type === 'string' ? item.sync_type : null,
+        trigger: typeof item.trigger === 'string' ? item.trigger : null,
+        status: typeof item.status === 'string' ? item.status : null,
+        recordsReceived: count(item.records_received),
+        recordsSucceeded: count(item.records_succeeded),
+        recordsFailed: count(item.records_failed),
+        stalled: item.stalled === true,
+        startedAt: typeof item.started_at === 'string' ? item.started_at : null,
+        payloadId: null,
       }
     }
 

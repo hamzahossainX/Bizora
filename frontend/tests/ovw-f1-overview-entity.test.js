@@ -285,6 +285,6 @@ test('source checks: Overview.js integration (OVW-F1)', () => {
 
   // Keep existing invariants
   assert.ok(code.includes('kpiTiles('), 'Must render executive KPIs through live kpiTiles (which keep unavailableOwner)')
-  assert.ok(code.includes('SIMULATED'), 'Must retain SIMULATED')
+  assert.ok(!code.includes('SimulatedBadge'), 'Overview shows recorded data only; no simulated badge')
   assert.ok(code.includes("activeTab === 'health'"), 'Must retain activeTab === health')
 })

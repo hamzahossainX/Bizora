@@ -66,5 +66,7 @@ test('overview component contains no hardcoded hex colors and enforces token sty
   assert.ok(content.includes('kpiTiles('), 'Executive KPIs must use live metric tiles')
   const live = fs.readFileSync(path.resolve('src/lib/overview/live.js'), 'utf8')
   assert.ok(live.includes('unavailableOwner') && live.includes('unavailableReason'), 'Honest unavailable state missing')
-  assert.ok(content.includes('SIMULATED'), 'Simulated badge missing')
+  // Trends and health come from the API, not invented series or fixed "Operational" cards.
+  assert.ok(content.includes('trendPoints(') && content.includes('domainHealthCards('), 'Live trends/health missing')
+  assert.ok(!content.includes('baseOrders') && !content.includes("statusLabel: 'Operational'"), 'Invented data present')
 })
