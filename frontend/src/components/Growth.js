@@ -49,6 +49,7 @@ import { ChartCard, TrendLine } from './ui/charts'
 import { Timeline } from './ui/Timeline'
 import { money, dateTime, relativeTime, duration } from '../lib/format/index.js'
 import { clientApi } from '../lib/clientApi'
+import WebsiteAnalytics from './WebsiteAnalytics'
 
 // Verified role sets
 const WRITER_ROLES = new Set(['OPERATOR', 'MANAGER', 'OWNER'])
@@ -871,48 +872,8 @@ export default function Growth({
             </div>
           )}
 
-          {/* Sub-view 4: Performance Analytics (D7) */}
-          {websiteSubTab === 'analytics' && (
-            <div className="stack section-gap">
-              <Banner variant="info">
-                <span>
-                  Authoritative web performance models and funnel drop-off metrics are computed by Business
-                  Intelligence provider contracts.
-                </span>
-              </Banner>
-
-              <div className="grid-2">
-                <UnavailableState
-                  owner="Business Intelligence"
-                  reason="Traffic source attribution requires an active provider contract."
-                />
-                <UnavailableState
-                  owner="Business Intelligence"
-                  reason="Conversion funnel modeling requires an active provider contract."
-                />
-                <UnavailableState
-                  owner="Business Intelligence"
-                  reason="Cart abandonment analytics requires an active provider contract."
-                />
-                <UnavailableState
-                  owner="Business Intelligence"
-                  reason="Checkout drop-off telemetry requires an active provider contract."
-                />
-                <UnavailableState
-                  owner="Business Intelligence"
-                  reason="Landing page performance indexing requires an active provider contract."
-                />
-                <UnavailableState
-                  owner="Business Intelligence"
-                  reason="Device experience breakdown requires an active provider contract."
-                />
-                <UnavailableState
-                  owner="Business Intelligence"
-                  reason="Experience friction analysis requires an active provider contract."
-                />
-              </div>
-            </div>
-          )}
+          {/* Sub-view 4: Performance Analytics, calculated from recorded sessions and events */}
+          {websiteSubTab === 'analytics' && <WebsiteAnalytics website={initialWebsite} businessId={businessId} />}
         </div>
       )}
 

@@ -27,7 +27,6 @@ import {
   SeverityChip,
   ConfidenceMeter,
   EmptyState,
-  UnavailableState,
   SourceBadge,
   aiSourceKind,
   Button,
@@ -45,6 +44,7 @@ import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
 import { dateTime, relativeTime } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
 import AiActionExecute from './AiActionExecute'
+import AiAuditTrail from './AiAuditTrail'
 
 export default function AiStudio({
   business = {},
@@ -565,10 +565,7 @@ export default function AiStudio({
       {/* TAB 3: AUDIT TRAIL                                             */}
       {/* ============================================================== */}
       {activeTab === 'audit' && (
-        <UnavailableState
-          owner="AI Intelligence"
-          reason="AI audit log event stream is unmounted; no read route exists."
-        />
+        <AiAuditTrail businessId={businessId} timezone={business?.timezone} />
       )}
     </div>
   )
