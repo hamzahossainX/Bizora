@@ -76,10 +76,7 @@ def generate_suggested_reply(
     llm_output = business.execute_llm_with_timeout(
         prompt=prompt,
         timeout_seconds=15,
-        fallback_response={
-            "content": fallback_text,
-            "confidence": "0.90",
-        },
+        fallback_response={"content": fallback_text},
     )
 
     reply_content = llm_output.get("content", fallback_text)
@@ -95,6 +92,7 @@ def generate_suggested_reply(
         context_reference=support_context,
         customer=customer,
         support_conversation=conversation,
+        llm_output=llm_output,
     )
 
     return {
@@ -104,6 +102,8 @@ def generate_suggested_reply(
         "intent": intent,
         "applied_policies": [p["title"] for p in policies],
         "order_referenced": order.order_number if order else None,
+        "model_name": llm_output.get("model") or "fallback",
+        "provider_status": llm_output.get("provider_status"),
     }
 
 

@@ -632,15 +632,26 @@ class AiIntelligenceFeaturesTests(TransactionTestCase):
     # --------------------------------------------------------------------------
     def test_feature_17_ai_audit_message_and_event_logging(self):
         """Feature 17: Audit trail of AI tokens, models, context snapshots, and cross-service audit events."""
-        result = ask_business_assistant(
-            business=self.business,
-            user_query="Audit check on sales",
-            model_name="gemini-1.5-pro",
-        )
+        answered = {"content": "Sales are steady.", "model": "provider-model-x", "provider_status": "ok",
+                    "prompt_tokens": 40, "completion_tokens": 12, "tokens_used": 52}
+        with patch.object(type(self.business), "execute_llm_with_timeout", return_value=answered):
+            result = ask_business_assistant(
+                business=self.business,
+                user_query="Audit check on sales",
+                model_name="requested-model",
+            )
         msg = AiMessage.objects.get(id=result["message_id"])
-        self.assertEqual(msg.model_name, "gemini-1.5-pro")
+        # The audit records the model that actually answered, not the requested or a preset name.
+        self.assertEqual(msg.model_name, "provider-model-x")
+        self.assertEqual(result["model_name"], "provider-model-x")
+        self.assertEqual(msg.response_metadata["requested_model"], "requested-model")
         self.assertIsNotNone(msg.context_snapshot)
-        self.assertGreater(msg.tokens_used, 0)
+        self.assertEqual(msg.tokens_used, 52)
+
+        fallback = ask_business_assistant(business=self.business, user_query="Audit check without provider")
+        fallback_msg = AiMessage.objects.get(id=fallback["message_id"])
+        self.assertEqual(fallback_msg.model_name, "fallback")
+        self.assertEqual(fallback_msg.tokens_used, 0)
 
         # Audit events from other AI services
         generate_suggested_reply(business=self.business, conversation=self.conversation)

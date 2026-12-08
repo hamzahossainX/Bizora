@@ -37,7 +37,7 @@ def ask_business_assistant(
     conversation_id: int | None = None,
     customer: Customer | None = None,
     intent: str = "business_performance_inquiry",
-    model_name: str = "gemini-1.5-pro",
+    model_name: str | None = None,
 ) -> dict[str, Any]:
     """
     Feature 1: Business Assistant.
@@ -124,25 +124,25 @@ def ask_business_assistant(
     llm_output = business.execute_llm_with_timeout(
         prompt=prompt,
         timeout_seconds=15,
-        fallback_response={
-            "content": fallback_text,
-            "tokens_used": 180,
-        },
+        fallback_response={"content": fallback_text},
     )
 
     answer_content = llm_output.get("content", fallback_text)
     tokens_used = int(llm_output.get("tokens_used", 0) or 0)
+    # Record the model that actually answered ("fallback" when no provider did), never a preset name.
+    answered_by = llm_output.get("model") or "fallback"
 
     # Save assistant message with context snapshot (Feature 17: AI Audit)
     assistant_msg = AiMessage.objects.create(
         ai_conversation=conversation,
         role="ASSISTANT",
         content=answer_content,
-        model=model_name,
+        model=answered_by,
         prompt_tokens=llm_output.get("prompt_tokens", tokens_used),
         completion_tokens=llm_output.get("completion_tokens", 0),
         context_reference=json.loads(json.dumps(context, default=str)),
-        response_metadata={"intent": resolved_intent, "provider_status": llm_output.get("provider_status"), "provider_model": llm_output.get("model")},
+        response_metadata={"intent": resolved_intent, "provider_status": llm_output.get("provider_status"), "provider_model": llm_output.get("model"),
+                           "requested_model": model_name},
     )
 
     # Update conversation last activity
@@ -156,5 +156,6 @@ def ask_business_assistant(
         "grounding_facts": context["active_facts"],
         "open_issues": context["open_issues"],
         "tokens_used": tokens_used,
-        "model_name": model_name,
+        "model_name": answered_by,
+        "provider_status": llm_output.get("provider_status"),
     }
