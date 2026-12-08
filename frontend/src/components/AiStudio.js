@@ -21,14 +21,15 @@ import {
   FileText,
   AlertCircle,
 } from 'lucide-react'
+import { answerModeLabel, answerSources } from '../lib/ai/source.js'
 import {
   DataTable,
   StatusChip,
   SeverityChip,
   ConfidenceMeter,
   EmptyState,
-  UnavailableState,
-  SimulatedBadge,
+  SourceBadge,
+  aiSourceKind,
   Button,
   Dialog,
   Input,
@@ -44,6 +45,7 @@ import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
 import { dateTime, relativeTime } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
 import AiActionExecute from './AiActionExecute'
+import AiAuditTrail from './AiAuditTrail'
 
 export default function AiStudio({
   business = {},
@@ -221,7 +223,7 @@ export default function AiStudio({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                   <Sparkles size={16} className="text-primary" />
                   <span className="font-semibold text-caption text-secondary">ADVISORY SYNTHESIS</span>
-                  <SimulatedBadge />
+                  <SourceBadge kind={aiSourceKind(queryResult.model_name)} detail={queryResult.model_name} />
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
@@ -240,6 +242,34 @@ export default function AiStudio({
 
               {/* Formatted Answer Body */}
               <div className="ai-answer-text">{queryResult.answer || 'No advisory text was returned.'}</div>
+
+              {/* Data sources the answer was grounded in ([S1], [S2] ... citations) */}
+              {answerSources(queryResult.sources).length > 0 && (
+                <div className="ai-grounding-section">
+                  <span className="font-semibold text-caption text-secondary">
+                    SOURCES{answerModeLabel(queryResult.mode) ? ` — ${answerModeLabel(queryResult.mode)}` : ''}
+                  </span>
+                  <div className="stack-sm">
+                    {answerSources(queryResult.sources).map((source) => (
+                      <div
+                        key={source.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'baseline',
+                          gap: 'var(--space-2)',
+                          padding: 'var(--space-2) var(--space-3)',
+                          border: '1px solid var(--color-border)',
+                          borderRadius: 'var(--radius-sm)',
+                        }}
+                      >
+                        <span className="badge badge-outline font-mono text-caption">{source.id}</span>
+                        <span className={`text-body ${source.ok ? '' : 'text-danger'}`}>{source.label}</span>
+                        {source.detail && <span className="text-caption text-muted">{source.detail}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Grounding Facts & Evidence */}
               {queryResult.grounding_facts?.length > 0 && (
@@ -533,7 +563,7 @@ export default function AiStudio({
                                 disabled={reviewNote.trim().length < 3 || reviewBusy}
                                 onClick={() => handleExecuteReview(act.id, 'APPROVED')}
                               >
-                                Approve (Simulated)
+                                Approve
                               </Button>
                             </div>
                           </div>
@@ -564,10 +594,7 @@ export default function AiStudio({
       {/* TAB 3: AUDIT TRAIL                                             */}
       {/* ============================================================== */}
       {activeTab === 'audit' && (
-        <UnavailableState
-          owner="AI Intelligence"
-          reason="AI audit log event stream is unmounted; no read route exists."
-        />
+        <AiAuditTrail businessId={businessId} timezone={business?.timezone} />
       )}
     </div>
   )

@@ -76,14 +76,25 @@ def record_ai_audit_event(
     context_reference: dict | None = None,
     customer=None,
     support_conversation=None,
-    model_name: str = "gemini-1.5-pro",
-    tokens_used: int = 150,
+    model_name: str | None = None,
+    tokens_used: int = 0,
+    llm_output: dict | None = None,
 ):
     """
     Feature 17: AI Audit.
     Unified audit logger recording interactions across Support, Marketing, and Diagnosis.
     """
     from app.models import AiConversation, AiMessage
+    if llm_output is not None:
+        # The gateway's own report of who answered and how many tokens it used.
+        model_name = llm_output.get("model") or "fallback"
+        tokens_used = int(llm_output.get("tokens_used") or 0)
+        prompt_tokens = int(llm_output.get("prompt_tokens") or 0)
+        completion_tokens = int(llm_output.get("completion_tokens") or 0)
+        if not prompt_tokens and not completion_tokens:
+            prompt_tokens = tokens_used  # provider reported only a total
+    else:
+        prompt_tokens, completion_tokens = tokens_used // 2, tokens_used - tokens_used // 2
     now = timezone.now()
     conv = AiConversation.objects.create(
         business=business,
@@ -106,8 +117,8 @@ def record_ai_audit_event(
         role="ASSISTANT",
         content=output_content,
         model=model_name,
-        prompt_tokens=tokens_used // 2,
-        completion_tokens=tokens_used // 2,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
         context_reference=safe_context,
         response_metadata={"action": action_name, "prompt": prompt, "tokens_used": tokens_used},
     )

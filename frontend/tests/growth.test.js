@@ -20,9 +20,10 @@ test('growth workspace enforces token styles, zero raw hex, and honest wording',
     content.includes('Attribution models require an active provider contract'),
     'Expected attribution models unavailable state',
   )
+  // The campaign diagnosis is calculated by fixed rules from stored records; it must say so, not "simulated".
   assert.ok(
-    content.includes('Execution is simulated'),
-    'Expected "Execution is simulated" banner on AI campaign performance diagnosis',
+    content.includes('<SourceBadge kind="rules" />') && content.includes('nothing is executed'),
+    'Expected a rule-based source badge and a "nothing is executed" note on campaign diagnosis',
   )
   assert.ok(
     content.includes('oldest first'),
@@ -43,23 +44,22 @@ test('growth workspace provides two separate charts and zero dual-axis charts', 
   assert.ok(content.includes('dataKey="clicks"'), 'Expected clicks dataKey on TrendLine')
 })
 
-test('growth website performance covers all 7 D7 analysis categories as calm unavailable states', () => {
-  const componentPath = path.resolve('src/components/Growth.js')
-  const content = fs.readFileSync(componentPath, 'utf8')
-
-  const expectedPanels = [
-    'Traffic source attribution requires an active provider contract.',
-    'Conversion funnel modeling requires an active provider contract.',
-    'Cart abandonment analytics requires an active provider contract.',
-    'Checkout drop-off telemetry requires an active provider contract.',
-    'Landing page performance indexing requires an active provider contract.',
-    'Device experience breakdown requires an active provider contract.',
-    'Experience friction analysis requires an active provider contract.',
-  ]
-
-  for (const panel of expectedPanels) {
-    assert.ok(content.includes(panel), `Missing D7 unavailable panel: ${panel}`)
+test('growth website performance covers all 7 D7 analysis categories from recorded data', () => {
+  const panels = fs.readFileSync(path.resolve('src/lib/growth/websiteAnalytics.js'), 'utf8')
+  for (const block of [
+    'traffic_source_performance',
+    'conversion_funnel',
+    'cart_abandonment',
+    'checkout_dropoff',
+    'landing_page_performance',
+    'device_performance',
+    'experience_analysis',
+  ]) {
+    assert.ok(panels.includes(`website?.${block}`), `Missing D7 analysis panel: ${block}`)
   }
+  // Blocks the server reports as UNAVAILABLE still render the calm unavailable state with its reason.
+  const component = fs.readFileSync(path.resolve('src/components/WebsiteAnalytics.js'), 'utf8')
+  assert.ok(component.includes('<UnavailableState owner={panel.owner} reason={panel.reason} />'))
 })
 
 test('growth campaign creation dialog enforces role protection and required fields', () => {

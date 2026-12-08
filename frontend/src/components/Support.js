@@ -52,6 +52,7 @@ import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
 import { dateTime, relativeTime, duration, stripUntrusted } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
 import { newIdempotencyKey } from '@/lib/api/idempotency'
+import { SupportCopilot, PolicyContextCard } from './SupportCopilot'
 
 const CHANNELS = [
   { id: 'ALL', label: 'All Channels' },
@@ -1132,21 +1133,18 @@ export default function Support({
                     </div>
                   ))}
 
-                  {/* Collapsed / Subtle AI Copilot status indicator */}
-                  <div className="inbox-ai-badge-row">
-                    <span
-                      className="text-caption text-muted"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontSize: 'var(--text-caption)',
-                      }}
-                    >
-                      <Sparkles size={12} style={{ color: 'var(--color-text-muted)' }} />
-                      AI Intelligence Copilot: Idle · Grounded inference adapter unmounted
-                    </span>
-                  </div>
+                  {/* On-demand AI reply draft (human reviews and sends) */}
+                  <SupportCopilot
+                    businessId={businessId}
+                    conversationId={activeConversation?.id}
+                    capability={convContext?.suggested_reply}
+                    canWrite={canWrite}
+                    onDraft={(text) => {
+                      setComposerMode('message')
+                      setComposerContent(text)
+                      setComposerBanner({ type: 'info', text: 'AI draft inserted. Review and edit it before sending.' })
+                    }}
+                  />
 
                   {/* Scroll anchor */}
                   <div ref={messagesEndRef} />
@@ -1340,10 +1338,7 @@ export default function Support({
 
                 <div className="inbox-context-card">
                   <div className="inbox-context-card-header">Compliance &amp; Policy</div>
-                  <UnavailableState
-                    owner="Business Memory & Knowledge"
-                    reason="Customer policy context registry is unmounted."
-                  />
+                  <PolicyContextCard policyContext={convContext?.policy_context} />
                 </div>
               </div>
             ) : (

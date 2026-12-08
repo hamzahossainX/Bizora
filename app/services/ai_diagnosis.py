@@ -117,6 +117,7 @@ def diagnose_business_issue(
         prompt=prompt,
         output_content=diagnostic_summary,
         context_reference={"issue_id": issue.id, "issue_type": issue.issue_type, "severity": issue.severity},
+        llm_output=llm_output,
     )
 
     return {

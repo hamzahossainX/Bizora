@@ -124,6 +124,7 @@ def explain_campaign_performance(
         prompt=f"Analyze campaign performance for {campaign.name}",
         output_content=explanation,
         context_reference={"spend": str(spend), "roas": str(roas), "attributed_orders": orders.count()},
+        model_name="rules",  # calculated by fixed rules; no AI model is called
     )
 
     return {

@@ -10,7 +10,7 @@ from rest_framework.pagination import PageNumberPagination
 from app import models as m
 from app.domains.common import DomainError, require, authorize
 from app.domains.registry import scoped
-from app.domains import data, identity, operations, projections
+from app.domains import data, identity, live_status, operations, projections
 from app.serializers.domains import EventInputSerializer, TransitionSerializer, AssignmentSerializer, HandoverSerializer, IdentityCommandSerializer
 
 
@@ -283,7 +283,7 @@ class ConversationMarkReadView(DomainAPIView):
         })
 
 
-class WebsitePerformanceView(DomainAPIView):
+class WebsitePerformanceView(DomainAPIView):  # analytics blocks: app/domains/live_status.py
     def get(self, request, business_id):
         business = self.business(request, business_id)
         return Response({
@@ -291,9 +291,7 @@ class WebsitePerformanceView(DomainAPIView):
             'sessions': projections.section(scoped('sessions', business)),
             'events': projections.section(scoped('website-events', business)),
             'intelligence': projections.authority_context(business),
-            **{name: operations.unavailable('Business Intelligence') for name in
-               ('traffic_source_performance', 'conversion_funnel', 'cart_abandonment', 'checkout_dropoff',
-                'landing_page_performance', 'device_performance', 'experience_analysis')},
+            **live_status.website_analytics(business),
         })
 
 

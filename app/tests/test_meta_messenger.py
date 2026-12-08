@@ -537,6 +537,30 @@ class MetaMessengerWebhookTests(TestCase):
     # 8. Checkpoint B — Outbound Messenger Reply Tests
     # -------------------------------------------------------------------------
     @patch('app.services.messenger_service.call_meta_graph_api')
+    def test_messenger_reply_without_meta_id_stores_no_invented_id(self, mock_graph):
+        """A send Meta accepted without returning an ID keeps the ID empty and is not marked delivered."""
+        mock_graph.return_value = {'recipient_id': 'USER_PSID_9'}
+        self.client.force_authenticate(user=self.user_a)
+        now = timezone.now()
+        conv = m.Conversation.objects.create(
+            business=self.business_a, channel='MESSENGER', integration_connection=self.conn_a,
+            external_conversation_id='PAGE_1001:USER_PSID_9', started_at=now, last_message_at=now)
+        m.ConversationParticipant.objects.create(conversation=conv, participant_type='CUSTOMER', external_user_id='USER_PSID_9')
+        m.Message.objects.create(conversation=conv, integration_connection=self.conn_a, direction='INCOMING',
+                                 sender_type='CUSTOMER', external_message_id='mid.inbound.noid.1', content='Hi', sent_at=now)
+        from app.services.messenger_crypto import encrypt_token
+        with self.settings(MESSENGER_ENCRYPTION_KEY=self.encryption_key):
+            self.conn_a.config = {'page_access_token_enc': encrypt_token('test-page-access-token')}
+            self.conn_a.save()
+            res = self.client.post(f'/api/businesses/{self.business_a.pk}/conversations/{conv.pk}/messenger/reply/',
+                                   {'content': 'Reply'}, HTTP_IDEMPOTENCY_KEY='idem-key-noid', format='json')
+        self.assertEqual(res.status_code, 201, res.data)
+        message = m.Message.objects.get(pk=res.data['id'])
+        self.assertIsNone(message.external_message_id)
+        self.assertIsNone(message.delivered_at)
+        self.assertEqual(message.delivery_status, 'SENT')
+
+    @patch('app.services.messenger_service.call_meta_graph_api')
     def test_messenger_reply_success_and_idempotency(self, mock_graph):
         """Dedicated reply action sends via Meta Graph API and creates canonical message."""
         mock_graph.return_value = {'message_id': 'm_meta_reply_123', 'recipient_id': 'USER_PSID_1'}

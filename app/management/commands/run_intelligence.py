@@ -24,7 +24,7 @@ def _moment(text, label):
 
 
 class Command(BaseCommand):
-    help = ('Reconcile relationships, synchronise the metric registry and record metric snapshots for one business '
+    help = ('Reconcile relationships, refresh the business graph, synchronise the metric registry and record metric snapshots for one business '
             'and one period. With no period, the current UTC calendar month is used.')
 
     def add_arguments(self, parser):
@@ -36,6 +36,8 @@ class Command(BaseCommand):
         parser.add_argument('--to', dest='period_end', help='Exclusive end (ISO date or datetime).')
         parser.add_argument('--attribution-model', help='Needed with --lookback-days to also record campaign metrics.')
         parser.add_argument('--lookback-days', type=int)
+        parser.add_argument('--skip-graph', action='store_true',
+                            help='Do not refresh the business graph used by the AI assistant (Graph RAG).')
 
     def handle(self, *args, **options):
         filters = {'pk': options['business_id']} if options['business_id'] else {'slug': options['slug']}
@@ -58,6 +60,16 @@ class Command(BaseCommand):
         _, quarantined = reconcile_relationships_with_quarantine(business_id=business.pk)
         for record in quarantined:
             failures.append(f'relationships: {record["error"][:200]}')
+        if not options['skip_graph']:
+            from app.business_graph.sync import rebuild_business_graph
+
+            try:
+                graph = rebuild_business_graph(business_id=business.pk)
+            except Exception as exc:  # noqa: BLE001 - reported as a failed step
+                failures.append(f'graph: {type(exc).__name__}: {str(exc)[:200]}')
+                self.stdout.write('graph: FAILED')
+            else:
+                self.stdout.write(f'graph: {graph.total_nodes} nodes, {graph.total_edges} edges')
         steps = run_metric_calculators(
             business_id=business.pk, period_type=period_type, period_start=start, period_end=end,
             attribution_model=options['attribution_model'], lookback_window=lookback,

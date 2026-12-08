@@ -557,6 +557,7 @@ class SupportOperationTests(DomainFixture):
         result = projections.customer360(self.business, self.customer.pk)
         for name in ['orders', 'payments', 'conversations', 'calls', 'shipments']:
             self.assertEqual(result[name]['count'], 1)
+        # No website sessions for this customer: attribution is honestly unavailable, nothing is invented.
         self.assertEqual(result['intelligence']['attribution_analysis']['status'], 'UNAVAILABLE')
         self.assertFalse(m.BusinessFact.objects.exists())
 
@@ -565,8 +566,15 @@ class SupportOperationTests(DomainFixture):
         result = projections.overview(self.business)
         self.assertEqual(result['canonical_counts']['orders'], 1)
         self.assertEqual(result['intelligence']['facts']['count'], 0)
-        self.assertEqual(result['business_health']['status'], 'UNAVAILABLE')
+        health = result['business_health']
+        self.assertEqual(health['status'], 'AVAILABLE')
+        self.assertTrue({s['key'] for s in health['signals']} >= {'open_issues', 'integrations', 'ai_provider'})
+        # Without metric snapshots no KPI value (revenue included) is reported.
+        self.assertEqual(result['kpis']['status'], 'UNAVAILABLE')
+        self.assertEqual(result['kpis']['results'], [])
         self.assertNotIn('revenue', result)
+        self.assertFalse(m.BusinessFact.objects.exists())
+        self.assertFalse(m.AiRecommendation.objects.exists())
 
     def test_authoritative_verified_facts_only(self):
         for state in ['VERIFIED', 'INVALIDATED', 'EXPIRED', 'CANDIDATE']:

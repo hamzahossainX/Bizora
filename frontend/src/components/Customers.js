@@ -31,7 +31,6 @@ import {
   SeverityChip,
   EmptyState,
   UnavailableState,
-  SimulatedBadge,
   Button,
   Dialog,
   Drawer,
@@ -48,6 +47,7 @@ import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
 import { money, dateTime, relativeTime } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
 import RetargetingContext from './RetargetingContext'
+import CustomerAiSummary from './CustomerAiSummary'
 
 // Legal transitions for Customer lifecycle per D4
 const CUSTOMER_TRANSITIONS = {
@@ -933,10 +933,9 @@ export default function Customers({
                 )}
               </section>
 
-              {/* AI Customer Context (Honest calm UnavailableState per project law) */}
+              {/* AI Customer Summary (on demand; advisory) */}
               <section className="surface card-padding stack-sm" aria-labelledby="ai-ctx-title">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <SimulatedBadge text="SIMULATED" />
                   <span className="text-caption text-muted">AI Intelligence</span>
                 </div>
 
@@ -948,12 +947,13 @@ export default function Customers({
                   >
                     AI Customer Summary
                   </h3>
-                  <p className="section-desc">Automated behavioural synthesis</p>
+                  <p className="section-desc">Generated on request from this customer's recorded activity</p>
                 </div>
 
-                <UnavailableState
-                  owner="AI Intelligence"
-                  reason="AI customer context summarization is not connected."
+                <CustomerAiSummary
+                  businessId={businessId}
+                  customerId={selectedCustomer?.id}
+                  capability={customer360Data?.intelligence?.ai_answers}
                 />
               </section>
             </div>

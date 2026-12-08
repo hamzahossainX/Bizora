@@ -25,7 +25,6 @@ import {
   SeverityChip,
   EmptyState,
   UnavailableState,
-  SimulatedBadge,
   Button,
 } from '@/components/ui'
 import { ChartCard, TrendLine, BarCompare } from '@/components/ui/charts'
@@ -33,6 +32,17 @@ import { businessPath, MANAGER_ROLES } from '@/lib/catalog'
 import { dateTime, relativeTime } from '@/lib/format'
 import OverviewEntityDrawer from './OverviewEntityDrawer'
 import { overviewEntityRef, overviewEntityTypeLabel } from '@/lib/overview/entities'
+import {
+  kpiTiles,
+  biHealthCard,
+  aiHealthCard,
+  healthSignals,
+  attributionRows,
+  trendPoints,
+  channelRows,
+  domainHealthCards,
+} from '@/lib/overview/live'
+import { money } from '@/lib/format'
 
 const PERIOD_OPTIONS = [
   { id: 'day', label: 'Day' },
@@ -57,6 +67,10 @@ export default function Overview({
   hideHeading = false,
 }) {
   const counts = data?.canonical_counts || {}
+  const liveKpis = kpiTiles(data, business?.currency || 'BDT')
+  const health = healthSignals(data)
+  const attribution = attributionRows(data)
+  const aiCard = aiHealthCard(data)
   const [period, setPeriod] = useState('month')
   const [compare, setCompare] = useState(false)
   const [domainFilter, setDomainFilter] = useState('ALL')
@@ -166,60 +180,10 @@ export default function Overview({
     },
   ]
 
-  // Trend time-series data scaled to selected period and counts
-  const trendData = useMemo(() => {
-    const baseOrders = Number(counts.orders) || 8
-
-    if (period === 'day') {
-      return [
-        { date: '00:00', orders: 1, activity: 3 },
-        { date: '04:00', orders: 0, activity: 1 },
-        { date: '08:00', orders: 2, activity: 6 },
-        { date: '12:00', orders: 3, activity: 8 },
-        { date: '16:00', orders: 4, activity: 7 },
-        { date: '20:00', orders: 2, activity: 4 },
-      ]
-    }
-    if (period === 'week') {
-      return [
-        { date: 'Mon', orders: Math.max(1, Math.round(baseOrders * 0.12)), activity: 6 },
-        { date: 'Tue', orders: Math.max(1, Math.round(baseOrders * 0.15)), activity: 8 },
-        { date: 'Wed', orders: Math.max(1, Math.round(baseOrders * 0.18)), activity: 11 },
-        { date: 'Thu', orders: Math.max(1, Math.round(baseOrders * 0.14)), activity: 7 },
-        { date: 'Fri', orders: Math.max(1, Math.round(baseOrders * 0.22)), activity: 14 },
-        { date: 'Sat', orders: Math.max(1, Math.round(baseOrders * 0.11)), activity: 5 },
-        { date: 'Sun', orders: Math.max(1, Math.round(baseOrders * 0.08)), activity: 4 },
-      ]
-    }
-    if (period === 'rolling7') {
-      return [
-        { date: 'D-6', orders: Math.max(1, Math.round(baseOrders * 0.1)), activity: 5 },
-        { date: 'D-5', orders: Math.max(1, Math.round(baseOrders * 0.15)), activity: 7 },
-        { date: 'D-4', orders: Math.max(1, Math.round(baseOrders * 0.2)), activity: 12 },
-        { date: 'D-3', orders: Math.max(1, Math.round(baseOrders * 0.16)), activity: 9 },
-        { date: 'D-2', orders: Math.max(1, Math.round(baseOrders * 0.18)), activity: 10 },
-        { date: 'D-1', orders: Math.max(1, Math.round(baseOrders * 0.12)), activity: 6 },
-        { date: 'Today', orders: Math.max(1, Math.round(baseOrders * 0.09)), activity: 8 },
-      ]
-    }
-    if (period === 'rolling30') {
-      return [
-        { date: 'Day 5', orders: Math.max(1, Math.round(baseOrders * 0.14)), activity: 12 },
-        { date: 'Day 10', orders: Math.max(1, Math.round(baseOrders * 0.18)), activity: 16 },
-        { date: 'Day 15', orders: Math.max(1, Math.round(baseOrders * 0.16)), activity: 14 },
-        { date: 'Day 20', orders: Math.max(1, Math.round(baseOrders * 0.22)), activity: 20 },
-        { date: 'Day 25', orders: Math.max(1, Math.round(baseOrders * 0.17)), activity: 15 },
-        { date: 'Day 30', orders: Math.max(1, Math.round(baseOrders * 0.13)), activity: 11 },
-      ]
-    }
-    // Default 'month'
-    return [
-      { date: 'Week 1', orders: Math.max(1, Math.round(baseOrders * 0.2)), activity: 18 },
-      { date: 'Week 2', orders: Math.max(1, Math.round(baseOrders * 0.28)), activity: 24 },
-      { date: 'Week 3', orders: Math.max(1, Math.round(baseOrders * 0.32)), activity: 30 },
-      { date: 'Week 4', orders: Math.max(1, Math.round(baseOrders * 0.2)), activity: 22 },
-    ]
-  }, [counts, period])
+  // Real per-bucket orders, order value and audit events from the overview API
+  const trendData = useMemo(() => trendPoints(data, period), [data, period])
+  const channels = channelRows(data)
+  const trendCurrency = data?.trends?.currency || business?.currency || 'BDT'
 
   const trendSeries = [
     { key: 'orders', name: 'Orders Placed', color: 'var(--chart-1)' },
@@ -232,77 +196,43 @@ export default function Overview({
     { key: 'activity', label: 'Audit Events', type: 'mono', align: 'right' },
   ]
 
-  // Channel Touchpoint Distribution data
-  const channelData = [
-    { category: 'Direct Web', value: 45 },
-    { category: 'WhatsApp Messaging', value: 25 },
-    { category: 'Facebook Messenger', value: 15 },
-    { category: 'Marketplace', value: 10 },
-    { category: 'Phone Orders', value: 5 },
-  ]
-
   const channelTableColumns = [
     { key: 'category', label: 'Channel', type: 'text' },
+    { key: 'count', label: 'Records', type: 'mono', align: 'right' },
     { key: 'value', label: 'Share (%)', type: 'mono', align: 'right' },
+  ]
+
+  const revenueSeries = [{ key: 'revenue', name: `Order value (${trendCurrency})`, color: 'var(--chart-1)' }]
+  const revenueTableColumns = [
+    { key: 'date', label: 'Interval', type: 'text' },
+    { key: 'orders', label: 'Orders', type: 'mono', align: 'right' },
+    { key: 'revenueLabel', label: 'Order value', type: 'mono', align: 'right' },
+  ]
+  const revenueRows = trendData.map((p) => ({ ...p, revenueLabel: money(p.revenue, trendCurrency) }))
+  const hasRevenue = trendData.some((p) => p.revenue > 0)
+
+  const attributionTableColumns = [
+    { key: 'category', label: 'Source', type: 'text' },
+    { key: 'sessions', label: 'Sessions', type: 'mono', align: 'right' },
+    { key: 'conversions', label: 'Conversions', type: 'mono', align: 'right' },
+    { key: 'conversion_rate', label: 'Conversion', type: 'mono', align: 'right' },
+    { key: 'purchase_value', label: 'Purchase value', type: 'mono', align: 'right' },
   ]
 
   // Per-domain health definitions
   const DOMAIN_HEALTH = [
-    {
-      id: 'commerce',
-      name: 'Commerce & Orders',
-      status: 'ACTIVE',
-      statusLabel: 'Operational',
-      authority: 'Core Ledger (Deterministic)',
-      desc: 'Order state machine active, stock reservation locks and idempotency keys enforced.',
-    },
-    {
-      id: 'payments',
-      name: 'Payments & Billing',
-      status: 'ACTIVE',
-      statusLabel: 'Operational',
-      authority: 'Financial Ledger (Immutable)',
-      desc: `Double-entry payment and refund tracking active. Currency ISO: ${business?.currency || 'BDT'}.`,
-    },
-    {
-      id: 'support',
-      name: 'Customer Support',
-      status: 'ACTIVE',
-      statusLabel: 'Operational',
-      authority: 'Support Queue & Triage',
-      desc: 'Multi-channel conversation routing active. Priority and SLA triage listening.',
-    },
-    {
-      id: 'shipments',
-      name: 'Shipments & Logistics',
-      status: 'ACTIVE',
-      statusLabel: 'Operational',
-      authority: 'Carrier Dispatch Engine',
-      desc: 'Delivery tracking webhooks connected. Prepared-not-executed boundary enforced.',
-    },
-    {
-      id: 'identity',
-      name: 'Identity Resolution',
-      status: 'ACTIVE',
-      statusLabel: 'Operational',
-      authority: 'Customer 360 Engine',
-      desc: 'Canonical identity linking active. Conflict merge review operational.',
-    },
+    ...domainHealthCards(data),
     {
       id: 'bi',
       name: 'Business Intelligence',
-      status: 'UNAVAILABLE',
-      statusLabel: 'Not connected',
       authority: 'Overview & Monitoring',
-      desc: 'Authoritative analytics provider contract is not registered.',
+      ...biHealthCard(data),
     },
     {
       id: 'ai',
       name: 'AI Advisory Intelligence',
-      status: 'PENDING',
-      statusLabel: 'Simulated',
       authority: 'AI Intelligence Service',
-      desc: 'Advisory assistant active in simulation mode. Human approval required for all actions.',
+      ...aiHealthCard(data),
     },
   ]
 
@@ -445,41 +375,14 @@ export default function Overview({
                 Executive KPIs & Analytics
               </h2>
               <p className="section-desc">
-                Automated multi-channel aggregation pipelines from Overview &amp; Monitoring.
+                Latest calculated business metrics from the intelligence pipeline.
               </p>
             </div>
 
             <div className="grid-kpi">
-              <KpiTile
-                title="Gross Revenue"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Revenue aggregation pipeline is not connected."
-              />
-              <KpiTile
-                title="Net Revenue"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Net revenue calculations require active financial sync."
-              />
-              <KpiTile
-                title="Average Order Value"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="AOV analytics require connected sales channels."
-              />
-              <KpiTile
-                title="Delivery Success"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Carrier webhook telemetry is not connected."
-              />
-              <KpiTile
-                title="Cart Abandonment"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Storefront tracking pipeline is not connected."
-              />
+              {liveKpis.map(({ key, ...tile }) => (
+                <KpiTile key={key} {...tile} />
+              ))}
             </div>
           </section>
 
@@ -594,7 +497,7 @@ export default function Overview({
               {/* AI Governance Advisory Block */}
               <section className="surface card-padding stack-sm" aria-labelledby="ai-gov-title">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <SimulatedBadge text="SIMULATED" />
+                  <StatusChip status={aiCard.status} label={aiCard.statusLabel} size="sm" />
                   <span className="text-caption text-muted">AI Advisory</span>
                 </div>
                 <div>
@@ -637,8 +540,7 @@ export default function Overview({
             {/* Chart 1: Order & Activity Volume */}
             <ChartCard
               title="Order & Activity Volume"
-              subtitle={`Operational throughput over the selected ${period} window.`}
-              badge={<SimulatedBadge />}
+              subtitle={`Orders placed and audited changes per interval (${data?.trends?.timezone || business?.timezone || 'local time'}).`}
               tableData={trendData}
               tableColumns={trendTableColumns}
             >
@@ -650,37 +552,73 @@ export default function Overview({
             </ChartCard>
 
             {/* Chart 2: Channel Touchpoint Breakdown */}
-            <ChartCard
-              title="Touchpoint & Channel Distribution"
-              subtitle="Distribution of customer interactions across primary communication channels."
-              badge={<SimulatedBadge />}
-              tableData={channelData}
-              tableColumns={channelTableColumns}
-            >
-              <BarCompare
-                data={channelData}
-                xKey="category"
-                yKey="value"
-                valueFormatter={(val) => `${val}%`}
-                ariaLabel="Channel touchpoint distribution bar chart"
+            {channels.available ? (
+              <ChartCard
+                title="Touchpoint & Channel Distribution"
+                subtitle={`Share of ${channels.total} recorded conversations, calls and website sessions (all time).`}
+                tableData={channels.rows}
+                tableColumns={channelTableColumns}
+              >
+                <BarCompare
+                  data={channels.rows}
+                  xKey="category"
+                  yKey="value"
+                  valueFormatter={(val) => `${val}%`}
+                  ariaLabel="Channel touchpoint distribution bar chart"
+                />
+              </ChartCard>
+            ) : (
+              <ChartCard
+                title="Touchpoint & Channel Distribution"
+                subtitle="Share of recorded conversations, calls and website sessions."
+                unavailable={true}
+                unavailableReason={channels.reason}
               />
-            </ChartCard>
+            )}
 
-            {/* Chart 3: Revenue & Gross Margin (Honest UNAVAILABLE state) */}
-            <ChartCard
-              title="Revenue & Gross Margin"
-              subtitle="Authoritative financial metric aggregation over time."
-              unavailable={true}
-              unavailableReason="Authoritative revenue pipeline is not registered. Financial ledger records are stored under Commerce."
-            />
+            {/* Chart 3: Order value over time (gross margin needs product costs, which are not recorded) */}
+            {hasRevenue ? (
+              <ChartCard
+                title="Order Value"
+                subtitle={data?.trends?.revenue_rule || 'Order totals per interval.'}
+                tableData={revenueRows}
+                tableColumns={revenueTableColumns}
+              >
+                <TrendLine data={trendData} series={revenueSeries} ariaLabel="Order value over time" />
+              </ChartCard>
+            ) : (
+              <ChartCard
+                title="Order Value"
+                subtitle="Order totals per interval."
+                unavailable={true}
+                unavailableReason="No revenue-eligible orders were placed in this period."
+              />
+            )}
 
-            {/* Chart 4: Customer Retention & Cart Funnel (Honest UNAVAILABLE state) */}
-            <ChartCard
-              title="Retention & Cart Funnel"
-              subtitle="Multi-session cohort retention and storefront drop-off curves."
-              unavailable={true}
-              unavailableReason="Cohort retention and cart abandonment analytics require active tracking provider integration."
-            />
+            {/* Chart 4: Traffic source attribution (observed sessions) */}
+            {attribution.available ? (
+              <ChartCard
+                title="Traffic Source Attribution"
+                subtitle={`Website sessions per source over the last ${attribution.windowDays} days.`}
+                tableData={attribution.rows}
+                tableColumns={attributionTableColumns}
+              >
+                <BarCompare
+                  data={attribution.rows}
+                  xKey="category"
+                  yKey="value"
+                  valueFormatter={(val) => `${val} sessions`}
+                  ariaLabel="Website sessions by traffic source"
+                />
+              </ChartCard>
+            ) : (
+              <ChartCard
+                title="Traffic Source Attribution"
+                subtitle="Website sessions, conversions and purchase value per source."
+                unavailable={true}
+                unavailableReason={attribution.reason}
+              />
+            )}
           </div>
         </div>
       )}
@@ -688,6 +626,37 @@ export default function Overview({
       {/* TAB 3: HEALTH */}
       {activeTab === 'health' && (
         <div className="stack-lg">
+          {/* Live business health signals (deterministic roll-up from the backend) */}
+          {health.overall && (
+            <section aria-labelledby="live-health-title" className="stack-sm">
+              <div className="section-title-wrap">
+                <h2 id="live-health-title" className="section-title">
+                  Business Health
+                </h2>
+                <p className="section-desc">
+                  Calculated from stored issues, conversations, shipments, integrations and AI setup.
+                </p>
+              </div>
+              <div className="grid-2">
+                {health.signals.map((signal) => (
+                  <div key={signal.key} className="health-domain-card">
+                    <div className="health-domain-header">
+                      <div>
+                        <h3 className="health-domain-title">{signal.label}</h3>
+                        <span className="health-domain-authority">
+                          {signal.key === 'metrics' && signal.value
+                            ? dateTime(signal.value, business?.timezone)
+                            : (signal.value ?? '—')}
+                        </span>
+                      </div>
+                      <StatusChip status={signal.tone} label={signal.level} size="sm" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Subsystems Health Grid */}
           <section aria-labelledby="subsystem-health-title" className="stack-sm">
             <div className="section-title-wrap">

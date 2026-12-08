@@ -20,7 +20,10 @@ test('ai studio workspace enforces token styles, zero raw hex, and honest wordin
   // Verifies honest wording per 00-project-law.md and contracts
   assert.ok(content.includes('Execution is simulated.'), 'Honest simulated execution wording missing')
   assert.ok(content.includes('Answers are advisory and synthesized'), 'Advisory disclaimer missing')
-  assert.ok(content.includes('UnavailableState'), 'Calm unavailable state missing')
+  // The audit tab reads the real AI audit route; its loader keeps the calm unavailable state for errors.
+  assert.ok(content.includes('<AiAuditTrail'), 'AI audit trail missing')
+  const audit = fs.readFileSync(path.resolve('src/components/AiAuditTrail.js'), 'utf8')
+  assert.ok(audit.includes('UnavailableState') && audit.includes('/ai/audit'), 'Calm unavailable state missing')
 })
 
 test('ai studio review note validation and endpoint contracts match E1 and E16', () => {

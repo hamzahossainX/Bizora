@@ -19,6 +19,7 @@ export { Skeleton } from './Skeleton.js'
 export { EmptyState } from './EmptyState.js'
 export { UnavailableState } from './UnavailableState.js'
 export { SimulatedBadge } from './SimulatedBadge.js'
+export { SourceBadge, aiSourceKind } from './SourceBadge.js'
 export { KpiTile } from './KpiTile.js'
 export { ToastProvider, useToast } from './Toast.js'
 

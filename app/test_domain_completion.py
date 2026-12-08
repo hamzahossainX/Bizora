@@ -251,7 +251,10 @@ class OperationalCompletionTests(DomainFixture):
         self.assertEqual(response.data['order']['record']['id'], order.pk)
         self.assertEqual(response.data['customer']['payments']['count'], 1)
         self.assertEqual(response.data['internal_notes']['count'], 1)
-        self.assertEqual(response.data['suggested_reply']['status'], 'UNAVAILABLE')
+        # The context never generates AI text; it only says where an on-demand draft can be requested.
+        self.assertEqual(response.data['suggested_reply']['mode'], 'ON_DEMAND')
+        self.assertTrue(response.data['suggested_reply']['endpoint'].endswith('/ai/support/suggest-reply/'))
+        self.assertNotIn('content', response.data['suggested_reply'])
         self.assertEqual(response.data['policy_context']['status'], 'UNAVAILABLE')
 
     def test_context_rejects_unrelated_order_even_inside_same_business(self):
