@@ -5,6 +5,7 @@ from django.urls import path, re_path
 from storefront.views.accounts import MeView, RegisterView, SignInView, SignOutView
 from storefront.views.base import UnknownRouteView
 from storefront.views.cart import CartItemsView, CartLineView, CartView
+from storefront.views.checkout import CheckoutQuoteView, CheckoutView, OrderDetailView, OrdersView
 from storefront.views.catalog import (
     CategoriesView,
     ProductDetailView,
@@ -30,6 +31,10 @@ urlpatterns = [
     path("auth/sign-in", SignInView.as_view(), name="storefront-sign-in"),
     path("auth/sign-out", SignOutView.as_view(), name="storefront-sign-out"),
     path("auth/me", MeView.as_view(), name="storefront-me"),
+    path("checkout/quote", CheckoutQuoteView.as_view(), name="storefront-checkout-quote"),
+    path("checkout", CheckoutView.as_view(), name="storefront-checkout"),
+    path("orders", OrdersView.as_view(), name="storefront-orders"),
+    path("orders/<str:number>", OrderDetailView.as_view(), name="storefront-order"),
     # The contract checker expects a JSON error envelope, not Django's HTML 404.
     re_path(r"^.*$", UnknownRouteView.as_view(), name="storefront-unknown"),
 ]

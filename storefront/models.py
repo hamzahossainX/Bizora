@@ -361,3 +361,63 @@ class CartLine(models.Model):
             models.UniqueConstraint(fields=["cart", "variant"], name="sfc_cartline_cart_variant_uniq"),
             models.CheckConstraint(check=models.Q(quantity__gt=0), name="sfc_cartline_quantity_gt_zero"),
         ]
+
+
+class StorefrontOrder(models.Model):
+    """Storefront view of one canonical ``app.Order`` placed through this channel.
+
+    Totals, status, items and payment are canonical; this row keeps the public number, the
+    confirmation token hash and the checkout snapshot the contract returns.
+    """
+
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    order = models.OneToOneField("app.Order", on_delete=models.PROTECT, related_name="storefront")
+    account = models.ForeignKey(
+        CustomerAccount, on_delete=models.SET_NULL, related_name="orders", null=True, blank=True
+    )
+    public_id = models.CharField(max_length=64)
+    number = models.CharField(max_length=40)
+    confirmation_token_hash = models.CharField(max_length=64)
+    email = models.EmailField(max_length=254)
+    phone = models.CharField(max_length=30)
+    shipping_address = models.JSONField()
+    shipping_method_id = models.CharField(max_length=64)
+    shipping_method_label = models.CharField(max_length=120)
+    shipping_method_price_amount = models.BigIntegerField(default=0)
+    payment_method_id = models.CharField(max_length=64)
+    payment_method_label = models.CharField(max_length=120)
+    note = models.CharField(max_length=500, null=True, blank=True)
+    staff_note = models.CharField(max_length=1000, null=True, blank=True)
+    placed_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "storefront_order"
+        ordering = ["-placed_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["business", "number"], name="sfc_order_business_number_uniq"),
+            models.UniqueConstraint(fields=["business", "public_id"], name="sfc_order_business_pid_uniq"),
+        ]
+        indexes = [models.Index(fields=["account", "placed_at"], name="sfc_order_account_placed_idx")]
+
+    def __str__(self) -> str:
+        return self.number
+
+
+class CheckoutIdempotency(models.Model):
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=200)
+    request_hash = models.CharField(max_length=64)
+    response_body = models.JSONField()
+    status = models.PositiveSmallIntegerField(default=201)
+    order = models.ForeignKey(StorefrontOrder, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "storefront_checkout_idempotency"
+        constraints = [
+            models.UniqueConstraint(fields=["business", "key"], name="sfc_idempotency_business_key_uniq"),
+        ]
+        indexes = [models.Index(fields=["expires_at"], name="sfc_idempotency_expiry_idx")]

@@ -241,3 +241,96 @@ def present_cart(cart: Any, store: Any) -> dict[str, Any]:
         "freeShippingRemaining": free_shipping_remaining(store, subtotal),
         "updatedAt": iso(cart.updated_at),
     }
+
+
+# Canonical app.Order status -> contract order status.
+ORDER_STATUS = {
+    "PENDING": "placed",
+    "CONFIRMED": "placed",
+    "PROCESSING": "processing",
+    "SHIPPED": "shipped",
+    "DELIVERED": "delivered",
+    "RETURNED": "delivered",
+    "REFUNDED": "delivered",
+    "CANCELLED": "cancelled",
+}
+PAYMENT_STATUS = {"PAID": "paid", "REFUNDED": "refunded", "PARTIALLY_REFUNDED": "refunded"}
+
+
+def order_status(order: Any) -> str:
+    return ORDER_STATUS.get(order.status, "placed")
+
+
+def payment_status(order: Any) -> str:
+    payments = list(order.payment_set.all())
+    if not payments:
+        return "pending"
+    return PAYMENT_STATUS.get(payments[0].status, "pending")
+
+
+def _order_items(order: Any) -> list[Any]:
+    items = list(order.orderitem_set.all())
+    return sorted(items, key=lambda item: ((item.metadata or {}).get("position", 0), item.id))
+
+
+def present_order_line(item: Any, currency: str) -> dict[str, Any]:
+    from storefront.money import to_minor
+
+    meta = item.metadata or {}
+    return {
+        "id": meta.get("publicId") or f"oline_{item.id}",
+        "productSlug": meta.get("productSlug") or "item",
+        "productName": item.product_name,
+        "variantTitle": meta.get("variantTitle") or item.product_name,
+        "sku": item.sku or meta.get("variantId") or f"item-{item.id}",
+        "image": image(meta.get("image")),
+        "unitPrice": money(to_minor(item.unit_price), currency),
+        "quantity": item.quantity,
+        "lineTotal": money(to_minor(item.total_amount), currency),
+    }
+
+
+def present_order(sf_order: Any, store: Any) -> dict[str, Any]:
+    from storefront.money import to_minor
+
+    order = sf_order.order
+    currency = order.currency or store.currency
+    return {
+        "id": sf_order.public_id,
+        "number": sf_order.number,
+        "status": order_status(order),
+        "paymentStatus": payment_status(order),
+        "placedAt": iso(sf_order.placed_at),
+        "email": sf_order.email,
+        "phone": sf_order.phone,
+        "shippingAddress": sf_order.shipping_address,
+        "shippingMethod": {
+            "id": sf_order.shipping_method_id,
+            "label": sf_order.shipping_method_label,
+            "price": money(sf_order.shipping_method_price_amount, currency),
+        },
+        "paymentMethod": {"id": sf_order.payment_method_id, "label": sf_order.payment_method_label},
+        "lines": [present_order_line(item, currency) for item in _order_items(order)],
+        "subtotal": money(to_minor(order.subtotal), currency),
+        "shipping": money(to_minor(order.shipping_amount), currency),
+        "tax": money(to_minor(order.tax_amount), currency),
+        "total": money(to_minor(order.total_amount), currency),
+        "note": sf_order.note,
+    }
+
+
+def present_order_summary(sf_order: Any, store: Any) -> dict[str, Any]:
+    from storefront.money import to_minor
+
+    order = sf_order.order
+    currency = order.currency or store.currency
+    items = _order_items(order)
+    images = [image((item.metadata or {}).get("image")) for item in items if (item.metadata or {}).get("image")]
+    return {
+        "number": sf_order.number,
+        "status": order_status(order),
+        "placedAt": iso(sf_order.placed_at),
+        "itemCount": sum(item.quantity for item in items),
+        "total": money(to_minor(order.total_amount), currency),
+        "previewImages": images[:3],
+    }
