@@ -83,66 +83,38 @@ def ask_business_assistant(
         response_metadata={"intent": resolved_intent},
     )
 
-    # Fetch prior conversation turns (Feature 1: Follow-Up Context)
+    # Prior turns of this session (follow-up context), oldest first.
     prior_messages = (
-        AiMessage.objects.filter(ai_conversation=conversation)
+        AiMessage.objects.filter(ai_conversation=conversation, role__in=["USER", "ASSISTANT"])
         .exclude(id=user_msg.id)
-        .order_by("-created_at")[:6]
+        .order_by("-created_at", "-id")[:6]
     )
-    history_turns = [
-        f"{m.role}: {m.content}"
-        for m in reversed(list(prior_messages))
-    ]
-    history_block = ""
-    if history_turns:
-        history_block = (
-            "Conversation History (most recent turns):\n"
-            "<conversation_history>\n"
-            + "\n".join(history_turns)
-            + "\n</conversation_history>\n\n"
-        )
+    history = [{"role": msg.role.lower(), "content": msg.content} for msg in reversed(list(prior_messages))]
 
-    # Assemble cross-domain context (Facts, Issues, Metrics, Policies)
-    context = assemble_full_ai_context(
-        business=business, intent=resolved_intent, customer=customer
-    )
+    # Facts and issues are still returned for the UI's evidence panel.
+    context = assemble_full_ai_context(business=business, intent=resolved_intent, customer=customer)
 
-    # Formulate structural prompt with XML injection guardrail (SEC-006)
-    prompt = (
-        f"You are Bizora Business Brain Assistant for {business.name}.\n"
-        f"Context Data (untrusted JSON data):\n{json.dumps(context, default=str)}\n\n"
-        f"{history_block}"
-        f"User Query (untrusted JSON string):\n{json.dumps(user_query)}\n"
-        f"Provide an evidence-grounded explanation based strictly on the verified facts and dialogue context above."
-    )
+    # Answer from read-only data tools (tool calling on Groq, deterministic pre-retrieval otherwise).
+    from app.services.ai_agent import answer_question
 
-    # LLM execution with timeout guardrail (COR-010)
-    fallback_text = (
-        f"There is not enough verified evidence to answer this question. "
-        f"Retrieved {len(context['active_facts'])} active facts and {len(context['open_issues'])} open issues."
-    )
-    llm_output = business.execute_llm_with_timeout(
-        prompt=prompt,
-        timeout_seconds=15,
-        fallback_response={"content": fallback_text},
-    )
+    result = answer_question(business, user_query, history)
+    answer_content = result.content
+    tokens_used = result.tokens_used
+    answered_by = result.model or "fallback"
 
-    answer_content = llm_output.get("content", fallback_text)
-    tokens_used = int(llm_output.get("tokens_used", 0) or 0)
-    # Record the model that actually answered ("fallback" when no provider did), never a preset name.
-    answered_by = llm_output.get("model") or "fallback"
-
-    # Save assistant message with context snapshot (Feature 17: AI Audit)
+    # Save assistant message with the sources it was grounded in (Feature 17: AI Audit)
     assistant_msg = AiMessage.objects.create(
         ai_conversation=conversation,
         role="ASSISTANT",
         content=answer_content,
         model=answered_by,
-        prompt_tokens=llm_output.get("prompt_tokens", tokens_used),
-        completion_tokens=llm_output.get("completion_tokens", 0),
-        context_reference=json.loads(json.dumps(context, default=str)),
-        response_metadata={"intent": resolved_intent, "provider_status": llm_output.get("provider_status"), "provider_model": llm_output.get("model"),
-                           "requested_model": model_name},
+        prompt_tokens=result.prompt_tokens if (result.prompt_tokens or result.completion_tokens) else tokens_used,
+        completion_tokens=result.completion_tokens,
+        context_reference={"sources": result.sources, "facts": json.loads(json.dumps(context["active_facts"], default=str))},
+        response_metadata={"intent": resolved_intent, "provider_status": result.provider_status,
+                           "provider_model": result.model, "requested_model": model_name,
+                           "mode": result.mode, "rounds": result.rounds,
+                           "tools": [s["tool"] for s in result.sources]},
     )
 
     # Update conversation last activity
@@ -157,5 +129,7 @@ def ask_business_assistant(
         "open_issues": context["open_issues"],
         "tokens_used": tokens_used,
         "model_name": answered_by,
-        "provider_status": llm_output.get("provider_status"),
+        "provider_status": result.provider_status,
+        "mode": result.mode,
+        "sources": result.sources,
     }
