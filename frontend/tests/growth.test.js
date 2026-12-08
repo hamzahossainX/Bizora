@@ -20,9 +20,10 @@ test('growth workspace enforces token styles, zero raw hex, and honest wording',
     content.includes('Attribution models require an active provider contract'),
     'Expected attribution models unavailable state',
   )
+  // The campaign diagnosis is calculated by fixed rules from stored records; it must say so, not "simulated".
   assert.ok(
-    content.includes('Execution is simulated'),
-    'Expected "Execution is simulated" banner on AI campaign performance diagnosis',
+    content.includes('<SourceBadge kind="rules" />') && content.includes('nothing is executed'),
+    'Expected a rule-based source badge and a "nothing is executed" note on campaign diagnosis',
   )
   assert.ok(
     content.includes('oldest first'),

@@ -31,6 +31,7 @@ import {
   EmptyState,
   UnavailableState,
   SimulatedBadge,
+  SourceBadge,
   Button,
   Dialog,
   Drawer,
@@ -1034,9 +1035,9 @@ export default function Growth({
               {explainResult && (
                 <div className="explain-campaign-box stack-sm">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    <SimulatedBadge />
+                    <SourceBadge kind="rules" />
                     <span className="font-semibold text-caption text-secondary">
-                      Execution is simulated — Advisory insight derived from platform telemetry
+                      Calculated from stored campaign spend and attributed orders — advisory only, nothing is executed
                     </span>
                   </div>
 

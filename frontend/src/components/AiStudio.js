@@ -28,7 +28,8 @@ import {
   ConfidenceMeter,
   EmptyState,
   UnavailableState,
-  SimulatedBadge,
+  SourceBadge,
+  aiSourceKind,
   Button,
   Dialog,
   Input,
@@ -221,7 +222,7 @@ export default function AiStudio({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                   <Sparkles size={16} className="text-primary" />
                   <span className="font-semibold text-caption text-secondary">ADVISORY SYNTHESIS</span>
-                  <SimulatedBadge />
+                  <SourceBadge kind={aiSourceKind(queryResult.model_name)} detail={queryResult.model_name} />
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
@@ -533,7 +534,7 @@ export default function AiStudio({
                                 disabled={reviewNote.trim().length < 3 || reviewBusy}
                                 onClick={() => handleExecuteReview(act.id, 'APPROVED')}
                               >
-                                Approve (Simulated)
+                                Approve
                               </Button>
                             </div>
                           </div>
