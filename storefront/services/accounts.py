@@ -61,7 +61,11 @@ def sign_in(store: StorefrontSettings, body: dict[str, Any]) -> CustomerAccount:
 
     window_start = timezone.now() - timedelta(seconds=ATTEMPT_WINDOW_SECONDS)
     recent_failures = LoginAttempt.objects.filter(
-        business=business, email=email, successful=False, occurred_at__gte=window_start
+        business=business,
+        scope=LoginAttempt.SCOPE_CUSTOMER,
+        email=email,
+        successful=False,
+        occurred_at__gte=window_start,
     ).count()
     if recent_failures >= MAX_FAILED_ATTEMPTS:
         raise StorefrontError(
@@ -77,5 +81,5 @@ def sign_in(store: StorefrontSettings, body: dict[str, Any]) -> CustomerAccount:
         LoginAttempt.objects.create(business=business, email=email, successful=False)
         raise StorefrontError(401, "INVALID_CREDENTIALS", "Invalid email or password.")
 
-    LoginAttempt.objects.filter(business=business, email=email).delete()
+    LoginAttempt.objects.filter(business=business, scope=LoginAttempt.SCOPE_CUSTOMER, email=email).delete()
     return account

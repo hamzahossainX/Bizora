@@ -387,7 +387,9 @@ def _resolve_order_status_path(current: str, target: str) -> list[str]:
     return []
 
 
-def _advance_order_status(order: m.Order, target: str, *, changed_at: datetime, note: str) -> bool:
+def _advance_order_status(
+    order: m.Order, target: str, *, changed_at: datetime, note: str, source: str = "STOREFRONT_WEBHOOK"
+) -> bool:
     path = _resolve_order_status_path(order.status, target)
     if not path:
         return False
@@ -401,7 +403,7 @@ def _advance_order_status(order: m.Order, target: str, *, changed_at: datetime, 
             order=order,
             from_status=prev,
             to_status=next_status,
-            source="STOREFRONT_WEBHOOK",
+            source=source,
             note=note[:500] if note else None,
             changed_at=changed_at,
             created_at=now,
@@ -646,37 +648,61 @@ def _handle_order_status_changed(
     if raw_ps:
         target_ps = PAYMENT_STATUS_MAP.get(raw_ps)
         require(target_ps is not None, "INVALID_STATUS", f"Unsupported storefront payment status: {raw_ps}")
-        payment = m.Payment.objects.filter(order=order, integration_connection=connection).order_by("id").first()
-        if payment is not None and payment.status != target_ps:
-            now = timezone.now()
-            if target_ps == "PAID" and payment.status in ("PENDING", "AUTHORIZED"):
-                payment.status = "PAID"
-                payment.paid_at = occurred_at
-                payment.updated_at = now
-                payment.save(update_fields=["status", "paid_at", "updated_at"])
-            elif target_ps == "REFUNDED" and payment.status == "PAID":
-                m.Refund.objects.get_or_create(
-                    payment=payment,
-                    external_refund_id=f"{external_order_id}:refund",
-                    defaults={
-                        "order": order,
-                        "amount": payment.amount,
-                        "currency": payment.currency,
-                        "status": "COMPLETED",
-                        "reason": str(data.get("note") or "Storefront full refund")[:500],
-                        "refunded_at": occurred_at,
-                        "created_at": now,
-                        "updated_at": now,
-                    },
-                )
-                payment.status = "REFUNDED"
-                payment.updated_at = now
-                payment.save(update_fields=["status", "updated_at"])
+        _apply_payment_status(
+            order,
+            connection,
+            target_ps,
+            occurred_at=occurred_at,
+            reason=str(data.get("note") or "Storefront full refund"),
+            refund_ref=f"{external_order_id}:refund",
+        )
 
     order.source_metadata = {**(order.source_metadata or {}), "source_at": occurred_at.isoformat()}
     order.updated_at = timezone.now()
     order.save(update_fields=["source_metadata", "updated_at"])
     return order, False
+
+
+def _apply_payment_status(
+    order: m.Order,
+    connection: m.IntegrationConnection,
+    target_ps: str,
+    *,
+    occurred_at: datetime,
+    reason: str,
+    refund_ref: str,
+) -> bool:
+    """Move the order's channel payment to PAID or REFUNDED (full refund). Returns True if changed."""
+    payment = m.Payment.objects.filter(order=order, integration_connection=connection).order_by("id").first()
+    if payment is None or payment.status == target_ps:
+        return False
+    now = timezone.now()
+    if target_ps == "PAID" and payment.status in ("PENDING", "AUTHORIZED"):
+        payment.status = "PAID"
+        payment.paid_at = occurred_at
+        payment.updated_at = now
+        payment.save(update_fields=["status", "paid_at", "updated_at"])
+        return True
+    if target_ps == "REFUNDED" and payment.status == "PAID":
+        m.Refund.objects.get_or_create(
+            payment=payment,
+            external_refund_id=refund_ref,
+            defaults={
+                "order": order,
+                "amount": payment.amount,
+                "currency": payment.currency,
+                "status": "COMPLETED",
+                "reason": reason[:500],
+                "refunded_at": occurred_at,
+                "created_at": now,
+                "updated_at": now,
+            },
+        )
+        payment.status = "REFUNDED"
+        payment.updated_at = now
+        payment.save(update_fields=["status", "updated_at"])
+        return True
+    return False
 
 
 EVENT_HANDLERS = {
@@ -815,4 +841,5 @@ def ingest_storefront_webhook(
 # names stay for the webhook handlers and their tests.
 upsert_customer = _upsert_customer
 advance_order_status = _advance_order_status
+apply_payment_status = _apply_payment_status
 refresh_intelligence = _refresh_intelligence

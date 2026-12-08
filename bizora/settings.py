@@ -291,7 +291,17 @@ STOREFRONT = {
         "storefront_auth": os.environ.get("STOREFRONT_THROTTLE_AUTH", "30/min"),
         "storefront_events": os.environ.get("STOREFRONT_THROTTLE_EVENTS", "240/min"),
     },
+    # Back office (/storefront/<business>/v1/admin/): Bizora staff sign in with their own account.
+    "ADMIN_SESSION_COOKIE": "aur_admin_session",
+    "ADMIN_SESSION_HOURS": int(os.environ.get("STOREFRONT_ADMIN_SESSION_HOURS", "12") or 12),
+    "MAX_UPLOAD_BYTES": 5 * 1024 * 1024,
+    "ALLOWED_IMAGE_TYPES": ["image/jpeg", "image/png", "image/webp"],
+    "MAX_IMAGES_PER_PRODUCT": 12,
 }
+
+# Uploaded files (storefront media library). Served through the storefront API, not MEDIA_URL.
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT", "").strip() or str(BASE_DIR / "media")
+MEDIA_URL = "/media/"
 
 # Python 3.14 compatibility: copy(super()) in BaseContext.__copy__ fails on Python 3.14
 if sys.version_info >= (3, 14):

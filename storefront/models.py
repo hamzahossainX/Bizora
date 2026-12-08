@@ -11,6 +11,7 @@ channel (shipping prices, thresholds, compare-at prices) are integer minor units
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -323,7 +324,11 @@ class CustomerSession(models.Model):
 
 
 class LoginAttempt(models.Model):
+    SCOPE_CUSTOMER = "customer"
+    SCOPE_ADMIN = "admin"
+
     business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    scope = models.CharField(max_length=20, default=SCOPE_CUSTOMER)
     email = models.EmailField(max_length=254)
     successful = models.BooleanField(default=False)
     occurred_at = models.DateTimeField(auto_now_add=True)
@@ -421,3 +426,81 @@ class CheckoutIdempotency(models.Model):
             models.UniqueConstraint(fields=["business", "key"], name="sfc_idempotency_business_key_uniq"),
         ]
         indexes = [models.Index(fields=["expires_at"], name="sfc_idempotency_expiry_idx")]
+
+
+# -- back office -----------------------------------------------------------------------------------
+
+
+class AdminSession(models.Model):
+    """Back office session of a Bizora user for one business (token stored as a SHA-256 hash).
+
+    Access is re-checked against ``app.BusinessMembership`` on every request, so removing or
+    downgrading a membership takes effect immediately.
+    """
+
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "storefront_admin_session"
+        indexes = [models.Index(fields=["user", "expires_at"], name="sfc_admin_session_user_idx")]
+
+
+def _media_upload_to(instance: "StorefrontMedia", filename: str) -> str:
+    from django.utils import timezone
+
+    now = timezone.now()
+    return f"storefront/{instance.business_id}/{now:%Y/%m}/{filename}"
+
+
+class StorefrontMedia(models.Model):
+    """Image in a store's media library (uploaded bytes, or an imported external URL)."""
+
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    public_id = models.CharField(max_length=64)
+    file = models.FileField(upload_to=_media_upload_to, blank=True, null=True, max_length=300)
+    url = models.CharField(max_length=500, blank=True)
+    alt = models.CharField(max_length=500, blank=True)
+    width = models.PositiveIntegerField(default=1)
+    height = models.PositiveIntegerField(default=1)
+    content_type = models.CharField(max_length=100, blank=True)
+    size_bytes = models.BigIntegerField(default=0)
+    filename = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "storefront_media"
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["business", "public_id"], name="sfc_media_business_pid_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return self.public_id
+
+
+class StorefrontOrderEvent(models.Model):
+    """Back office activity on a storefront order (status, payment and note changes, with actor)."""
+
+    TYPE_STATUS = "status"
+    TYPE_PAYMENT = "payment"
+    TYPE_NOTE = "note"
+
+    order = models.ForeignKey(StorefrontOrder, on_delete=models.CASCADE, related_name="events")
+    occurred_at = models.DateTimeField()
+    event_type = models.CharField(max_length=20)
+    from_status = models.CharField(max_length=20, null=True, blank=True)
+    to_status = models.CharField(max_length=20, null=True, blank=True)
+    actor = models.CharField(max_length=254, null=True, blank=True)
+    actor_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    note = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = "storefront_order_event"
+        ordering = ["occurred_at", "id"]

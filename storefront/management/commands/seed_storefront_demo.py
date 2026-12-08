@@ -20,6 +20,11 @@ class Command(BaseCommand):
         parser.add_argument("--business", required=True, help="Business slug")
         parser.add_argument("--create-business", action="store_true", help="Create the business if missing")
         parser.add_argument("--allow-production", action="store_true")
+        parser.add_argument(
+            "--with-staff",
+            action="store_true",
+            help="Also create the demo back office users admin@aurelo.test (MANAGER) and viewer@aurelo.test (VIEWER)",
+        )
 
     def handle(self, *args, **options) -> None:
         if not settings.DEBUG and not options["allow_production"]:
@@ -32,6 +37,8 @@ class Command(BaseCommand):
             business = core.Business.objects.create(name="Karughor", slug=slug, currency="BDT")
         with transaction.atomic():
             summary = demo_seed.seed(business)
+            if options["with_staff"]:
+                summary["staff_created"] = len(demo_seed.seed_staff(business))
         self.stdout.write(
             self.style.SUCCESS(
                 "Storefront demo seeded: "

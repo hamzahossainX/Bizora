@@ -186,3 +186,65 @@ class LegacyImportTests(TestCase):
         self.assertEqual(report.counts["orders_reused"], 1)
         item = StorefrontOrder.objects.get().order.orderitem_set.get()
         self.assertEqual(item.metadata["productSlug"], "ondo-stoneware-mug")
+
+
+class LegacyBackofficeImportTests(TestCase):
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        from django.test import override_settings
+
+        reset_throttles()
+        self.business = make_business("karughor")
+        self.legacy_media = tempfile.mkdtemp()
+        self.bizora_media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.legacy_media, True)
+        self.addCleanup(shutil.rmtree, self.bizora_media, True)
+        override = override_settings(MEDIA_ROOT=self.bizora_media)
+        override.enable()
+        self.addCleanup(override.disable)
+        import os
+
+        os.makedirs(os.path.join(self.legacy_media, "admin-media"))
+        with open(os.path.join(self.legacy_media, "admin-media", "mug.png"), "wb") as handle:
+            handle.write(b"\x89PNG-bytes")
+        rows = legacy_rows()
+        rows["storefront_product_image"][0]["url"] = "/api/store/media/med_0007"
+        rows["backoffice_media"] = [
+            {"id": 1, "public_id": "med_0007", "file": "admin-media/mug.png", "url": "", "alt": "Mug", "width": 4,
+             "height": 3, "content_type": "image/png", "size_bytes": 10, "filename": "mug.png"},
+            {"id": 2, "public_id": "med_0008", "file": "admin-media/missing.png", "url": "", "alt": "", "width": 1,
+             "height": 1, "content_type": "image/png", "size_bytes": 1, "filename": "missing.png"},
+        ]
+        rows["backoffice_order_event"] = [
+            {"id": 1, "order_id": 1, "occurred_at": "2026-01-02T10:00:00Z", "event_type": "placed",
+             "from_status": None, "to_status": "placed", "actor": None, "note": None},
+            {"id": 2, "order_id": 1, "occurred_at": "2026-01-03T10:00:00Z", "event_type": "status",
+             "from_status": "placed", "to_status": "processing", "actor": "Rahim Uddin", "note": None},
+        ]
+        rows["backoffice_staff_user"] = [{"id": 1, "email": "admin@aurelo.test", "is_active": 1}]
+        self.source = FakeSource(rows)
+
+    def test_media_history_and_staff(self):
+        from storefront.models import StorefrontMedia, StorefrontOrderEvent
+
+        report = LegacyImporter(self.business, self.source, media_root=self.legacy_media).run()
+        media = StorefrontMedia.objects.get(business=self.business, public_id="med_0007")
+        self.assertEqual(media.file.read(), b"\x89PNG-bytes")
+        self.assertFalse(StorefrontMedia.objects.filter(public_id="med_0008").exists())
+        self.assertTrue(any("med_0008" in w for w in report.warnings))
+        self.assertFalse(any("served by the legacy backend" in w for w in report.warnings))
+        self.assertTrue(any("staff account" in w for w in report.warnings))
+        events = list(StorefrontOrderEvent.objects.values_list("event_type", "to_status", "actor"))
+        self.assertEqual(events, [("status", "processing", "Rahim Uddin")])
+
+        LegacyImporter(self.business, self.source, media_root=self.legacy_media).run()
+        self.assertEqual(StorefrontOrderEvent.objects.count(), 1)
+        self.assertEqual(StorefrontMedia.objects.filter(business=self.business).count(), 1)
+
+    def test_dry_run_copies_no_files(self):
+        import os
+
+        LegacyImporter(self.business, self.source, media_root=self.legacy_media).run(dry_run=True)
+        self.assertEqual([files for _, _, files in os.walk(self.bizora_media) if files], [])

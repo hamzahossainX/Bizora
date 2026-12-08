@@ -21,7 +21,16 @@ from django.utils import timezone
 
 from app import models as core
 from app.integrations.storefront.sync import create_canonical_order
-from storefront.models import CustomerAccount, NewsletterSubscriber, StorefrontOrder, StorefrontSettings
+from django.core.files.base import ContentFile
+
+from storefront.models import (
+    CustomerAccount,
+    NewsletterSubscriber,
+    StorefrontMedia,
+    StorefrontOrder,
+    StorefrontOrderEvent,
+    StorefrontSettings,
+)
 from storefront.services.catalog_sync import upsert_category, upsert_product
 from storefront.services.customers import resolve_customer
 from storefront.services.provisioning import enable_storefront
@@ -40,7 +49,12 @@ TABLES = (
     "storefront_order",
     "storefront_order_line",
     "storefront_newsletter_subscriber",
+    # Back office tables (optional: older legacy databases may not have them).
+    "backoffice_media",
+    "backoffice_order_event",
+    "backoffice_staff_user",
 )
+OPTIONAL_TABLES = {"backoffice_media", "backoffice_order_event", "backoffice_staff_user"}
 
 
 class Source(Protocol):
@@ -134,21 +148,69 @@ def _money(amount: int | None, currency: str) -> dict[str, Any] | None:
 
 
 class LegacyImporter:
-    def __init__(self, business: core.Business, source: Source) -> None:
+    def __init__(self, business: core.Business, source: Source, *, media_root: str | Path | None = None) -> None:
         self.business = business
         self.source = source
+        self.media_root = Path(media_root) if media_root else None
         self.report = ImportReport()
+        self.imported_media: set[str] = set()
+        self.created_orders: dict[Any, StorefrontOrder] = {}
+
+    def _optional_rows(self, table: str) -> list[dict[str, Any]]:
+        try:
+            return self.source.rows(table)
+        except Exception:  # missing table in an older legacy schema
+            return []
 
     @transaction.atomic
     def run(self, *, dry_run: bool = False) -> ImportReport:
         store = self._import_store()
+        self._import_media(dry_run=dry_run)
         self._import_catalog(store)
         accounts = self._import_customers(store)
         self._import_orders(store, accounts)
+        self._import_order_events()
         self._import_newsletter()
+        self._report_staff()
         if dry_run:
             transaction.set_rollback(True)
         return self.report
+
+    # -- media -----------------------------------------------------------------------------
+    def _import_media(self, *, dry_run: bool) -> None:
+        """Keep legacy media ids, so ``/api/store/media/<id>`` URLs keep resolving."""
+        existing = set(StorefrontMedia.objects.filter(business=self.business).values_list("public_id", flat=True))
+        for row in self._optional_rows("backoffice_media"):
+            public_id = row["public_id"]
+            if public_id in existing:
+                self.imported_media.add(public_id)
+                self.report.add("media_existing")
+                continue
+            media = StorefrontMedia(
+                business=self.business,
+                public_id=public_id,
+                url=row.get("url") or "",
+                alt=row.get("alt") or "",
+                width=row.get("width") or 1,
+                height=row.get("height") or 1,
+                content_type=row.get("content_type") or "",
+                size_bytes=row.get("size_bytes") or 0,
+                filename=row.get("filename") or "",
+            )
+            relative = row.get("file")
+            if relative and not media.url:
+                source_file = (self.media_root / relative) if self.media_root else None
+                if source_file is None or not source_file.is_file():
+                    self.report.warnings.append(
+                        f"Media {public_id} file {relative!r} not found; pass --media-root with the legacy MEDIA_ROOT."
+                    )
+                    continue
+                if not dry_run:  # files are not transactional; keep dry runs free of side effects
+                    extension = source_file.suffix.lower() or ".bin"
+                    media.file.save(f"{public_id}{extension}", ContentFile(source_file.read_bytes()), save=False)
+            media.save()
+            self.imported_media.add(public_id)
+            self.report.add("media")
 
     # -- store -----------------------------------------------------------------------------
     def _import_store(self) -> StorefrontSettings:
@@ -259,7 +321,9 @@ class LegacyImporter:
             self.report.add("products")
             self.report.add("variants", len(product_variants))
             for img in images.get(row["id"], []):
-                if str(img["url"]).startswith(("/api/store/media/", "/v1/media/")):
+                url = str(img["url"])
+                media_id = url.rstrip("/").rsplit("/", 1)[-1]
+                if url.startswith(("/api/store/media/", "/v1/media/")) and media_id not in self.imported_media:
                     self.report.warnings.append(
                         f"Product {row['public_id']} image {img['url']} is served by the legacy backend; "
                         "copy the media file before retiring it."
@@ -374,7 +438,7 @@ class LegacyImporter:
                 self._enrich_items(order, snapshot_lines)
                 self.report.add("orders_reused")
 
-            StorefrontOrder.objects.create(
+            self.created_orders[row["id"]] = StorefrontOrder.objects.create(
                 business=self.business,
                 order=order,
                 account=account,
@@ -404,6 +468,33 @@ class LegacyImporter:
                 continue
             item.metadata = {**(item.metadata or {}), "variantTitle": line["variantTitle"], **line["metadata"]}
             item.save(update_fields=["metadata"])
+
+    # -- back office history and staff ------------------------------------------------------
+    def _import_order_events(self) -> None:
+        """Admin activity of orders imported in this run (``placed`` is derived, not stored)."""
+        for row in self._optional_rows("backoffice_order_event"):
+            sf_order = self.created_orders.get(row["order_id"])
+            if sf_order is None or row["event_type"] == "placed":
+                continue
+            StorefrontOrderEvent.objects.create(
+                order=sf_order,
+                occurred_at=_dt(row["occurred_at"]) or sf_order.placed_at,
+                event_type=row["event_type"],
+                from_status=row.get("from_status"),
+                to_status=row.get("to_status"),
+                actor=row.get("actor"),
+                note=row.get("note"),
+            )
+            self.report.add("order_events")
+
+    def _report_staff(self) -> None:
+        staff = [row for row in self._optional_rows("backoffice_staff_user") if row.get("is_active", True)]
+        if staff:
+            self.report.warnings.append(
+                f"{len(staff)} legacy back office staff account(s) were not imported. Staff sign in with their "
+                "Bizora user; add each person as a member of this business (OWNER/MANAGER/OPERATOR = admin, "
+                "other roles = read-only)."
+            )
 
     # -- newsletter ------------------------------------------------------------------------
     def _import_newsletter(self) -> None:

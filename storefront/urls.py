@@ -1,10 +1,11 @@
 """Storefront ``/v1`` routes, mounted at ``/storefront/<business_slug>/v1/``."""
 
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 
 from storefront.views.accounts import MeView, RegisterView, SignInView, SignOutView
 from storefront.views.base import UnknownRouteView
 from storefront.views.cart import CartItemsView, CartLineView, CartView
+from storefront.backoffice.views import MediaFileView
 from storefront.views.events import EventsView
 from storefront.views.checkout import CheckoutQuoteView, CheckoutView, OrderDetailView, OrdersView
 from storefront.views.catalog import (
@@ -37,6 +38,8 @@ urlpatterns = [
     path("orders", OrdersView.as_view(), name="storefront-orders"),
     path("orders/<str:number>", OrderDetailView.as_view(), name="storefront-order"),
     path("events", EventsView.as_view(), name="storefront-events"),
+    path("media/<str:media_id>", MediaFileView.as_view(), name="storefront-media-file"),
+    path("admin/", include("storefront.backoffice.urls")),
     # The contract checker expects a JSON error envelope, not Django's HTML 404.
     re_path(r"^.*$", UnknownRouteView.as_view(), name="storefront-unknown"),
 ]
