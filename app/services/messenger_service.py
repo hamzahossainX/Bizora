@@ -534,7 +534,8 @@ def send_messenger_reply(conversation: m.Conversation, text: str, user, idempote
             data=send_payload,
             token=page_token,
         )
-        meta_mid = resp.get('message_id') or resp.get('mid') or f"mid.simulated.{hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]}"
+        # Store only the ID Meta actually returned; never invent one.
+        meta_mid = resp.get('message_id') or resp.get('mid') or None
 
         now = timezone.now()
         with transaction.atomic():
@@ -542,7 +543,7 @@ def send_messenger_reply(conversation: m.Conversation, text: str, user, idempote
                 conversation=conversation,
                 customer=conversation.customer,
                 integration_connection=connection,
-                external_message_id=str(meta_mid),
+                external_message_id=str(meta_mid) if meta_mid else None,
                 direction='OUTBOUND',
                 sender_type='AGENT',
                 message_type='TEXT',
@@ -550,7 +551,8 @@ def send_messenger_reply(conversation: m.Conversation, text: str, user, idempote
                 delivery_status='SENT',
                 read_status='UNREAD',
                 sent_at=now,
-                delivered_at=now,
+                # Accepted by Meta is not delivered; no delivery receipt has been observed yet.
+                delivered_at=None,
             )
             conversation.last_message_at = now
             conversation.updated_at = now
@@ -558,7 +560,7 @@ def send_messenger_reply(conversation: m.Conversation, text: str, user, idempote
 
             attempt.status = 'SUCCEEDED'
             attempt.completed_at = now
-            attempt.result = {'message_id': str(meta_mid), 'id': message.id}
+            attempt.result = {'message_id': str(meta_mid) if meta_mid else None, 'id': message.id}
             attempt.save(update_fields=['status', 'completed_at', 'result'])
 
         return message
