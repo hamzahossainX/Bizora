@@ -77,3 +77,99 @@ def present_store(store: Any) -> dict[str, Any]:
         ],
         "countries": [{"code": country.code, "name": country.name} for country in store.countries.all()],
     }
+
+
+_MISSING = object()
+
+
+def present_category(category: Any, product_count: int) -> dict[str, Any]:
+    return {
+        "id": category.public_id,
+        "slug": category.slug,
+        "name": category.name,
+        "description": category.description,
+        "image": image(category.image),
+        "productCount": product_count,
+    }
+
+
+def product_stock_status(variants: list[Any]) -> str:
+    statuses = {variant.stock_status for variant in variants}
+    if "in_stock" in statuses:
+        return "in_stock"
+    if "low_stock" in statuses:
+        return "low_stock"
+    return "out_of_stock"
+
+
+def present_variant(variant: Any, currency: str) -> dict[str, Any]:
+    return {
+        "id": variant.public_id,
+        "sku": variant.sku,
+        "title": variant.title,
+        "options": variant.options,
+        "price": money(variant.price_amount, currency),
+        "compareAtPrice": (
+            money(variant.compare_at_amount, currency) if variant.compare_at_amount is not None else None
+        ),
+        "stockStatus": variant.stock_status,
+        "availableQuantity": variant.available_quantity,
+    }
+
+
+def present_product_summary(product: Any, currency: str, images: Any = _MISSING) -> dict[str, Any]:
+    if images is _MISSING:
+        images = list(product.images.all())[:2]
+    return {
+        "id": product.public_id,
+        "slug": product.slug,
+        "name": product.name,
+        "subtitle": product.subtitle,
+        "category": {"slug": product.category.slug, "name": product.category.name},
+        "price": money(product.price_amount, currency),
+        "compareAtPrice": (
+            money(product.compare_at_amount, currency) if product.compare_at_amount is not None else None
+        ),
+        "images": [image(item) for item in images],
+        "badges": product.badges,
+        "stockStatus": product_stock_status(list(product.variants.all())),
+        "swatches": product.swatches,
+    }
+
+
+def present_product(product: Any, currency: str) -> dict[str, Any]:
+    result = present_product_summary(product, currency, images=list(product.images.all()))
+    variants = list(product.variants.all())
+    default_variant_id = product.default_variant_id
+    if not any(variant.public_id == default_variant_id for variant in variants) and variants:
+        default_variant_id = variants[0].public_id
+    result.update(
+        {
+            "description": product.description,
+            "details": product.details,
+            "options": product.options,
+            "variants": [present_variant(variant, currency) for variant in variants],
+            "defaultVariantId": default_variant_id,
+            "createdAt": iso(product.listed_at),
+        }
+    )
+    return result
+
+
+def present_facets(
+    categories: list[dict[str, Any]],
+    colors: list[dict[str, Any]],
+    sizes: list[dict[str, Any]],
+    price_range: tuple[int, int] | None,
+    currency: str,
+) -> dict[str, Any]:
+    return {
+        "categories": categories,
+        "colors": colors,
+        "sizes": sizes,
+        "price": (
+            {"min": money(price_range[0], currency), "max": money(price_range[1], currency)}
+            if price_range is not None
+            else None
+        ),
+    }

@@ -140,3 +140,146 @@ class NewsletterSubscriber(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["business", "email"], name="sfc_newsletter_business_email_uniq"),
         ]
+
+
+class Category(models.Model):
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    public_id = models.CharField(max_length=64)
+    slug = models.SlugField(max_length=100)
+    name = models.CharField(max_length=120)
+    description = models.CharField(max_length=500, blank=True)
+    image = models.JSONField(null=True, blank=True)
+    position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "storefront_category"
+        ordering = ["position", "id"]
+        verbose_name_plural = "categories"
+        constraints = [
+            models.UniqueConstraint(fields=["business", "slug"], name="sfc_category_business_slug_uniq"),
+            models.UniqueConstraint(fields=["business", "public_id"], name="sfc_category_business_pid_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class StorefrontProduct(models.Model):
+    """Storefront presentation of one canonical ``app.Product``.
+
+    Name, price and lifecycle status are read from the canonical product so Bizora stays the
+    single source of truth; this row adds what only the shop needs.
+    """
+
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    product = models.OneToOneField("app.Product", on_delete=models.CASCADE, related_name="storefront")
+    public_id = models.CharField(max_length=64)
+    slug = models.SlugField(max_length=140)
+    subtitle = models.CharField(max_length=255, blank=True)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
+    compare_at_amount = models.BigIntegerField(null=True, blank=True)
+    badges = models.JSONField(default=list, blank=True)
+    swatches = models.JSONField(default=list, blank=True)
+    description = models.JSONField(default=list, blank=True)
+    details = models.JSONField(default=list, blank=True)
+    options = models.JSONField(default=list, blank=True)
+    default_variant_id = models.CharField(max_length=140, blank=True)
+    position = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+    listed_at = models.DateTimeField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "storefront_product"
+        ordering = ["position", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["business", "slug"], name="sfc_product_business_slug_uniq"),
+            models.UniqueConstraint(fields=["business", "public_id"], name="sfc_product_business_pid_uniq"),
+        ]
+        indexes = [models.Index(fields=["business", "is_published", "position"], name="sfc_product_listing_idx")]
+
+    def __str__(self) -> str:
+        return self.slug
+
+    @property
+    def name(self) -> str:
+        return self.product.name
+
+    @property
+    def price_amount(self) -> int:
+        from storefront.money import to_minor
+
+        return to_minor(self.product.price)
+
+    @property
+    def is_active(self) -> bool:
+        return self.is_published and self.product.status == "ACTIVE"
+
+
+class StorefrontProductImage(models.Model):
+    product = models.ForeignKey(StorefrontProduct, on_delete=models.CASCADE, related_name="images")
+    media_id = models.CharField(max_length=64, blank=True)
+    url = models.CharField(max_length=500)
+    alt = models.CharField(max_length=500, blank=True)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "storefront_product_image"
+        ordering = ["position", "id"]
+
+
+class StorefrontVariant(models.Model):
+    """Storefront presentation of one canonical ``app.ProductVariant``.
+
+    SKU, price and stock are canonical (``app.ProductVariant``); checkout locks and decrements
+    the canonical row.
+    """
+
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    product = models.ForeignKey(StorefrontProduct, on_delete=models.CASCADE, related_name="variants")
+    variant = models.OneToOneField("app.ProductVariant", on_delete=models.CASCADE, related_name="storefront")
+    public_id = models.CharField(max_length=140)
+    title = models.CharField(max_length=160)
+    options = models.JSONField(default=dict, blank=True)
+    compare_at_amount = models.BigIntegerField(null=True, blank=True)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "storefront_variant"
+        ordering = ["position", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["business", "public_id"], name="sfc_variant_business_pid_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return self.public_id
+
+    @property
+    def sku(self) -> str:
+        return self.variant.sku or self.public_id
+
+    @property
+    def price_amount(self) -> int:
+        from storefront.money import to_minor
+
+        price = self.variant.price if self.variant.price is not None else self.product.product.price
+        return to_minor(price)
+
+    @property
+    def available_quantity(self) -> int:
+        if self.variant.status != "ACTIVE":
+            return 0
+        return max(0, self.variant.inventory_quantity or 0)
+
+    @property
+    def stock_status(self) -> str:
+        available = self.available_quantity
+        if available == 0:
+            return "out_of_stock"
+        if available <= LOW_STOCK_THRESHOLD:
+            return "low_stock"
+        return "in_stock"
