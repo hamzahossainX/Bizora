@@ -492,7 +492,7 @@ class LegacyImporter:
         if staff:
             self.report.warnings.append(
                 f"{len(staff)} legacy back office staff account(s) were not imported. Staff sign in with their "
-                "Bizora user; add each person as a member of this business (OWNER/MANAGER/OPERATOR = admin, "
+                "Bizora user; add each person as a member of this business (OWNER/ADMIN/MANAGER = admin, "
                 "other roles = read-only)."
             )
 

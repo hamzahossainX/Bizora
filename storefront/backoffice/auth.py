@@ -19,8 +19,9 @@ from storefront.models import AdminSession, LoginAttempt, StorefrontSettings
 
 ROLE_ADMIN = "admin"
 ROLE_VIEWER = "viewer"
-# Bizora membership roles that may change the store. Everyone else with a membership is read-only.
-WRITE_ROLES = {"OWNER", "ADMIN", "MANAGER", "OPERATOR"}
+# Bizora membership roles that may change the store (Bizora's "manager" level). Everyone else with
+# an active membership, including OPERATOR, is read-only.
+WRITE_ROLES = {"OWNER", "ADMIN", "MANAGER"}
 MAX_FAILED_ATTEMPTS = 5
 ATTEMPT_WINDOW_SECONDS = 60
 
@@ -30,11 +31,12 @@ def hash_token(token: str) -> str:
 
 
 def staff_role(user: Any, business_id: int) -> str | None:
-    """Contract role for a Bizora user in this business, or None without access."""
+    """Contract role for a Bizora user in this business, or None without access.
+
+    SEC-001: membership is required even for Django superusers.
+    """
     if not user.is_active:
         return None
-    if user.is_superuser:
-        return ROLE_ADMIN
     membership = core.BusinessMembership.objects.filter(
         business_id=business_id, user=user, is_active=True
     ).first()

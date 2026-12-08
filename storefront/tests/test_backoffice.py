@@ -93,6 +93,15 @@ class StaffAuthTests(BackofficeTestCase):
         forbidden = viewer.sf_post("/admin/categories", {"name": "X", "slug": "x"})
         self.assertEqual((forbidden.status_code, forbidden.json()["error"]["code"]), (403, "FORBIDDEN"))
 
+    def test_superusers_need_membership_and_operators_are_viewers(self):
+        get_user_model().objects.create_superuser("root@example.com", "root@example.com", "staff-pass-123")
+        root = StorefrontClient().sf_post("/admin/auth/sign-in", {"email": "root@example.com", "password": "staff-pass-123"})
+        self.assertEqual(root.status_code, 401)  # SEC-001
+        operator = make_user("operator@example.com")
+        core.BusinessMembership.objects.create(business=self.business, user=operator, role="OPERATOR")
+        client = self.signed_in("operator@example.com", "staff-pass-123")
+        self.assertEqual(client.sf_get("/admin/auth/me").json()["staff"]["role"], "viewer")
+
     def test_session_cookie_is_httponly(self):
         response = StorefrontClient().sf_post("/admin/auth/sign-in", {"email": "admin@aurelo.test", "password": "admin-pass-123"})
         cookie = response.cookies["aur_admin_session"]
