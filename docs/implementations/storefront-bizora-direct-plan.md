@@ -1,6 +1,31 @@
 # Storefront → Bizora Direct Connection Plan
 
-Status: **Proposed** · Date: 2026-12-08 · Scope: `ecommerce/frontend` (Karughor storefront + `/admin` panel) and the Bizora Django backend.
+Status: **Phases 1–8 implemented** on branch `feat/storefront-direct` (not merged) · Phase 9 not started (optional) ·
+Phase 10 is an operational runbook: [storefront-cutover-runbook.md](storefront-cutover-runbook.md) · Date: 2026-12-08 ·
+Scope: `ecommerce/frontend` (Karughor storefront + `/admin` panel) and the Bizora Django backend.
+
+Test evidence: [test-reports/storefront-direct-test-report.md](test-reports/storefront-direct-test-report.md).
+Where the build differs from the plan below, **section 0 is authoritative**.
+
+## 0. As built: differences from this plan
+
+| Area | Plan | As built |
+|---|---|---|
+| Branching | One branch/PR per phase | One branch, one commit per phase (plus a refactor and a fix commit) |
+| Phase 0 | Contract pointer doc + saved baseline report | Not committed. The frontend schemas (`src/lib/api/schemas.ts`, `src/lib/admin/schemas.ts`) and the live contract suites are the reference |
+| Phase order | Importer as phase 3 | Importer built after checkout (it needs orders and accounts) |
+| Shared order service | `create_channel_order` in `app/domains/` | `create_canonical_order` in `app/integrations/storefront/sync.py`, used by the webhook, checkout and the importer |
+| Customer sessions | JWT, `STOREFRONT_JWT_SECRET` | Django `signing` tokens bound to revocable `CustomerSession` rows, secret `STOREFRONT_SESSION_SECRET` (falls back to `SECRET_KEY`); no PyJWT dependency |
+| Admin sessions | Signed token | Random opaque token, stored only as a SHA-256 hash in `AdminSession`, 12 h (`STOREFRONT_ADMIN_SESSION_HOURS`) |
+| Identity on register/checkout | Identity domain; `IdentityConflict` on conflict | `upsert_customer`: storefront external reference first, then exact email contact; links to that customer, creates one otherwise; **never merges** two customers. No `IdentityConflict` is raised |
+| Admin roles | OWNER/ADMIN → admin, others viewer; strict membership | Same, plus MANAGER → admin (Bizora's manager level). Superusers need a membership (SEC-001) |
+| Archive product | `Product.status` follows `is_published` | Archive only unpublishes the listing; canonical `Product.status` is left alone. Variants removed in the editor become `ARCHIVED` canonical variants |
+| Media | `Media`/`ProductMedia`, `MEDIA_URL` + nginx | `StorefrontMedia` + `StorefrontProductImage`; bytes served by the API at `/storefront/<slug>/v1/media/<id>` (reached as `/api/store/media/<id>` through the Next rewrite), files under `MEDIA_ROOT/storefront/<business_id>/`. Image sizes come from file headers (no Pillow) |
+| Tracking identity | Corroborated identifier via identity domain; optional CAPI/GA4 fan-out | Visitor linked to a customer only from server evidence (signed-in session or that browser's order), never re-linked to another customer. No ad-platform fan-out |
+| Ops UI | Rename "Storefront Sync" tab | Not done |
+| Rollback export | `export_storefront_orders` (phase 6) | Not built; see the runbook for the manual rollback path |
+| Legacy staff | Not specified | Not imported as Bizora logins (would grant business-wide access); the importer reports them |
+| Legacy media and order history | — | Importer copies `backoffice_media` (`--media-root`, ids kept so old image URLs resolve) and `backoffice_order_event` |
 
 ## 1. Goal
 
@@ -201,8 +226,8 @@ These are read-only or advisory, so they fit the Business Brain boundary:
 7. After 2 weeks of stability, archive `ecommerce/backend` (move to `archive/` or delete in a `chore:` commit).
 
 **Rollback:** point `API_BASE_URL` back to `ecommerce/backend` and re-enable the outbox. Orders placed on Bizora in between
-already exist as canonical orders in Bizora; if they must also exist in the old backend, a one-off `export_storefront_orders`
-command (built in phase 6) writes them back.
+already exist as canonical orders in Bizora. An `export_storefront_orders` command was planned but **not built**: those orders
+would have to be re-entered in the old backend by hand (see the runbook).
 
 ## 5. Configuration
 
@@ -210,11 +235,12 @@ command (built in phase 6) writes them back.
 
 | Variable | Purpose |
 |---|---|
-| `STOREFRONT_JWT_SECRET` | Signs `aur_session` / `aur_admin_session` (≥ 48 random chars) |
-| `STOREFRONT_ALLOWED_ORIGINS` | Comma list for the Origin check, e.g. `http://localhost:3000,https://karughor.com` |
+| `STOREFRONT_SESSION_SECRET` | Signs customer `aur_session` tokens (≥ 48 random chars; falls back to `SECRET_KEY`) |
+| `STOREFRONT_ALLOWED_ORIGINS` | Comma list for the Origin check, e.g. `http://localhost:3000,https://karughor.com` (empty disables it) |
 | `STOREFRONT_SESSION_DAYS` | Customer session lifetime (default 30) |
-| `STOREFRONT_THROTTLE_READ/WRITE/AUTH` | DRF throttle rates |
-| `MEDIA_ROOT`, `MEDIA_URL` | Uploaded product media |
+| `STOREFRONT_ADMIN_SESSION_HOURS` | Back office session lifetime (default 12) |
+| `STOREFRONT_THROTTLE_READ/WRITE/AUTH/EVENTS` | DRF throttle rates (defaults 600/120/30/240 per minute, per business + IP) |
+| `MEDIA_ROOT` | Uploaded media files (default `<repo>/media`, git-ignored); must be persistent storage in production |
 | `DATABASE_URL` → PostgreSQL 16 | Required for checkout row locks (SQLite only for local dev) |
 | `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Include the API host |
 | `STOREFRONT_WEBHOOK_SECRET` | Only until phase 10 |
