@@ -28,6 +28,7 @@ import ShippingMethodPicker from './ShippingMethodPicker';
 import PaymentMethodPicker from './PaymentMethodPicker';
 import OrderSummary from './OrderSummary';
 import type { StoreConfig, Quote } from '@/lib/api/types';
+import { track } from '@/lib/analytics/tracker';
 
 export interface CheckoutFormProps {
   store: StoreConfig;
@@ -56,6 +57,15 @@ export default function CheckoutForm({ store }: CheckoutFormProps) {
 
   const keys = React.useRef(createAttemptKeys());
   const summaryRef = React.useRef<HTMLDivElement>(null);
+
+  // Checkout start (once per mount, only with a non-empty cart).
+  const checkoutTracked = React.useRef(false);
+  React.useEffect(() => {
+    if (checkoutTracked.current || cartStatus !== 'ready' || !cart || cart.lines.length === 0)
+      return;
+    checkoutTracked.current = true;
+    track({ type: 'begin_checkout' });
+  }, [cartStatus, cart]);
 
   // Cart empty guard
   React.useEffect(() => {

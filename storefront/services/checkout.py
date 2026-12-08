@@ -32,6 +32,7 @@ from storefront.models import (
 from storefront.money import calculate_tax, money
 from storefront.presenters import image, present_cart, present_order
 from storefront.services import cart as cart_service
+from storefront.services import tracking
 from storefront.services.catalog_sync import sync_product_inventory
 from storefront.services.customers import resolve_customer
 
@@ -265,6 +266,15 @@ def place_order(store: StorefrontSettings, request: Any, body: dict[str, Any], i
         status=201,
         order=sf_order,
         expires_at=now + IDEMPOTENCY_TTL,
+    )
+    tracking.record_safely(
+        store,
+        request,
+        "PURCHASE",
+        customer_id=order.customer_id,
+        order=order,
+        value=order.total_amount,
+        properties={"orderNumber": number},
     )
     business_id = store.business_id
     transaction.on_commit(lambda: refresh_intelligence(business_id, now))

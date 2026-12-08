@@ -10,6 +10,7 @@ from storefront.auth import require_account
 from storefront.presenters import present_customer
 from storefront.services import accounts, sessions
 from storefront.services import cart as cart_service
+from storefront.services import tracking
 from storefront.views.base import StorefrontAPIView
 
 
@@ -42,15 +43,19 @@ def _signed_in_response(view, request, account, status: int = 200) -> Response:
 
 class _AuthView(StorefrontAPIView):
     auth_throttled = True
+    tracking_event = "LOGIN"
 
     def after_sign_in(self, request, account) -> None:
-        """Move the guest cart into the account cart."""
+        """Move the guest cart into the account cart and link this browser's visits to the customer."""
         cart_service.merge_guest_cart(
             self.store, account, request.COOKIES.get(settings.STOREFRONT["CART_COOKIE"])
         )
+        tracking.record_safely(self.store, request, self.tracking_event, customer_id=account.customer_id)
 
 
 class RegisterView(_AuthView):
+    tracking_event = "SIGNUP"
+
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

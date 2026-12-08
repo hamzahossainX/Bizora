@@ -33,6 +33,13 @@ def resolve_cart(store: StorefrontSettings, request: Any) -> Cart | None:
     return Cart.objects.filter(business_id=store.business_id, public_id=cart_id, account__isnull=True).first()
 
 
+def find_line(store: StorefrontSettings, request: Any, line_id: str) -> CartLine | None:
+    cart = resolve_cart(store, request)
+    if cart is None:
+        return None
+    return cart.lines.select_related("variant").filter(public_id=line_id).first()
+
+
 def _line_for(cart: Cart, line_id: str) -> CartLine:
     line = cart.lines.filter(public_id=line_id).first()
     if line is None:

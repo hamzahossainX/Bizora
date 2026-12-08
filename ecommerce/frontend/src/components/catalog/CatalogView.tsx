@@ -23,6 +23,7 @@ import {
 import { usePrefersReducedMotion } from '@/lib/motion/use-reduced-motion';
 import type { Category, ProductList } from '@/lib/api/types';
 import { cn } from '@/lib/cn';
+import { track } from '@/lib/analytics/tracker';
 
 export default function CatalogView({
   query,
@@ -40,6 +41,11 @@ export default function CatalogView({
   const gridHeadingRef = React.useRef<HTMLHeadingElement>(null);
   const [liveAnnouncement, setLiveAnnouncement] = React.useState('');
   const isFirstRender = React.useRef(true);
+
+  React.useEffect(() => {
+    if (query.q) track({ type: 'search', query: query.q });
+    else if (query.category) track({ type: 'category_view', categorySlug: query.category });
+  }, [query.q, query.category]);
 
   React.useEffect(() => {
     if (isFirstRender.current) {
