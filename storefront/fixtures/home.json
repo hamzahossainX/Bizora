@@ -1,0 +1,58 @@
+{
+  "hero": {
+    "eyebrow": "Dhaka Craft Edit 2026",
+    "headline": "Crafted in Bengal. Built to keep.",
+    "subheadline": "Stoneware, handloom linen, and ambient lighting curated by Karughor artisans across Bangladesh.",
+    "image": {
+      "url": "/mock/editorial/hero.jpg",
+      "alt": "Karughor handcrafted stoneware mugs, woven linen throw, and table lamp in warm morning light",
+      "width": 2400,
+      "height": 1600
+    },
+    "cta": {
+      "label": "Explore collection",
+      "href": "/shop"
+    }
+  },
+  "featuredCategorySlugs": ["ceramics", "linen", "lighting", "bags"],
+  "editorial": {
+    "eyebrow": "From the artisan studio",
+    "headline": "Every Ondo mug starts as 400 grams of river clay",
+    "body": [
+      "Each vessel is wheel-thrown, hand-trimmed, and glazed in small batches across independent studios.",
+      "Subtle shifts in warmth and texture are the mark of genuine handwork."
+    ],
+    "image": {
+      "url": "/mock/editorial/workshop.jpg",
+      "alt": "Artisan potter shaping stoneware on the wheel in morning light",
+      "width": 1600,
+      "height": 2000
+    },
+    "cta": {
+      "label": "Shop ceramics",
+      "href": "/shop?category=ceramics"
+    }
+  },
+  "values": [
+    {
+      "icon": "truck",
+      "title": "Delivery across Bangladesh",
+      "body": "Standard in 3–5 days, express in 1–2."
+    },
+    {
+      "icon": "leaf",
+      "title": "Curated artisan workshops",
+      "body": "Natural clay, handloom cotton, and brass crafted in small batches."
+    },
+    {
+      "icon": "refresh",
+      "title": "Easy 14-day returns",
+      "body": "Changed your mind? Return unused pieces within 14 days."
+    },
+    {
+      "icon": "shield",
+      "title": "Cash on delivery",
+      "body": "Inspect your parcel and pay safely when it arrives."
+    }
+  ]
+}

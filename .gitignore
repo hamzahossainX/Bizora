@@ -76,3 +76,4 @@ plan/
 # Local admin media uploads
 ecommerce/backend/media/
 
+/media/

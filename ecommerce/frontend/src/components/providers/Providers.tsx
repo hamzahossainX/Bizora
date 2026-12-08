@@ -6,6 +6,7 @@ import { MotionConfig } from 'motion/react';
 import CartHydrator from './CartHydrator';
 import SessionHydrator from './SessionHydrator';
 import Announcer from './Announcer';
+import PageViewTracker from './PageViewTracker';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -20,6 +21,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <CartHydrator />
         <SessionHydrator />
         <Announcer />
+        <PageViewTracker />
       </MotionConfig>
     </ThemeProvider>
   );

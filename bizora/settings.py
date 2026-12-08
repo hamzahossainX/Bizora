@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "app",
+    "storefront",
 ]
 
 MIDDLEWARE = [
@@ -268,6 +269,39 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
 }
+
+# Native storefront channel (storefront app), served at /storefront/<business-slug>/v1/.
+STOREFRONT = {
+    "SESSION_COOKIE": "aur_session",
+    "CART_COOKIE": "aur_cart",
+    "COOKIE_MAX_AGE": 60 * 60 * 24 * 30,
+    "SECURE_COOKIES": not DEBUG,
+    # Signs customer session tokens. Falls back to SECRET_KEY when unset.
+    "SESSION_SECRET": os.environ.get("STOREFRONT_SESSION_SECRET", "").strip(),
+    "SESSION_DAYS": int(os.environ.get("STOREFRONT_SESSION_DAYS", "30") or 30),
+    # Browser origins allowed to send unsafe requests (comma separated). Empty disables the check.
+    "ALLOWED_ORIGINS": [
+        origin.strip()
+        for origin in os.environ.get("STOREFRONT_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
+    ],
+    "THROTTLE_RATES": {
+        "storefront_read": os.environ.get("STOREFRONT_THROTTLE_READ", "600/min"),
+        "storefront_write": os.environ.get("STOREFRONT_THROTTLE_WRITE", "120/min"),
+        "storefront_auth": os.environ.get("STOREFRONT_THROTTLE_AUTH", "30/min"),
+        "storefront_events": os.environ.get("STOREFRONT_THROTTLE_EVENTS", "240/min"),
+    },
+    # Back office (/storefront/<business>/v1/admin/): Bizora staff sign in with their own account.
+    "ADMIN_SESSION_COOKIE": "aur_admin_session",
+    "ADMIN_SESSION_HOURS": int(os.environ.get("STOREFRONT_ADMIN_SESSION_HOURS", "12") or 12),
+    "MAX_UPLOAD_BYTES": 5 * 1024 * 1024,
+    "ALLOWED_IMAGE_TYPES": ["image/jpeg", "image/png", "image/webp"],
+    "MAX_IMAGES_PER_PRODUCT": 12,
+}
+
+# Uploaded files (storefront media library). Served through the storefront API, not MEDIA_URL.
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT", "").strip() or str(BASE_DIR / "media")
+MEDIA_URL = "/media/"
 
 # Python 3.14 compatibility: copy(super()) in BaseContext.__copy__ fails on Python 3.14
 if sys.version_info >= (3, 14):

@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/Badge';
 import { formatMoney } from '@/lib/format/money';
 import { findVariant, initialSelection, type Selection } from '@/lib/product/variants';
 import type { Product, StoreConfig } from '@/lib/api/types';
+import { track } from '@/lib/analytics/tracker';
 
 export interface ProductViewProps {
   product: Product;
@@ -24,6 +25,10 @@ export interface ProductViewProps {
 export default function ProductView({ product, store, children }: ProductViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  React.useEffect(() => {
+    track({ type: 'product_view', productSlug: product.slug });
+  }, [product.slug]);
 
   const [selection, setSelection] = React.useState<Selection>(() =>
     initialSelection(product, searchParams.get('variant')),
