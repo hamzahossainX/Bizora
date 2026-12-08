@@ -5,6 +5,7 @@ from app import models as m
 from .common import related, require
 from .registry import scoped
 from .operations import unavailable
+from . import live_status
 from .contracts import current_facts, safe_records, recommendation_supported
 
 
@@ -149,8 +150,11 @@ def authority_context(business, entity_type=None, entity_id=None):
             'graph_nodes': section(nodes), 'recommendations': section(recommendations),
             'metric_definitions': section(m.BusinessMetric.objects.filter(business=business)),
             'metrics': section(m.MetricSnapshot.objects.filter(business=business, metric__business=business)) if entity_type is None else unavailable('Business Intelligence: entity metric dimensions'),
-            'ai_answers': unavailable('AI Intelligence'), 'attribution_analysis': unavailable('Business Intelligence'),
-            'freshness': unavailable('Integration & Data Observability')}
+            'ai_answers': live_status.ai_answers(business),
+            'attribution_analysis': live_status.attribution(business) if entity_type is None else
+            live_status.attribution(business, customer_id=entity_id) if entity_type == 'CUSTOMER' else
+            unavailable('Business Intelligence: entity attribution'),
+            'freshness': live_status.freshness(business)}
 
 
 def overview(business):
@@ -158,7 +162,8 @@ def overview(business):
             'canonical_counts': {name: scoped(name, business).count() for name in
                                  ('customers', 'products', 'orders', 'payments', 'conversations', 'shipments', 'calls', 'campaigns', 'sessions')},
             'recent_activity': section(m.DomainAudit.objects.filter(business=business), ordering='-created_at'),
-            'intelligence': authority_context(business), 'business_health': unavailable('Overview & Monitoring')}
+            'intelligence': authority_context(business), 'kpis': live_status.latest_kpis(business),
+            'business_health': live_status.business_health(business)}
 
 
 def customer360(business, pk):
@@ -265,8 +270,8 @@ def support_context(business, conversation_id, order_id=None):
                'internal_notes': section(scoped('notes', business).filter(conversation=conversation), ordering='created_at'),
                'history': section(m.ConversationEvent.objects.filter(conversation=conversation), ordering='created_at'),
                'customer': customer360(business, conversation.customer_id) if conversation.customer_id else None,
-               'policy_context': unavailable('Business Memory & Knowledge'),
-               'suggested_reply': unavailable('AI Intelligence')}
+               'policy_context': live_status.policy_context(business),
+               'suggested_reply': live_status.suggested_reply(business, conversation)}
     if order_id is not None:
         order = related(m.Order, order_id, business)
         explicit = m.BusinessRelationship.objects.filter(business=business, source_entity_type='ORDER', source_entity_id=order.pk,
