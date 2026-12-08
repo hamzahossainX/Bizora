@@ -33,6 +33,7 @@ import { businessPath, MANAGER_ROLES } from '@/lib/catalog'
 import { dateTime, relativeTime } from '@/lib/format'
 import OverviewEntityDrawer from './OverviewEntityDrawer'
 import { overviewEntityRef, overviewEntityTypeLabel } from '@/lib/overview/entities'
+import { kpiTiles, biHealthCard, aiHealthCard, healthSignals, attributionRows } from '@/lib/overview/live'
 
 const PERIOD_OPTIONS = [
   { id: 'day', label: 'Day' },
@@ -57,6 +58,9 @@ export default function Overview({
   hideHeading = false,
 }) {
   const counts = data?.canonical_counts || {}
+  const liveKpis = kpiTiles(data, business?.currency || 'BDT')
+  const health = healthSignals(data)
+  const attribution = attributionRows(data)
   const [period, setPeriod] = useState('month')
   const [compare, setCompare] = useState(false)
   const [domainFilter, setDomainFilter] = useState('ALL')
@@ -246,6 +250,14 @@ export default function Overview({
     { key: 'value', label: 'Share (%)', type: 'mono', align: 'right' },
   ]
 
+  const attributionTableColumns = [
+    { key: 'category', label: 'Source', type: 'text' },
+    { key: 'sessions', label: 'Sessions', type: 'mono', align: 'right' },
+    { key: 'conversions', label: 'Conversions', type: 'mono', align: 'right' },
+    { key: 'conversion_rate', label: 'Conversion', type: 'mono', align: 'right' },
+    { key: 'purchase_value', label: 'Purchase value', type: 'mono', align: 'right' },
+  ]
+
   // Per-domain health definitions
   const DOMAIN_HEALTH = [
     {
@@ -291,18 +303,14 @@ export default function Overview({
     {
       id: 'bi',
       name: 'Business Intelligence',
-      status: 'UNAVAILABLE',
-      statusLabel: 'Not connected',
       authority: 'Overview & Monitoring',
-      desc: 'Authoritative analytics provider contract is not registered.',
+      ...biHealthCard(data),
     },
     {
       id: 'ai',
       name: 'AI Advisory Intelligence',
-      status: 'PENDING',
-      statusLabel: 'Simulated',
       authority: 'AI Intelligence Service',
-      desc: 'Advisory assistant active in simulation mode. Human approval required for all actions.',
+      ...aiHealthCard(data),
     },
   ]
 
@@ -445,41 +453,14 @@ export default function Overview({
                 Executive KPIs & Analytics
               </h2>
               <p className="section-desc">
-                Automated multi-channel aggregation pipelines from Overview &amp; Monitoring.
+                Latest calculated business metrics from the intelligence pipeline.
               </p>
             </div>
 
             <div className="grid-kpi">
-              <KpiTile
-                title="Gross Revenue"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Revenue aggregation pipeline is not connected."
-              />
-              <KpiTile
-                title="Net Revenue"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Net revenue calculations require active financial sync."
-              />
-              <KpiTile
-                title="Average Order Value"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="AOV analytics require connected sales channels."
-              />
-              <KpiTile
-                title="Delivery Success"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Carrier webhook telemetry is not connected."
-              />
-              <KpiTile
-                title="Cart Abandonment"
-                isUnavailable={true}
-                unavailableOwner="Overview & Monitoring"
-                unavailableReason="Storefront tracking pipeline is not connected."
-              />
+              {liveKpis.map(({ key, ...tile }) => (
+                <KpiTile key={key} {...tile} />
+              ))}
             </div>
           </section>
 
@@ -674,13 +655,30 @@ export default function Overview({
               unavailableReason="Authoritative revenue pipeline is not registered. Financial ledger records are stored under Commerce."
             />
 
-            {/* Chart 4: Customer Retention & Cart Funnel (Honest UNAVAILABLE state) */}
-            <ChartCard
-              title="Retention & Cart Funnel"
-              subtitle="Multi-session cohort retention and storefront drop-off curves."
-              unavailable={true}
-              unavailableReason="Cohort retention and cart abandonment analytics require active tracking provider integration."
-            />
+            {/* Chart 4: Traffic source attribution (observed sessions) */}
+            {attribution.available ? (
+              <ChartCard
+                title="Traffic Source Attribution"
+                subtitle={`Website sessions per source over the last ${attribution.windowDays} days.`}
+                tableData={attribution.rows}
+                tableColumns={attributionTableColumns}
+              >
+                <BarCompare
+                  data={attribution.rows}
+                  xKey="category"
+                  yKey="value"
+                  valueFormatter={(val) => `${val} sessions`}
+                  ariaLabel="Website sessions by traffic source"
+                />
+              </ChartCard>
+            ) : (
+              <ChartCard
+                title="Traffic Source Attribution"
+                subtitle="Website sessions, conversions and purchase value per source."
+                unavailable={true}
+                unavailableReason={attribution.reason}
+              />
+            )}
           </div>
         </div>
       )}
@@ -688,6 +686,37 @@ export default function Overview({
       {/* TAB 3: HEALTH */}
       {activeTab === 'health' && (
         <div className="stack-lg">
+          {/* Live business health signals (deterministic roll-up from the backend) */}
+          {health.overall && (
+            <section aria-labelledby="live-health-title" className="stack-sm">
+              <div className="section-title-wrap">
+                <h2 id="live-health-title" className="section-title">
+                  Business Health
+                </h2>
+                <p className="section-desc">
+                  Calculated from stored issues, conversations, shipments, integrations and AI setup.
+                </p>
+              </div>
+              <div className="grid-2">
+                {health.signals.map((signal) => (
+                  <div key={signal.key} className="health-domain-card">
+                    <div className="health-domain-header">
+                      <div>
+                        <h3 className="health-domain-title">{signal.label}</h3>
+                        <span className="health-domain-authority">
+                          {signal.key === 'metrics' && signal.value
+                            ? dateTime(signal.value, business?.timezone)
+                            : (signal.value ?? '—')}
+                        </span>
+                      </div>
+                      <StatusChip status={signal.tone} label={signal.level} size="sm" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Subsystems Health Grid */}
           <section aria-labelledby="subsystem-health-title" className="stack-sm">
             <div className="section-title-wrap">

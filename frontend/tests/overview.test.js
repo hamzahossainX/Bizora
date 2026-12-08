@@ -62,6 +62,9 @@ test('overview component contains no hardcoded hex colors and enforces token sty
   assert.ok(content.includes("activeTab === 'health'"), 'Health tab missing')
 
   // Verifies calm unavailable state is used for executive KPIs
-  assert.ok(content.includes('unavailableOwner="Overview & Monitoring"'), 'Honest unavailable state missing')
+  // Executive KPIs come from live metrics; missing ones keep the calm unavailable state (owner + reason).
+  assert.ok(content.includes('kpiTiles('), 'Executive KPIs must use live metric tiles')
+  const live = fs.readFileSync(path.resolve('src/lib/overview/live.js'), 'utf8')
+  assert.ok(live.includes('unavailableOwner') && live.includes('unavailableReason'), 'Honest unavailable state missing')
   assert.ok(content.includes('SIMULATED'), 'Simulated badge missing')
 })
