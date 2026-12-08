@@ -319,6 +319,7 @@ def hybrid_retrieval(
     vector_weight: float = 0.5,
     keyword_weight: float = 0.5,
     filter_metadata: dict[str, Any] | None = None,
+    vector_model: str | None = None,
 ) -> list[RetrievalResultItem]:
     """
     Feature 18: Hybrid Retrieval.
@@ -340,7 +341,8 @@ def hybrid_retrieval(
     # Gather vector candidates
     vector_results = []
     if query_vector:
-        model_name = "test-model-4d" if len(query_vector) == 4 else "text-embedding-3-small"
+        # The configured embedding model; the length-based guess is kept for legacy callers/tests.
+        model_name = vector_model or ("test-model-4d" if len(query_vector) == 4 else "text-embedding-3-small")
         vector_results = vector_search(
             business=business,
             query_vector=query_vector,
