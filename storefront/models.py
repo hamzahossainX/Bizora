@@ -331,3 +331,33 @@ class LoginAttempt(models.Model):
     class Meta:
         db_table = "storefront_login_attempt"
         indexes = [models.Index(fields=["business", "email", "occurred_at"], name="sfc_login_email_time_idx")]
+
+
+class Cart(models.Model):
+    business = models.ForeignKey("app.Business", on_delete=models.CASCADE, related_name="+")
+    public_id = models.CharField(max_length=64, unique=True)
+    account = models.OneToOneField(
+        CustomerAccount, on_delete=models.CASCADE, related_name="cart", null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "storefront_cart"
+
+
+class CartLine(models.Model):
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name="lines")
+    public_id = models.CharField(max_length=64, unique=True)
+    variant = models.ForeignKey(StorefrontVariant, on_delete=models.CASCADE, related_name="cart_lines")
+    quantity = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "storefront_cart_line"
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["cart", "variant"], name="sfc_cartline_cart_variant_uniq"),
+            models.CheckConstraint(check=models.Q(quantity__gt=0), name="sfc_cartline_quantity_gt_zero"),
+        ]

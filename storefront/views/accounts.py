@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from rest_framework import serializers
 from rest_framework.response import Response
 
 from storefront.auth import require_account
 from storefront.presenters import present_customer
 from storefront.services import accounts, sessions
+from storefront.services import cart as cart_service
 from storefront.views.base import StorefrontAPIView
 
 
@@ -42,7 +44,10 @@ class _AuthView(StorefrontAPIView):
     auth_throttled = True
 
     def after_sign_in(self, request, account) -> None:
-        """Hook for follow-up work after a successful sign-in (cart merge, visitor linking)."""
+        """Move the guest cart into the account cart."""
+        cart_service.merge_guest_cart(
+            self.store, account, request.COOKIES.get(settings.STOREFRONT["CART_COOKIE"])
+        )
 
 
 class RegisterView(_AuthView):

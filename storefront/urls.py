@@ -4,6 +4,7 @@ from django.urls import path, re_path
 
 from storefront.views.accounts import MeView, RegisterView, SignInView, SignOutView
 from storefront.views.base import UnknownRouteView
+from storefront.views.cart import CartItemsView, CartLineView, CartView
 from storefront.views.catalog import (
     CategoriesView,
     ProductDetailView,
@@ -22,6 +23,9 @@ urlpatterns = [
     path("products/<slug:slug>/related", RelatedProductsView.as_view(), name="storefront-related"),
     path("products/<slug:slug>", ProductDetailView.as_view(), name="storefront-product"),
     path("search/suggest", SuggestView.as_view(), name="storefront-suggest"),
+    path("cart", CartView.as_view(), name="storefront-cart"),
+    path("cart/items", CartItemsView.as_view(), name="storefront-cart-items"),
+    path("cart/items/<str:line_id>", CartLineView.as_view(), name="storefront-cart-line"),
     path("auth/register", RegisterView.as_view(), name="storefront-register"),
     path("auth/sign-in", SignInView.as_view(), name="storefront-sign-in"),
     path("auth/sign-out", SignOutView.as_view(), name="storefront-sign-out"),

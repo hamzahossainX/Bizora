@@ -183,3 +183,61 @@ def present_customer(account: Any) -> dict[str, Any]:
         "lastName": account.last_name,
         "createdAt": iso(account.created_at),
     }
+
+
+def present_cart_line(line: Any, store: Any) -> dict[str, Any]:
+    currency = store.currency
+    variant = line.variant
+    product = variant.product
+    first_image = next(iter(product.images.all()), None)
+    unit_price = variant.price_amount
+    return {
+        "id": line.public_id,
+        "variantId": variant.public_id,
+        "productSlug": product.slug,
+        "productName": product.name,
+        "variantTitle": variant.title,
+        "image": image(first_image),
+        "unitPrice": money(unit_price, currency),
+        "compareAtUnitPrice": (
+            money(variant.compare_at_amount, currency) if variant.compare_at_amount is not None else None
+        ),
+        "quantity": line.quantity,
+        "lineTotal": money(unit_price * line.quantity, currency),
+        "maxQuantity": min(variant.available_quantity, store.max_quantity_per_line),
+        "stockStatus": variant.stock_status,
+    }
+
+
+def free_shipping_remaining(store: Any, subtotal: int) -> dict[str, Any] | None:
+    if store.free_shipping_threshold_amount is None:
+        return None
+    return money(max(0, store.free_shipping_threshold_amount - subtotal), store.currency)
+
+
+def present_cart(cart: Any, store: Any) -> dict[str, Any]:
+    currency = store.currency
+    if cart is None:
+        return {
+            "id": None,
+            "lines": [],
+            "itemCount": 0,
+            "subtotal": money(0, currency),
+            "freeShippingRemaining": free_shipping_remaining(store, 0),
+            "updatedAt": None,
+        }
+    lines = list(
+        cart.lines.select_related("variant__variant", "variant__product__product", "variant__product__category")
+        .prefetch_related("variant__product__images")
+        .order_by("id")
+    )
+    presented = [present_cart_line(line, store) for line in lines]
+    subtotal = sum(line["lineTotal"]["amount"] for line in presented)
+    return {
+        "id": cart.public_id,
+        "lines": presented,
+        "itemCount": sum(line.quantity for line in lines),
+        "subtotal": money(subtotal, currency),
+        "freeShippingRemaining": free_shipping_remaining(store, subtotal),
+        "updatedAt": iso(cart.updated_at),
+    }
