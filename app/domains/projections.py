@@ -163,6 +163,7 @@ def overview(business):
                                  ('customers', 'products', 'orders', 'payments', 'conversations', 'shipments', 'calls', 'campaigns', 'sessions')},
             'recent_activity': section(m.DomainAudit.objects.filter(business=business), ordering='-created_at'),
             'intelligence': authority_context(business), 'kpis': live_status.latest_kpis(business),
+            'trends': live_status.activity_trend(business), 'channels': live_status.channel_mix(business),
             'business_health': live_status.business_health(business)}
 
 

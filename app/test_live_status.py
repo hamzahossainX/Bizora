@@ -108,3 +108,66 @@ class LiveStatusTests(TestCase):
         result = live_status.policy_context(self.business)
         self.assertEqual(result['status'], 'AVAILABLE')
         self.assertIn('7 days', result['policies'][0]['excerpt'])
+
+
+class LiveAnalyticsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.business = create(m.Business, name='Shop', slug='shop-analytics', currency='BDT', timezone='Asia/Dhaka')
+        cls.empty = create(m.Business, name='Empty', slug='empty-analytics', currency='BDT')
+
+    def session(self, converted=False, device='MOBILE', landing='https://shop.test/', events=()):
+        visitor = m.WebsiteVisitor.objects.create(business=self.business, visitor_key=f'k{m.WebsiteVisitor.objects.count()}',
+                                                  first_seen_at=timezone.now(), last_seen_at=timezone.now())
+        session = m.WebsiteSession.objects.create(business=self.business, visitor=visitor, traffic_source='facebook',
+                                                  traffic_medium='paid', device_type=device, landing_page_url=landing,
+                                                  started_at=timezone.now(), duration_seconds=60, is_converted=converted)
+        for event_type, value in events:
+            m.WebsiteEvent.objects.create(session=session, visitor=visitor, event_type=event_type,
+                                          event_value=value, occurred_at=timezone.now())
+        return session
+
+    def test_attribution_counts_sessions_not_events(self):
+        self.session(converted=True, events=[('PAGE_VIEW', None), ('PRODUCT_VIEW', None), ('PURCHASE', Decimal('500'))])
+        self.session(events=[('PAGE_VIEW', None), ('PAGE_VIEW', None)])
+        result = live_status.attribution(self.business)
+        self.assertEqual(result['totals'], {'sessions': 2, 'conversions': 1})
+        self.assertEqual(result['channels'][0]['purchase_value'], 500.0)
+
+    def test_website_analytics_funnel_abandonment_and_breakdowns(self):
+        self.session(converted=True, events=[('PAGE_VIEW', None), ('ADD_TO_CART', None), ('BEGIN_CHECKOUT', None),
+                                             ('PURCHASE', Decimal('900'))])
+        self.session(device='DESKTOP', landing='https://shop.test/sale',
+                     events=[('PAGE_VIEW', None), ('PRODUCT_VIEW', None), ('ADD_TO_CART', None)])
+        self.session(events=[('PAGE_VIEW', None)])
+        result = live_status.website_analytics(self.business)
+        steps = {s['step']: s['sessions'] for s in result['conversion_funnel']['steps']}
+        self.assertEqual(steps, {'PAGE_VIEW': 3, 'PRODUCT_VIEW': 1, 'ADD_TO_CART': 2, 'BEGIN_CHECKOUT': 1, 'PURCHASE': 1})
+        self.assertEqual((result['cart_abandonment']['sessions_started'], result['cart_abandonment']['sessions_abandoned']), (2, 1))
+        self.assertEqual(result['checkout_dropoff']['rate'], 0.0)
+        devices = {d['key']: d['sessions'] for d in result['device_performance']['devices']}
+        self.assertEqual(devices, {'MOBILE': 2, 'DESKTOP': 1})
+        self.assertEqual(result['experience_analysis']['single_view_rate'], round(2 / 3, 4))
+        self.assertTrue(all(v['status'] == 'UNAVAILABLE' for v in live_status.website_analytics(self.empty).values()))
+
+    def test_activity_trend_buckets_orders_by_local_day_and_excludes_cancelled_revenue(self):
+        now = timezone.now()
+        create(m.Order, business=self.business, order_number='A1', status='CONFIRMED', currency='BDT',
+               total_amount=Decimal('100.00'), ordered_at=now)
+        create(m.Order, business=self.business, order_number='A2', status='CANCELLED', currency='BDT',
+               total_amount=Decimal('40.00'), ordered_at=now)
+        trend = live_status.activity_trend(self.business, now=now)
+        self.assertEqual(len(trend['daily']), live_status.TREND_DAYS)
+        self.assertEqual(len(trend['hourly']), 24)
+        today = trend['daily'][-1]
+        self.assertEqual((today['orders'], today['revenue']), (2, 100.0))
+        self.assertEqual(sum(p['orders'] for p in trend['daily'][:-1]), 0)
+        self.assertEqual(trend['hourly'][-1]['orders'], 2)
+
+    def test_channel_mix_shares_recorded_touchpoints(self):
+        self.assertEqual(live_status.channel_mix(self.empty)['status'], 'UNAVAILABLE')
+        create(m.Conversation, business=self.business, channel='WHATSAPP', external_conversation_id='c1',
+               started_at=timezone.now())
+        self.session()
+        mix = live_status.channel_mix(self.business)
+        self.assertEqual({c['label']: c['share'] for c in mix['channels']}, {'WhatsApp': 0.5, 'Website sessions': 0.5})

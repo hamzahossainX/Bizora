@@ -94,7 +94,8 @@ def attribution(business, customer_id=None, now=None):
     if customer_id is not None:
         sessions = sessions.filter(customer_id=customer_id)
     rows = list(sessions.values('traffic_source', 'traffic_medium', 'utm_campaign').annotate(
-        sessions=Count('id'), conversions=Count('id', filter=Q(is_converted=True)),
+        # distinct: the purchase-value join yields one row per event, not per session.
+        sessions=Count('id', distinct=True), conversions=Count('id', filter=Q(is_converted=True), distinct=True),
         purchase_value=Sum('websiteevent__event_value', filter=Q(websiteevent__event_type='PURCHASE')),
     ).order_by('-conversions', '-sessions', 'traffic_source'))
     if not rows:
@@ -186,3 +187,150 @@ def policy_context(business):
 def suggested_reply(business, conversation):
     return {**ai_provider_status(), 'endpoint': f'businesses/{business.pk}/ai/support/suggest-reply/',
             'method': 'POST', 'body': {'conversation_id': conversation.pk}}
+
+
+# -- trends and channels (Overview "Trends" tab) ---------------------------------------------------
+
+TREND_DAYS = 30
+NON_REVENUE_ORDER_STATUSES = ('CANCELLED', 'CANCELED', 'FAILED', 'REFUNDED')
+
+
+def _tz(business):
+    from zoneinfo import ZoneInfo
+
+    try:
+        return ZoneInfo(business.timezone or 'UTC')
+    except Exception:  # noqa: BLE001 - an unknown zone falls back to UTC
+        return ZoneInfo('UTC')
+
+
+def activity_trend(business, now=None):
+    """Orders, order value and audit events per local day (last 30 days) and per hour (last 24 hours)."""
+    from django.db.models import DecimalField, Value
+    from django.db.models.functions import Coalesce, TruncDate, TruncHour
+
+    now = now or timezone.now()
+    tz = _tz(business)
+    orders = m.Order.objects.filter(business=business).annotate(at=Coalesce('ordered_at', 'created_at'))
+    audits = m.DomainAudit.objects.filter(business=business)
+
+    def series(trunc, since, buckets, step, key_fmt):
+        order_rows = orders.filter(at__gte=since, at__lte=now).annotate(bucket=trunc('at', tzinfo=tz)).values('bucket').annotate(
+            orders=Count('id'),
+            revenue=Coalesce(Sum('total_amount', filter=~Q(status__in=NON_REVENUE_ORDER_STATUSES)),
+                             Value(0), output_field=DecimalField(max_digits=18, decimal_places=2)))
+        audit_rows = audits.filter(created_at__gte=since, created_at__lte=now).annotate(
+            bucket=trunc('created_at', tzinfo=tz)).values('bucket').annotate(activity=Count('id'))
+        by_order = {key_fmt(r['bucket']): r for r in order_rows}
+        by_audit = {key_fmt(r['bucket']): r['activity'] for r in audit_rows}
+        local_now = now.astimezone(tz)
+        points = []
+        for offset in range(buckets - 1, -1, -1):
+            key = key_fmt(local_now - step * offset)
+            row = by_order.get(key, {})
+            points.append({'bucket': key, 'orders': row.get('orders', 0),
+                           'revenue': float(row.get('revenue') or 0), 'activity': by_audit.get(key, 0)})
+        return points
+
+    daily = series(TruncDate, now - timedelta(days=TREND_DAYS), TREND_DAYS, timedelta(days=1),
+                   lambda d: d.strftime('%Y-%m-%d'))
+    hourly = series(TruncHour, now - timedelta(hours=24), 24, timedelta(hours=1),
+                    lambda d: d.astimezone(tz).strftime('%Y-%m-%dT%H:00') if hasattr(d, 'astimezone') else str(d))
+    return {'status': 'AVAILABLE', 'owner': 'Overview & Monitoring', 'timezone': str(tz), 'currency': business.currency,
+            'revenue_rule': 'Order totals excluding cancelled, failed and refunded orders.', 'daily': daily, 'hourly': hourly}
+
+
+CHANNEL_LABELS = {'MESSENGER': 'Facebook Messenger', 'WHATSAPP': 'WhatsApp', 'EMAIL': 'Email', 'WEB_CHAT': 'Web chat',
+                  'SMS': 'SMS', 'INSTAGRAM': 'Instagram'}
+
+
+def channel_mix(business):
+    """Recorded customer touchpoints per channel: conversations by channel, calls and website sessions."""
+    rows = [{'channel': r['channel'] or 'OTHER', 'label': CHANNEL_LABELS.get(r['channel'], (r['channel'] or 'Other').replace('_', ' ').title()),
+             'count': r['n']} for r in m.Conversation.objects.filter(business=business).values('channel').annotate(n=Count('id'))]
+    calls = m.Call.objects.filter(business=business).count()
+    sessions = m.WebsiteSession.objects.filter(business=business).count()
+    if calls:
+        rows.append({'channel': 'PHONE', 'label': 'Phone calls', 'count': calls})
+    if sessions:
+        rows.append({'channel': 'WEBSITE', 'label': 'Website sessions', 'count': sessions})
+    total = sum(r['count'] for r in rows)
+    if not total:
+        return {'status': 'UNAVAILABLE', 'owner': 'Overview & Monitoring',
+                'reason': 'No conversations, calls or website sessions are recorded yet.'}
+    for r in rows:
+        r['share'] = round(r['count'] / total, 4)
+    rows.sort(key=lambda r: (-r['count'], r['label']))
+    return {'status': 'AVAILABLE', 'owner': 'Overview & Monitoring', 'total': total, 'channels': rows}
+
+
+# -- website analytics (Growth > Website > Analytics) ------------------------------------------------
+
+FUNNEL_STEPS = (('PAGE_VIEW', 'Viewed a page'), ('PRODUCT_VIEW', 'Viewed a product'), ('ADD_TO_CART', 'Added to cart'),
+                ('BEGIN_CHECKOUT', 'Started checkout'), ('PURCHASE', 'Purchased'))
+
+
+def _unavailable_web(reason):
+    return {'status': 'UNAVAILABLE', 'owner': 'Business Intelligence', 'reason': reason}
+
+
+def website_analytics(business, now=None):
+    """Deterministic session/event analytics over the attribution window; one block per Growth panel."""
+    now = now or timezone.now()
+    since = now - timedelta(days=ATTRIBUTION_WINDOW_DAYS)
+    sessions = m.WebsiteSession.objects.filter(business=business, started_at__gte=since, started_at__lte=now)
+    total = sessions.count()
+    names = ('traffic_source_performance', 'conversion_funnel', 'cart_abandonment', 'checkout_dropoff',
+             'landing_page_performance', 'device_performance', 'experience_analysis')
+    if not total:
+        reason = f'No website sessions were recorded in the last {ATTRIBUTION_WINDOW_DAYS} days.'
+        return {name: _unavailable_web(reason) for name in names}
+    base = {'status': 'AVAILABLE', 'owner': 'Business Intelligence', 'window_days': ATTRIBUTION_WINDOW_DAYS}
+    events = m.WebsiteEvent.objects.filter(session__in=sessions)
+
+    def sessions_with(event_type):
+        return set(events.filter(event_type=event_type).values_list('session_id', flat=True).distinct())
+
+    reached = {step: sessions_with(step) for step, _ in FUNNEL_STEPS}
+    funnel = []
+    for step, label in FUNNEL_STEPS:
+        count = len(reached[step])
+        funnel.append({'step': step, 'label': label, 'sessions': count, 'share_of_sessions': round(count / total, 4)})
+    purchased = reached['PURCHASE'] | set(sessions.filter(is_converted=True).values_list('id', flat=True))
+
+    def abandonment(step):
+        started = reached[step]
+        if not started:
+            return _unavailable_web(f'No session reached {step.replace("_", " ").lower()} in the window.')
+        abandoned = len(started - purchased)
+        return {**base, 'sessions_started': len(started), 'sessions_abandoned': abandoned,
+                'rate': round(abandoned / len(started), 4)}
+
+    def grouped(field, limit=15):
+        rows = sessions.values(field).annotate(sessions=Count('id'), conversions=Count('id', filter=Q(is_converted=True)),
+                                               avg_duration=Sum('duration_seconds')).order_by('-sessions', field)
+        out = []
+        for r in rows[:limit]:
+            out.append({'key': r[field] or 'unknown', 'sessions': r['sessions'], 'conversions': r['conversions'],
+                        'conversion_rate': round(r['conversions'] / r['sessions'], 4),
+                        'avg_duration_seconds': round((r['avg_duration'] or 0) / r['sessions'])})
+        return out
+
+    views_per_session = events.filter(event_type__in=('PAGE_VIEW', 'PRODUCT_VIEW', 'CATEGORY_VIEW')).values(
+        'session_id').annotate(n=Count('id'))
+    multi_view = sum(1 for r in views_per_session if r['n'] > 1)
+    durations = sessions.aggregate(total=Sum('duration_seconds'))['total'] or 0
+    searches = events.filter(event_type='SEARCH').count()
+    attribution_block = attribution(business, now=now)
+    return {
+        'traffic_source_performance': attribution_block,
+        'conversion_funnel': {**base, 'sessions': total, 'steps': funnel},
+        'cart_abandonment': abandonment('ADD_TO_CART'),
+        'checkout_dropoff': abandonment('BEGIN_CHECKOUT'),
+        'landing_page_performance': {**base, 'pages': grouped('landing_page_url')},
+        'device_performance': {**base, 'devices': grouped('device_type')},
+        'experience_analysis': {**base, 'sessions': total,
+                                'single_view_rate': round((total - multi_view) / total, 4),
+                                'avg_session_seconds': round(durations / total), 'searches': searches,
+                                'note': 'Single-view rate counts sessions with at most one page, product or category view.'},
+    }
