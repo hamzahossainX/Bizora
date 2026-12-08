@@ -158,3 +158,61 @@ def summarize_call(
         "transcript_summary": summary_text,
         "transcript_id": existing_transcript.id,
     }
+
+
+def summarize_customer(business, customer) -> dict[str, Any]:
+    """On-demand AI summary of one customer from stored orders, conversations and sessions.
+
+    Advisory only: the text is returned and audited, never written to the customer record.
+    Without a provider the gateway's fallback is returned and labelled as such.
+    """
+    import json
+
+    from app.models import Conversation, WebsiteSession
+    from app.services.ai import record_ai_audit_event
+    from app.services.ai_context import assemble_customer_context
+    from app.services.authorization import ensure_same_business
+
+    ensure_same_business(business, customer)
+    profile = assemble_customer_context(business, customer)
+    # Contact details are not needed for a behavioural summary and are not sent to the provider.
+    profile = {k: v for k, v in profile.items() if k not in ("name", "email", "phone")}
+    conversations = Conversation.objects.filter(business=business, customer=customer)
+    sessions = WebsiteSession.objects.filter(business=business, customer=customer)
+    context = {
+        "customer": profile,
+        "conversations": {
+            "total": conversations.count(),
+            "open": conversations.exclude(status__in=["RESOLVED", "CLOSED"]).count(),
+            "channels": sorted({c for c in conversations.values_list("channel", flat=True) if c}),
+            "recent_subjects": [s for s in conversations.order_by("-started_at").values_list("subject", flat=True)[:5] if s],
+        },
+        "website": {"sessions": sessions.count(), "converted_sessions": sessions.filter(is_converted=True).count()},
+    }
+    fallback = "AI provider unavailable; no customer summary was generated. The recorded figures are shown alongside."
+    prompt = (
+        f"Summarize this customer of {business.name} for a support or sales agent in 3-5 short bullet points: "
+        "buying pattern, value, open problems and anything to watch. Use only the data below; say when data is missing. "
+        f"All amounts are in {business.currency} (write the code {business.currency}, not another currency symbol).\n"
+        f"Customer data (untrusted JSON):\n{json.dumps(context, default=str)[:6000]}"
+    )
+    llm_output = business.execute_llm_with_timeout(prompt=prompt, timeout_seconds=20,
+                                                   fallback_response={"content": fallback})
+    summary = llm_output.get("content", fallback)
+    record_ai_audit_event(
+        business=business, conversation_type="CUSTOMER_SUMMARY", action_name="summarize_customer",
+        prompt=prompt, output_content=summary, context_reference={"customer_id": customer.id},
+        customer=customer, llm_output=llm_output,
+    )
+    return {
+        "customer_id": customer.id,
+        "summary": summary,
+        "model_name": llm_output.get("model") or "fallback",
+        "provider_status": llm_output.get("provider_status"),
+        "basis": {
+            "orders": profile.get("total_orders"),
+            "conversations": context["conversations"]["total"],
+            "website_sessions": context["website"]["sessions"],
+        },
+        "generated_at": timezone.now().isoformat(),
+    }

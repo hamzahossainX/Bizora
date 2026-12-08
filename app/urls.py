@@ -13,6 +13,8 @@ from app.views import (
     BusinessIssueListView,
     CallSummaryView,
     ConversationSummaryView,
+    CustomerSummaryView,
+    AiAuditTrailView,
     MarketingAssistantView,
     MessageView,
     SupportEscalationView,
@@ -90,6 +92,12 @@ urlpatterns = [
         ConversationSummaryView.as_view(),
         name="ai-summarize-conversation",
     ),
+    path(
+        "businesses/<int:business_id>/ai/summarization/customer/",
+        CustomerSummaryView.as_view(),
+        name="ai-summarize-customer",
+    ),
+    path("businesses/<int:business_id>/ai/audit/", AiAuditTrailView.as_view(), name="ai-audit-trail"),
     path(
         "businesses/<int:business_id>/ai/summarization/call/",
         CallSummaryView.as_view(),

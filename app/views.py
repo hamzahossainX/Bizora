@@ -326,6 +326,70 @@ class ConversationSummaryView(BusinessScopedAPIView):
         return Response(result, status=status.HTTP_200_OK)
 
 
+class CustomerSummaryView(BusinessScopedAPIView):
+    """POST: on-demand AI summary of one customer (advisory; nothing is stored on the customer)."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, business_id):
+        from app.models import Customer
+        from app.services.ai_summarization import summarize_customer
+
+        customer_id = request.data.get("customer_id")
+        if not isinstance(customer_id, int) or isinstance(customer_id, bool) or customer_id < 1:
+            return Response({"customer_id": ["A positive integer is required."]}, status=status.HTTP_400_BAD_REQUEST)
+        customer = get_object_or_404(Customer, pk=customer_id, business=self.business)
+        return Response(summarize_customer(self.business, customer), status=status.HTTP_200_OK)
+
+
+class AiAuditTrailView(BusinessScopedAPIView):
+    """GET: AI interactions (assistant, support, diagnosis, summaries, action lifecycle) and human
+    reviews of AI actions for this business, newest first. Prompts are not exposed."""
+
+    permission_classes = (IsAuthenticated,)
+    LIMIT = 100
+
+    def get(self, request, business_id):
+        from app.models import AiConversation, AiMessage, DomainAudit
+
+        business = self.business
+        conversations = list(AiConversation.objects.filter(business=business).order_by("-started_at", "-id")[: self.LIMIT])
+        answers = {}
+        for msg in AiMessage.objects.filter(ai_conversation__in=conversations).exclude(role="USER").order_by("created_at", "id"):
+            answers[msg.ai_conversation_id] = msg
+        events = []
+        for conv in conversations:
+            msg = answers.get(conv.id)
+            meta = (msg.response_metadata or {}) if msg else {}
+            events.append({
+                "id": f"ai-{conv.id}",
+                "kind": "ACTION_LIFECYCLE" if conv.conversation_type == "ACTION_AUDIT" else "AI_INTERACTION",
+                "type": conv.conversation_type,
+                "title": conv.title,
+                "occurred_at": conv.started_at.isoformat() if conv.started_at else None,
+                "model": msg.model if msg else None,
+                "tokens": msg.tokens_used if msg else None,
+                "provider_status": meta.get("provider_status"),
+                "action_id": (msg.context_reference or {}).get("action_id") if msg and isinstance(msg.context_reference, dict) else None,
+                "customer_id": conv.customer_id,
+                "support_conversation_id": conv.support_conversation_id,
+                "excerpt": (msg.content or "")[:300] if msg else None,
+                "actor_id": None,
+            })
+        reviews = DomainAudit.objects.filter(business=business, entity_type__in=["AiAction", "AiRecommendation"]).order_by("-created_at")[: self.LIMIT]
+        for row in reviews:
+            events.append({
+                "id": f"audit-{row.id}", "kind": "HUMAN_REVIEW", "type": row.entity_type, "title": row.action,
+                "occurred_at": row.created_at.isoformat() if row.created_at else None, "model": None, "tokens": None,
+                "provider_status": None, "action_id": row.entity_id if row.entity_type == "AiAction" else None,
+                "customer_id": None, "support_conversation_id": None,
+                "excerpt": (row.evidence or {}).get("reason") if isinstance(row.evidence, dict) else None,
+                "actor_id": row.actor_id,
+            })
+        events.sort(key=lambda e: e["occurred_at"] or "", reverse=True)
+        return Response({"count": len(events[: self.LIMIT]), "truncated": len(events) > self.LIMIT, "results": events[: self.LIMIT]})
+
+
 class CallSummaryView(BusinessScopedAPIView):
     permission_classes = (IsAuthenticated,)
 
