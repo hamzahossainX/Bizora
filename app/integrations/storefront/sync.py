@@ -409,6 +409,14 @@ def _advance_order_status(order: m.Order, target: str, *, changed_at: datetime, 
     return True
 
 
+def _line_metadata(line: dict) -> dict | None:
+    metadata = {"variantTitle": line["variantTitle"]} if line.get("variantTitle") else {}
+    extra = line.get("metadata")
+    if isinstance(extra, dict):
+        metadata.update(extra)
+    return metadata or None
+
+
 def _resolve_line_product(business: m.Business, connection: m.IntegrationConnection, line: dict):
     ext_prod_id = str(line.get("externalProductId") or line.get("productId") or "").strip()
     sku = str(line.get("sku") or "").strip()
@@ -447,6 +455,25 @@ def _handle_order_placed(
     *,
     occurred_at: datetime,
 ) -> tuple[m.Order, bool]:
+    return create_canonical_order(business, connection, data, occurred_at=occurred_at)
+
+
+def create_canonical_order(
+    business: m.Business,
+    connection: m.IntegrationConnection,
+    data: dict,
+    *,
+    occurred_at: datetime,
+    resolve_line=None,
+    history_source: str = "STOREFRONT_WEBHOOK",
+    customer: m.Customer | None = None,
+) -> tuple[m.Order, bool]:
+    """Create the canonical order, items, status history, payment and timeline from a storefront snapshot.
+
+    Shared by webhook ingestion and the native storefront checkout. ``resolve_line`` maps one
+    snapshot line to ``(product, variant)``; it defaults to external-reference/SKU resolution.
+    ``customer`` skips customer resolution when the caller already resolved the canonical customer.
+    """
     require(isinstance(data, dict), "INVALID_DATA", "Order payload must be an object.")
     external_order_id = str(data.get("externalId") or data.get("publicId") or data.get("number") or "").strip()
     order_number = str(data.get("number") or external_order_id).strip()[:100]
@@ -467,7 +494,8 @@ def _handle_order_placed(
         "firstName": address.get("firstName"),
         "lastName": address.get("lastName"),
     }
-    customer, _ = _upsert_customer(business, connection, customer_payload, occurred_at=occurred_at)
+    if customer is None:
+        customer, _ = _upsert_customer(business, connection, customer_payload, occurred_at=occurred_at)
 
     raw_status = str(data.get("status") or "placed").strip().lower()
     target_status = ORDER_STATUS_MAP.get(raw_status, "CONFIRMED")
@@ -518,7 +546,7 @@ def _handle_order_placed(
             line_total = minor_to_major(line["lineTotalAmount"], field="line.lineTotalAmount")
         else:
             line_total = (unit_price * qty).quantize(Decimal("0.01"))
-        product, variant = _resolve_line_product(business, connection, line)
+        product, variant = (resolve_line or _resolve_line_product)(business, connection, line)
         m.OrderItem.objects.create(
             order=order,
             product=product,
@@ -530,7 +558,7 @@ def _handle_order_placed(
             unit_price=unit_price,
             discount_amount=Decimal("0.00"),
             total_amount=line_total,
-            metadata={"variantTitle": line.get("variantTitle")} if line.get("variantTitle") else None,
+            metadata=_line_metadata(line),
             created_at=now,
         )
 
@@ -538,7 +566,7 @@ def _handle_order_placed(
         order=order,
         from_status=None,
         to_status=initial_status,
-        source="STOREFRONT_WEBHOOK",
+        source=history_source,
         note=f"Storefront order {order_number} placed",
         changed_at=placed_at,
         created_at=now,
@@ -781,3 +809,10 @@ def ingest_storefront_webhook(
         "entity_id": entity.pk,
         "connection_id": connection.pk,
     }
+
+
+# Public names for the native storefront channel (storefront app). The underscored
+# names stay for the webhook handlers and their tests.
+upsert_customer = _upsert_customer
+advance_order_status = _advance_order_status
+refresh_intelligence = _refresh_intelligence
