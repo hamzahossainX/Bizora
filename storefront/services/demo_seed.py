@@ -7,7 +7,7 @@ from typing import Any
 from django.contrib.auth import get_user_model
 
 from app import models as core
-from storefront.models import Category, StorefrontProduct, StorefrontVariant
+from storefront.models import Category, NewsletterSubscriber, StorefrontProduct, StorefrontVariant
 from storefront.services.catalog_sync import upsert_category, upsert_product
 from storefront.services.provisioning import enable_storefront, load_fixture
 
@@ -18,11 +18,14 @@ def seed(business: core.Business) -> dict[str, Any]:
         upsert_category(business, category, position=position)
     for position, product in enumerate(load_fixture("products.json")["items"]):
         upsert_product(store, product, position=position)
+    for subscriber in load_fixture("newsletter.json")["items"]:
+        NewsletterSubscriber.objects.get_or_create(business=business, email=subscriber["email"].strip().lower())
     return {
         "business": business.id,
         "categories": Category.objects.filter(business=business).count(),
         "products": StorefrontProduct.objects.filter(business=business).count(),
         "variants": StorefrontVariant.objects.filter(business=business).count(),
+        "newsletter": NewsletterSubscriber.objects.filter(business=business).count(),
     }
 
 

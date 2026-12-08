@@ -398,5 +398,6 @@ class MediaAndSettingsTests(BackofficeTestCase):
     def test_home_and_newsletter(self):
         home = self.admin.sf_get("/admin/content/home").json()
         self.assertTrue(home["hero"]["headline"])
+        before = self.admin.sf_get("/admin/newsletter").json()["totalItems"]
         StorefrontClient().sf_post("/newsletter", {"email": "fan@example.com"})
-        self.assertEqual(self.admin.sf_get("/admin/newsletter").json()["totalItems"], 1)
+        self.assertEqual(self.admin.sf_get("/admin/newsletter").json()["totalItems"], before + 1)
