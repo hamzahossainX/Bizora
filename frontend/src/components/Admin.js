@@ -50,7 +50,7 @@ import {
   Banner,
   Tooltip,
 } from './ui'
-import { dateTime, relativeTime } from '../lib/format/index.js'
+import { dateTime, relativeTime, enumLabel } from '../lib/format/index.js'
 import { clientApi, newIdempotencyKey } from '../lib/clientApi'
 import { MANAGER_ROLES } from '../lib/catalog'
 import { operationBody, describeAttempt, operationErrorText } from '../lib/observability/operations'
@@ -700,7 +700,7 @@ export default function Admin({
           <div className="grid-kpi">
             <KpiTile
               title="Integration Health"
-              value={initialObservabilitySummary?.status || 'UNKNOWN'}
+              value={enumLabel(initialObservabilitySummary?.status || 'UNKNOWN')}
               subtext={`As of ${dateTime(initialObservabilitySummary?.as_of || new Date())}`}
               icon={Activity}
             />
@@ -821,7 +821,7 @@ export default function Admin({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                       <StatusChip status={row.health?.status || 'UNKNOWN'} size="sm" />
                       <span className="text-caption text-secondary">
-                        {row.health?.reason || 'No observations'}
+                        {row.health?.reason ? enumLabel(row.health.reason) : 'No observations'}
                       </span>
                     </div>
                   ),
@@ -901,7 +901,8 @@ export default function Admin({
                   borderRadius: 'var(--radius-sm)',
                 }}
               >
-                {configSection.toUpperCase()} version: v{effectiveSections[configSection]?.version ?? 0}
+                {configSection === 'ai' ? 'AI' : enumLabel(configSection)} · version v
+                {effectiveSections[configSection]?.version ?? 0}
               </span>
             </div>
 
@@ -925,7 +926,7 @@ export default function Admin({
                 className={`admin-subnav-btn ${configSection === sec ? 'is-active' : ''}`}
                 onClick={() => setConfigSection(sec)}
               >
-                {sec.toUpperCase()}
+                {sec === 'ai' ? 'AI' : enumLabel(sec)}
               </button>
             ))}
           </div>
@@ -944,7 +945,7 @@ export default function Admin({
               }}
             >
               <span className="font-semibold text-body">
-                Effective Settings: {configSection.toUpperCase()}
+                Effective settings: {configSection === 'ai' ? 'AI' : enumLabel(configSection)}
               </span>
               <span className="text-caption text-secondary">Authoritative System Configuration</span>
             </div>

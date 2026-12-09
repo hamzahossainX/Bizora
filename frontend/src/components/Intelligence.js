@@ -40,7 +40,7 @@ import {
   Banner,
   Tabs,
 } from '@/components/ui'
-import { dateTime, relativeTime } from '@/lib/format'
+import { dateTime, relativeTime, enumLabel } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
 import { metricsPath, snapshotsPath, normalizeList } from '@/lib/intelligence/metrics'
 import {
@@ -769,7 +769,7 @@ export default function Intelligence({
             >
               <div>
                 <h3 className="section-title">
-                  Topology for {graphKind.toUpperCase()} #{graphEntityId}
+                  Topology for {enumLabel(graphKind)} #{graphEntityId}
                 </h3>
                 <p className="section-desc">
                   Graph nodes and relationships connecting authoritative entities.
@@ -1058,9 +1058,11 @@ export default function Intelligence({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gridTemplateColumns: 'minmax(0, 1.7fr) minmax(300px, 1fr)',
                 gap: 'var(--space-4)',
+                alignItems: 'start',
               }}
+              className="metrics-layout"
             >
               <section className="surface card-padding stack-sm" aria-labelledby="metrics-title">
                 <div className="section-header">
@@ -1092,17 +1094,23 @@ export default function Intelligence({
                     {
                       key: 'category',
                       label: 'Category',
-                      render: (row) => <span className="badge badge-secondary">{row.category}</span>,
+                      render: (row) => <span className="badge badge-neutral">{enumLabel(row.category)}</span>,
                     },
                     {
                       key: 'unit',
                       label: 'Unit',
-                      render: (row) => <span className="font-mono text-caption">{row.unit || '—'}</span>,
+                      render: (row) => (
+                        <span className="text-caption text-secondary">
+                          {row.unit ? enumLabel(row.unit) : '—'}
+                        </span>
+                      ),
                     },
                     {
                       key: 'value_type',
                       label: 'Type',
-                      render: (row) => <span className="text-caption text-muted">{row.value_type}</span>,
+                      render: (row) => (
+                        <span className="text-caption text-muted">{enumLabel(row.value_type)}</span>
+                      ),
                     },
                     {
                       key: 'actions',

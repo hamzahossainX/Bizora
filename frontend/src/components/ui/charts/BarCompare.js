@@ -100,7 +100,7 @@ export function BarCompare({
             tick={{
               fill: 'var(--color-text-muted)',
               fontSize: 12,
-              fontFamily: 'var(--font-mono)',
+              fontFamily: 'var(--font-body)',
             }}
             interval={isMobile ? 'preserveStartEnd' : 0}
             minTickGap={16}
@@ -114,7 +114,7 @@ export function BarCompare({
             tick={{
               fill: 'var(--color-text-muted)',
               fontSize: 12,
-              fontFamily: 'var(--font-mono)',
+              fontFamily: 'var(--font-body)',
             }}
             tickFormatter={valueFormatter}
           />

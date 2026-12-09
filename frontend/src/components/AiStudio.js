@@ -42,7 +42,7 @@ import {
   Tabs,
 } from '@/components/ui'
 import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
-import { dateTime, relativeTime } from '@/lib/format'
+import { dateTime, relativeTime, enumLabel } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
 import AiActionExecute from './AiActionExecute'
 import AiAuditTrail from './AiAuditTrail'
@@ -247,7 +247,8 @@ export default function AiStudio({
               {answerSources(queryResult.sources).length > 0 && (
                 <div className="ai-grounding-section">
                   <span className="font-semibold text-caption text-secondary">
-                    SOURCES{answerModeLabel(queryResult.mode) ? ` — ${answerModeLabel(queryResult.mode)}` : ''}
+                    SOURCES
+                    {answerModeLabel(queryResult.mode) ? ` — ${answerModeLabel(queryResult.mode)}` : ''}
                   </span>
                   <div className="stack-sm">
                     {answerSources(queryResult.sources).map((source) => (
@@ -426,10 +427,10 @@ export default function AiStudio({
                   key={st}
                   type="button"
                   onClick={() => setActionStatusFilter(st)}
-                  className={`badge ${actionStatusFilter === st ? 'badge-primary' : 'badge-outline'}`}
-                  style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                  className={`filter-chip ${actionStatusFilter === st ? 'is-active' : ''}`}
+                  aria-pressed={actionStatusFilter === st}
                 >
-                  {st}
+                  {enumLabel(st)}
                 </button>
               ))}
             </div>
@@ -593,9 +594,7 @@ export default function AiStudio({
       {/* ============================================================== */}
       {/* TAB 3: AUDIT TRAIL                                             */}
       {/* ============================================================== */}
-      {activeTab === 'audit' && (
-        <AiAuditTrail businessId={businessId} timezone={business?.timezone} />
-      )}
+      {activeTab === 'audit' && <AiAuditTrail businessId={businessId} timezone={business?.timezone} />}
     </div>
   )
 }

@@ -47,7 +47,7 @@ import {
 } from './ui'
 import { ChartCard, TrendLine } from './ui/charts'
 import { Timeline } from './ui/Timeline'
-import { money, dateTime, relativeTime, duration } from '../lib/format/index.js'
+import { money, dateTime, relativeTime, duration, enumLabel } from '../lib/format/index.js'
 import { clientApi } from '../lib/clientApi'
 import WebsiteAnalytics from './WebsiteAnalytics'
 
@@ -474,47 +474,40 @@ export default function Growth({
           </div>
 
           {/* Filters & Search Toolbar */}
-          <div className="growth-toolbar">
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 'var(--space-2)',
-                flex: '1 1 280px',
-                flexWrap: 'wrap',
-              }}
-            >
+          <div className="toolbar-row">
+            <div className="toolbar-row-main">
               <Input
                 type="search"
                 placeholder="Search campaigns by name..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search campaigns"
-                style={{ flex: '1 1 180px', minWidth: '0' }}
+                className="toolbar-search"
               />
               <Select
                 value={platformFilter}
                 onChange={(e) => setPlatformFilter(e.target.value)}
                 aria-label="Filter by advertising platform"
-                style={{ width: '140px', flexShrink: 0 }}
+                style={{ width: '170px', flexShrink: 0 }}
               >
-                <option value="ALL">All Platforms</option>
+                <option value="ALL">All platforms</option>
                 <option value="Google Ads">Google Ads</option>
                 <option value="Meta Ads">Meta Ads</option>
                 <option value="TikTok Ads">TikTok Ads</option>
               </Select>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
+            <div className="quick-filter-chips" role="group" aria-label="Filter campaigns by status">
               {['ALL', 'ACTIVE', 'PAUSED', 'COMPLETED', 'DRAFT'].map((st) => (
-                <Button
+                <button
                   key={st}
-                  variant={statusFilter === st ? 'primary' : 'ghost'}
-                  size="sm"
+                  type="button"
                   onClick={() => setStatusFilter(st)}
+                  className={`domain-chip-btn ${statusFilter === st ? 'is-active' : ''}`}
+                  aria-pressed={statusFilter === st}
                 >
-                  {st === 'ALL' ? 'All Statuses' : st}
-                </Button>
+                  {st === 'ALL' ? 'All statuses' : enumLabel(st)}
+                </button>
               ))}
             </div>
           </div>
@@ -547,7 +540,7 @@ export default function Growth({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                       <span className="font-semibold text-body">{row.name}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                        <span className="text-caption text-secondary">{row.platform}</span>
+                        <span className="text-caption text-secondary">{enumLabel(row.platform)}</span>
                         {sampleMode && <SimulatedBadge size="sm" />}
                       </div>
                     </div>
@@ -557,7 +550,7 @@ export default function Growth({
                   key: 'platform',
                   label: 'Platform',
                   className: 'table-col-priority-low',
-                  render: (row) => <span className="text-caption font-mono">{row.platform}</span>,
+                  render: (row) => <span className="text-caption">{enumLabel(row.platform)}</span>,
                 },
                 {
                   key: 'status',
@@ -873,7 +866,9 @@ export default function Growth({
           )}
 
           {/* Sub-view 4: Performance Analytics, calculated from recorded sessions and events */}
-          {websiteSubTab === 'analytics' && <WebsiteAnalytics website={initialWebsite} businessId={businessId} />}
+          {websiteSubTab === 'analytics' && (
+            <WebsiteAnalytics website={initialWebsite} businessId={businessId} />
+          )}
         </div>
       )}
 

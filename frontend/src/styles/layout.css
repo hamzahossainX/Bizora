@@ -513,7 +513,7 @@
   top: 0;
   z-index: 20;
   height: var(--topbar-height);
-  background: color-mix(in srgb, var(--color-canvas) 82%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 94%, transparent);
   backdrop-filter: saturate(1.6) blur(12px);
   -webkit-backdrop-filter: saturate(1.6) blur(12px);
   border-bottom: 1px solid var(--color-border);

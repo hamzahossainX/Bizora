@@ -49,7 +49,7 @@ import {
   Tabs,
 } from '@/components/ui'
 import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
-import { dateTime, relativeTime, duration, stripUntrusted } from '@/lib/format'
+import { dateTime, relativeTime, duration, stripUntrusted, enumLabel } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
 import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { SupportCopilot, PolicyContextCard } from './SupportCopilot'
@@ -69,6 +69,8 @@ const CHANNEL_CONFIG = {
   EMAIL: { label: 'Email', className: 'channel-badge-email', icon: Mail },
   WEB_CHAT: { label: 'Web Chat', className: 'channel-badge-web_chat', icon: Globe },
   SMS: { label: 'SMS', className: 'channel-badge-sms', icon: Radio },
+  FACEBOOK: { label: 'Facebook', className: 'channel-badge-messenger', icon: MessageSquare },
+  INSTAGRAM: { label: 'Instagram', className: 'channel-badge-messenger', icon: MessageSquare },
 }
 
 function formatDividerDate(dateStr) {
@@ -827,7 +829,7 @@ export default function Support({
                                       : 'var(--color-warning)',
                                 }}
                               >
-                                {conv.priority}
+                                {enumLabel(conv.priority)}
                               </span>
                             )}
 
@@ -1142,7 +1144,10 @@ export default function Support({
                     onDraft={(text) => {
                       setComposerMode('message')
                       setComposerContent(text)
-                      setComposerBanner({ type: 'info', text: 'AI draft inserted. Review and edit it before sending.' })
+                      setComposerBanner({
+                        type: 'info',
+                        text: 'AI draft inserted. Review and edit it before sending.',
+                      })
                     }}
                   />
 
@@ -1325,13 +1330,13 @@ export default function Support({
                   <div className="inbox-context-row">
                     <span className="inbox-context-row-label">Priority</span>
                     <span className="inbox-context-row-value" style={{ fontWeight: 600 }}>
-                      {activeConversation.priority || 'NORMAL'}
+                      {enumLabel(activeConversation.priority || 'NORMAL')}
                     </span>
                   </div>
                   <div className="inbox-context-row">
                     <span className="inbox-context-row-label">Assigned</span>
                     <span className="inbox-context-row-value">
-                      {activeConversation.assigned_to || 'UNASSIGNED'}
+                      {activeConversation.assigned_to || 'Unassigned'}
                     </span>
                   </div>
                 </div>
@@ -1401,12 +1406,14 @@ export default function Support({
                   <div className="inbox-context-row">
                     <span className="inbox-context-row-label">Priority</span>
                     <span className="inbox-context-row-value" style={{ fontWeight: 600 }}>
-                      {activeConversation?.priority || 'NORMAL'}
+                      {enumLabel(activeConversation?.priority || 'NORMAL')}
                     </span>
                   </div>
                   <div className="inbox-context-row">
                     <span className="inbox-context-row-label">Status</span>
-                    <span className="inbox-context-row-value">{activeConversation?.status || 'OPEN'}</span>
+                    <span className="inbox-context-row-value">
+                      {enumLabel(activeConversation?.status || 'OPEN')}
+                    </span>
                   </div>
                 </div>
 
@@ -1475,10 +1482,10 @@ export default function Support({
                   key={p}
                   type="button"
                   onClick={() => setQueuePriorityFilter(p)}
-                  className={`badge ${queuePriorityFilter === p ? 'badge-primary' : 'badge-outline'}`}
-                  style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                  className={`filter-chip ${queuePriorityFilter === p ? 'is-active' : ''}`}
+                  aria-pressed={queuePriorityFilter === p}
                 >
-                  {p}
+                  {enumLabel(p)}
                 </button>
               ))}
             </div>
@@ -1488,16 +1495,16 @@ export default function Support({
               <button
                 type="button"
                 onClick={() => setQueueAssignFilter('all')}
-                className={`badge ${queueAssignFilter === 'all' ? 'badge-primary' : 'badge-outline'}`}
-                style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                className={`filter-chip ${queueAssignFilter === 'all' ? 'is-active' : ''}`}
+                aria-pressed={queueAssignFilter === 'all'}
               >
                 All
               </button>
               <button
                 type="button"
                 onClick={() => setQueueAssignFilter('unassigned')}
-                className={`badge ${queueAssignFilter === 'unassigned' ? 'badge-primary' : 'badge-outline'}`}
-                style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                className={`filter-chip ${queueAssignFilter === 'unassigned' ? 'is-active' : ''}`}
+                aria-pressed={queueAssignFilter === 'unassigned'}
               >
                 Unassigned Only
               </button>
@@ -1523,7 +1530,7 @@ export default function Support({
                               : 'var(--color-text-secondary)',
                       }}
                     >
-                      {row.priority || 'NORMAL'}
+                      {enumLabel(row.priority || 'NORMAL')}
                     </span>
                   ),
                 },
@@ -1541,9 +1548,7 @@ export default function Support({
                   key: 'channel',
                   label: 'Channel',
                   className: 'table-col-priority-low',
-                  render: (row) => (
-                    <span className="badge badge-outline font-mono text-caption">{row.channel}</span>
-                  ),
+                  render: (row) => <span className="badge badge-outline">{enumLabel(row.channel)}</span>,
                 },
                 {
                   key: 'subject',
@@ -1610,10 +1615,10 @@ export default function Support({
                   key={st}
                   type="button"
                   onClick={() => setCallStatusFilter(st)}
-                  className={`badge ${callStatusFilter === st ? 'badge-primary' : 'badge-outline'}`}
-                  style={{ cursor: 'pointer', padding: '4px 8px', fontSize: 'var(--text-caption)' }}
+                  className={`filter-chip ${callStatusFilter === st ? 'is-active' : ''}`}
+                  aria-pressed={callStatusFilter === st}
                 >
-                  {st}
+                  {enumLabel(st)}
                 </button>
               ))}
             </div>
@@ -1646,7 +1651,7 @@ export default function Support({
                   label: 'Direction',
                   render: (row) => (
                     <span className="badge badge-outline font-mono text-caption">
-                      {row.direction || 'INBOUND'}
+                      {enumLabel(row.direction || 'INBOUND')}
                     </span>
                   ),
                 },

@@ -26,12 +26,31 @@ export function label(value) {
  * Converts snake_case or SCREAMING_SNAKE to Sentence case.
  * Example: "MERGE_CANDIDATE" -> "Merge candidate"
  */
+// Brand names and acronyms keep their own casing inside sentence-cased labels.
+const PROPER_WORDS = {
+  whatsapp: 'WhatsApp',
+  tiktok: 'TikTok',
+  bkash: 'bKash',
+  sms: 'SMS',
+  sip: 'SIP',
+  cod: 'COD',
+  ai: 'AI',
+  api: 'API',
+  sla: 'SLA',
+  id: 'ID',
+  url: 'URL',
+  sku: 'SKU',
+  kpi: 'KPI',
+  crm: 'CRM',
+}
+
 export function enumLabel(value) {
   if (value === null || value === undefined || value === '') return '—'
   const str = String(value).replaceAll('_', ' ').replaceAll('-', ' ').trim()
 
   if (!str) return '—'
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+  const sentence = str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+  return sentence.replace(/\b[a-z]+\b/gi, (word) => PROPER_WORDS[word.toLowerCase()] || word)
 }
 
 /**

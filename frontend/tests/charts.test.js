@@ -38,11 +38,11 @@ test('TrendLine and BarCompare support responsive ticks and accessible role="img
   const barCompare = read('../src/components/ui/charts/BarCompare.js')
 
   assert.match(trendLine, /role="img"/)
-  assert.match(trendLine, /font-mono/)
+  assert.match(trendLine, /font-body/)
   assert.match(trendLine, /isMobile \? 4 : 5/)
 
   assert.match(barCompare, /role="img"/)
-  assert.match(barCompare, /font-mono/)
+  assert.match(barCompare, /font-body/)
   assert.match(barCompare, /radius=/)
 })
 

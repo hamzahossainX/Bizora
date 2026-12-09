@@ -40,7 +40,7 @@ import {
   Banner,
 } from '@/components/ui'
 import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
-import { money, dateTime, relativeTime } from '@/lib/format'
+import { money, dateTime, relativeTime, enumLabel } from '@/lib/format'
 import { clientApi, newIdempotencyKey } from '@/lib/clientApi'
 import SteadfastSendOrder from './SteadfastSendOrder'
 import SteadfastRefreshShipment from './SteadfastRefreshShipment'
@@ -367,7 +367,11 @@ export default function Commerce({
     {
       key: 'payment_method',
       label: 'Method',
-      render: (row) => <span className="text-secondary">{row.payment_method || 'Standard'}</span>,
+      render: (row) => (
+        <span className="text-secondary">
+          {row.payment_method ? enumLabel(row.payment_method) : 'Standard'}
+        </span>
+      ),
     },
     {
       key: 'amount',
@@ -446,7 +450,11 @@ export default function Commerce({
     {
       key: 'provider',
       label: 'Carrier / Provider',
-      render: (row) => <span className="font-medium text-body">{row.provider || 'Carrier Service'}</span>,
+      render: (row) => (
+        <span className="font-medium text-body">
+          {row.provider ? enumLabel(row.provider) : 'Carrier service'}
+        </span>
+      ),
     },
     {
       key: 'tracking_code',
@@ -509,9 +517,8 @@ export default function Commerce({
     {
       key: 'inventory_quantity',
       label: 'Inventory',
-      render: (row) => (
-        <span className="tabular-nums font-mono font-medium">{row.inventory_quantity ?? '—'}</span>
-      ),
+      align: 'right',
+      render: (row) => <span className="tabular-nums font-medium">{row.inventory_quantity ?? '—'}</span>,
     },
     {
       key: 'status',
@@ -559,7 +566,7 @@ export default function Commerce({
                     className={`domain-chip-btn ${orderStatusFilter === st ? 'is-active' : ''}`}
                     aria-pressed={orderStatusFilter === st}
                   >
-                    {st === 'ALL' ? 'All Orders' : st}
+                    {st === 'ALL' ? 'All orders' : enumLabel(st)}
                   </button>
                 ),
               )}
@@ -706,9 +713,7 @@ export default function Commerce({
         isOpen={drawerOpen}
         onClose={handleCloseDrawer}
         title={
-          currentRecord
-            ? `${openedResource.slice(0, -1).toUpperCase()} #${currentRecord.id}`
-            : 'Record Detail'
+          currentRecord ? `${enumLabel(openedResource.slice(0, -1))} #${currentRecord.id}` : 'Record Detail'
         }
         subtitle={
           currentRecord?.created_at ? `Created ${dateTime(currentRecord.created_at, timezone)}` : undefined

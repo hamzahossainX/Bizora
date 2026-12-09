@@ -17,6 +17,7 @@ import {
   simulatedConnections,
   sandboxSummary,
 } from '@/lib/simulation/sandbox'
+import { enumLabel } from '@/lib/format'
 
 export default function SimulationSandbox({ connections = [], title = 'Prototype Simulation & Sandbox' }) {
   const summary = sandboxSummary(connections)
@@ -50,7 +51,7 @@ export default function SimulationSandbox({ connections = [], title = 'Prototype
           <StatusChip size="sm" status={row.health_status || 'UNKNOWN'} />
           {row.health_reason && (
             <div>
-              <span className="muted">{row.health_reason}</span>
+              <span className="muted">{enumLabel(row.health_reason)}</span>
             </div>
           )}
         </div>

@@ -236,6 +236,31 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
   --focus-halo: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+
+  /* Aliases for names that components already reference. Without them those declarations were silently dropped. */
+  --shadow-sm: var(--shadow-e1);
+  --motion-fast: var(--duration-fast) var(--ease-out);
+  --border: var(--color-border);
+  --border-subtle: var(--color-border-subtle);
+  --color-border-hover: var(--color-border-strong);
+  --bg: var(--color-canvas);
+  --bg-surface: var(--color-surface);
+  --bg-subtle: var(--color-surface-subtle);
+  --radius-panel: var(--radius-lg);
+  --radius-control: var(--radius-md);
+  --font-caption: var(--text-caption);
+  --font-sans: var(--font-body);
+  --font-plex: 'Inter Variable';
+  --font-plex-mono: 'JetBrains Mono Variable';
+  --text-body-sm: 13px;
+  --text-card: var(--text-card-title);
+  --text-lead: 16px;
+  --text-heading: var(--color-text);
+  --text-h2: var(--text-section);
+  --leading-normal: var(--leading-body);
+  --leading-section: var(--leading-heading);
+  --z-sticky: 20;
+  --z-modal: 60;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {

@@ -75,6 +75,15 @@ export function TrendLine({
     )
   }
 
+  if (!Array.isArray(data) || data.length === 0) {
+    return (
+      <div className={`chart-empty ${className}`.trim()} style={{ height }} role="note">
+        <span className="chart-empty-title">No data in this period</span>
+        <span className="chart-empty-text">Values will plot here as records arrive.</span>
+      </div>
+    )
+  }
+
   const seriesList = series || [
     {
       key: yKey,
@@ -121,7 +130,7 @@ export function TrendLine({
             tick={{
               fill: 'var(--color-text-muted)',
               fontSize: 12,
-              fontFamily: 'var(--font-mono)',
+              fontFamily: 'var(--font-body)',
             }}
             interval={isMobile ? 'preserveStartEnd' : 'equidistantPreserveStart'}
             minTickGap={isMobile ? 32 : 16}
@@ -135,7 +144,7 @@ export function TrendLine({
             tick={{
               fill: 'var(--color-text-muted)',
               fontSize: 12,
-              fontFamily: 'var(--font-mono)',
+              fontFamily: 'var(--font-body)',
             }}
             tickFormatter={valueFormatter}
           />

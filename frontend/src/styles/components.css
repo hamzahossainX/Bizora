@@ -4222,7 +4222,7 @@ td small {
   gap: 4px;
   font-size: var(--text-caption);
   color: var(--color-text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
 }
 
 .composer-kbd {
@@ -4748,4 +4748,508 @@ td small {
   text-transform: uppercase;
   color: var(--color-text-muted);
   margin: 0;
+}
+
+/* ==========================================================================
+   Studio v3 component refinements
+   One shared language for every filter, sub-navigation, table frame and
+   "not connected" state, so all workspaces read as the same product.
+   ========================================================================== */
+
+/* ---- Filter chips: every status / priority / channel filter ---------------- */
+.quick-filter-chips,
+.domain-filter-group {
+  gap: 6px;
+}
+
+.domain-chip-btn,
+.filter-chip,
+.inbox-channel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-table);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-button);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.domain-chip-btn:hover,
+.filter-chip:hover,
+.inbox-channel-chip:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.domain-chip-btn.is-active,
+.filter-chip.is-active,
+.inbox-channel-chip.is-active {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-surface);
+  font-weight: 550;
+  box-shadow: none;
+}
+
+.domain-chip-btn.is-active .domain-chip-count {
+  opacity: 0.7;
+}
+
+.domain-chip-count {
+  font-size: var(--text-caption);
+  opacity: 0.6;
+}
+
+/* ---- Segmented sub-navigation (admin sections, view switches) -------------- */
+.admin-subnav,
+.timeline-segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  width: max-content;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-5);
+}
+
+.admin-subnav::-webkit-scrollbar,
+.timeline-segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-subnav-btn,
+.timeline-segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-table);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.admin-subnav-btn:hover:not(:disabled),
+.timeline-segmented-btn:hover {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.admin-subnav-btn.is-active,
+.timeline-segmented-btn.is-active {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-e1);
+}
+
+.admin-subnav-btn:disabled {
+  background: transparent;
+  opacity: 0.45;
+}
+
+/* ---- Generic toolbar row (search + select + chips) ------------------------- */
+.toolbar-row,
+.growth-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-4);
+}
+
+.toolbar-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 360px;
+  min-width: 0;
+  max-width: 560px;
+}
+
+.toolbar-row-main .toolbar-search {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.toolbar-row .quick-filter-chips {
+  margin: 0;
+}
+
+/* ---- Data tables ----------------------------------------------------------- */
+.data-table-frame {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.data-table-frame > .table-wrap {
+  border: 0;
+  border-radius: 0;
+}
+
+.data-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 4px var(--space-2) 4px var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table-container {
+  gap: var(--space-3);
+}
+
+.table-wrap thead th {
+  height: 40px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table-wrap td {
+  color: var(--color-text-secondary);
+}
+
+.table-wrap td strong,
+.table-wrap .table-entity-title {
+  color: var(--color-text);
+}
+
+.table-wrap .row-link,
+.table-wrap a.text-primary,
+.table-wrap .text-primary {
+  font-weight: 600;
+}
+
+/* Entity cell: avatar + name + secondary line */
+.entity-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.entity-cell-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.entity-cell-title {
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entity-cell-meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Cards ----------------------------------------------------------------- */
+.surface > .section-header:first-child,
+.chart-card > .chart-card-header:first-child {
+  margin-bottom: var(--space-4);
+}
+
+.chart-card {
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.health-domain-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.health-domain-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* ---- Unavailable / empty states ------------------------------------------- */
+/* Standalone: a quiet dashed placeholder rather than a raised card */
+.unavailable-state {
+  background: color-mix(in srgb, var(--color-surface) 55%, var(--color-canvas));
+  border: 1px dashed var(--color-border-strong);
+  box-shadow: none;
+  padding: var(--space-6) var(--space-5);
+}
+
+/* Nested inside another card: no second frame */
+:where(.surface, .chart-card, .metric-card, .health-domain-card, .drawer-body, .data-table-frame)
+  .unavailable-state {
+  background: transparent;
+  border: 0;
+  margin-bottom: 0;
+  padding: var(--space-6) var(--space-4);
+}
+
+.unavailable-icon-wrap,
+.empty-state-icon-wrap {
+  width: 44px;
+  height: 44px;
+  color: var(--color-text-muted);
+}
+
+.unavailable-owner-badge {
+  border-radius: var(--radius-full);
+  padding: 2px 10px;
+  background: var(--color-surface-subtle);
+}
+
+.unavailable-state strong,
+.empty-state strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.unavailable-reason,
+.empty-state p {
+  font-size: var(--text-table);
+  color: var(--color-text-muted);
+  max-width: 44ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Inside a KPI row the placeholder behaves like a compact tile */
+:where(.grid-kpi, .metric-grid) > .unavailable-state {
+  margin: 0;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+:where(.grid-kpi, .metric-grid) > .unavailable-state .unavailable-icon-wrap {
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--space-2);
+  box-shadow: none;
+}
+
+:where(.grid-kpi, .metric-grid) > .unavailable-state .unavailable-icon-wrap svg {
+  width: 16px;
+  height: 16px;
+}
+
+:where(.grid-kpi, .metric-grid) > .unavailable-state .unavailable-meta {
+  margin-top: var(--space-2);
+}
+
+/* Empty state shown directly on the page canvas gets a soft container */
+.content .tab-panel > .empty-state,
+.content [role='tabpanel'] > .empty-state,
+.content .stack > .empty-state,
+.content .section-gap > .empty-state {
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-surface) 55%, var(--color-canvas));
+}
+
+/* ---- KPI tiles ------------------------------------------------------------- */
+.grid-kpi,
+.metric-grid {
+  align-items: stretch;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Inline label + chip groups used by filter strips ---------------------- */
+.content .surface .font-semibold.text-caption.text-secondary {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+/* ---- Metrics layout -------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .metrics-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* ---- Chart empty state ----------------------------------------------------- */
+.chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  border-radius: var(--radius-md);
+  background-image: linear-gradient(var(--color-border-subtle) 1px, transparent 1px);
+  background-size: 100% 25%;
+  background-position: 0 -1px;
+  text-align: center;
+}
+
+.chart-empty-title {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-size: var(--text-table);
+}
+
+.chart-empty-text {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
+.inline-success-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-subtle);
+  color: var(--color-success-text);
+  font-size: var(--text-table);
+  font-weight: 500;
+}
+
+/* ---- Follow-up refinements ------------------------------------------------- */
+.unavailable-state .unavailable-reason,
+.unavailable-state p.unavailable-reason {
+  margin: var(--space-1) auto 0;
+  max-width: 46ch;
+}
+
+.graph-legend-container {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* Two-column overview: cards size to their content instead of stretching */
+.overview-columns {
+  align-items: start;
+}
+
+.overview-columns > .surface {
+  height: auto;
+}
+
+/* ---- Input groups: one continuous field, matching plain inputs ------------- */
+.input-group {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-button);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.input-group:hover {
+  border-color: var(--color-border-input);
+}
+
+.input-group:focus-within {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-halo);
+}
+
+.input-group .input-field:focus {
+  box-shadow: none;
+}
+
+.input-affix {
+  background: transparent;
+  padding: 0 var(--space-1) 0 var(--space-3);
+}
+
+.input-suffix {
+  padding: 0 var(--space-3) 0 var(--space-1);
+}
+
+.input-prefix,
+.input-suffix {
+  border: 0;
+}
+
+/* ---- KPI values scale with the tile so amounts never wrap ------------------ */
+.metric-card {
+  container-type: inline-size;
+}
+
+.metric-card strong,
+.kpi-tile .kpi-value {
+  font-size: clamp(20px, 13cqi, var(--text-kpi-hero));
+  white-space: nowrap;
+}
+
+/* ---- Drawers --------------------------------------------------------------- */
+.drawer-panel {
+  border-left: 1px solid var(--color-border);
+}
+
+.drawer-header {
+  padding: var(--space-5) var(--space-6);
+  align-items: center;
+}
+
+.drawer-title {
+  font-size: var(--text-section);
+  letter-spacing: var(--tracking-heading);
+}
+
+.drawer-body {
+  padding: var(--space-5) var(--space-6);
+  overflow-x: hidden;
+}
+
+.drawer-body table,
+.dialog-body table {
+  min-width: 0;
+}
+
+.drawer-body h3,
+.drawer-body h4 {
+  font-size: var(--text-subsection);
 }

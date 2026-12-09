@@ -18,6 +18,7 @@ export const Select = forwardRef(function Select(
     id,
     disabled = false,
     children,
+    style,
     ...props
   },
   ref,
@@ -28,6 +29,7 @@ export const Select = forwardRef(function Select(
   return (
     <div
       className={`select-wrap ${sizeClass} ${errorClass} ${disabled ? 'is-disabled' : ''} ${className}`.trim()}
+      style={style}
     >
       <select
         ref={ref}

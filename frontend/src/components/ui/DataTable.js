@@ -4,7 +4,14 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { ArrowUpDown, ArrowUp, ArrowDown, AlignJustify, ListFilter } from 'lucide-react'
-import { money, dateTime, relativeTime, recordTitle, stripUntrusted } from '../../lib/format/index.js'
+import {
+  money,
+  dateTime,
+  relativeTime,
+  recordTitle,
+  stripUntrusted,
+  enumLabel,
+} from '../../lib/format/index.js'
 import { RESOURCE_CONFIGS } from '../../lib/domain/resources.js'
 import { StatusChip } from './StatusChip.js'
 import { SeverityChip } from './SeverityChip.js'
@@ -124,6 +131,12 @@ export function DataTable({
       case 'entity':
         return <strong className="table-entity-title">{recordTitle(row)}</strong>
 
+      case 'enum':
+        return <span className="text-secondary">{enumLabel(val)}</span>
+
+      case 'number':
+        return <span className="tabular-nums">{Number(val).toLocaleString()}</span>
+
       case 'mono':
         return <span className="font-mono text-caption">{String(val)}</span>
 
@@ -147,24 +160,14 @@ export function DataTable({
     }
   }
 
+  const showFooter = !isLoading && !error && rows.length > 0
   const isInteractive = Boolean(onRowClick || (openInDrawer && (drawerResource || resource)))
 
   return (
     <div className={`data-table-container ${className}`.trim()} {...props}>
-      {(title || showDensityToggle) && (
+      {title && (
         <div className="data-table-toolbar">
-          {title && <h3 className="data-table-title">{title}</h3>}
-          {showDensityToggle && (
-            <div className="data-table-toolbar-actions">
-              <IconButton
-                icon={AlignJustify}
-                label={density === 'compact' ? 'Switch to comfortable density' : 'Switch to compact density'}
-                variant="ghost"
-                size="sm"
-                onClick={() => setDensity(density === 'compact' ? 'default' : 'compact')}
-              />
-            </div>
-          )}
+          <h3 className="data-table-title">{title}</h3>
         </div>
       )}
 
@@ -184,102 +187,123 @@ export function DataTable({
         </Banner>
       )}
 
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={ariaLabel || `${title || 'Data'} table, scrollable`}
-        className={`table-wrap density-${density}`}
-      >
-        <table>
-          <thead>
-            <tr>
-              {columns.map((col) => {
-                const isNumeric = col.type === 'money' || col.align === 'right'
-                const isSortable = Boolean(onSort && col.sortable !== false)
-                const isCurrentSort = sortColumn === col.key
-                const sortIcon = isCurrentSort
-                  ? sortDirection === 'desc'
-                    ? ArrowDown
-                    : ArrowUp
-                  : ArrowUpDown
-
-                return (
-                  <th
-                    key={col.key}
-                    scope="col"
-                    className={`${isNumeric ? 'text-right' : ''} ${isSortable ? 'is-sortable' : ''} ${col.priority === 'low' ? 'table-col-priority-low' : ''} ${col.className || ''}`.trim()}
-                    aria-sort={
-                      isCurrentSort ? (sortDirection === 'desc' ? 'descending' : 'ascending') : undefined
-                    }
-                  >
-                    {isSortable ? (
-                      <button
-                        type="button"
-                        onClick={() => onSort(col.key)}
-                        className="th-sort-btn"
-                        aria-label={`Sort by ${col.label}`}
-                      >
-                        <span>{col.label}</span>
-                        {React.createElement(sortIcon, {
-                          size: 12,
-                          className: 'th-sort-icon',
-                          'aria-hidden': 'true',
-                        })}
-                      </button>
-                    ) : (
-                      <span>{col.label}</span>
-                    )}
-                  </th>
-                )
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              Array.from({ length: 5 }).map((_, rIdx) => (
-                <tr key={`skeleton-${rIdx}`}>
-                  {columns.map((col, cIdx) => (
-                    <td
-                      key={`sk-${cIdx}`}
-                      className={`${col.priority === 'low' ? 'table-col-priority-low' : ''} ${col.className || ''}`.trim()}
-                    >
-                      <Skeleton variant="text" width={cIdx === 0 ? '70%' : '50%'} height={14} />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : rows.length > 0 ? (
-              rows.map((row, rIdx) => {
-                const rowKey = row.id !== undefined && row.id !== null ? `row-${row.id}` : `idx-${rIdx}`
-                return (
-                  <tr
-                    key={rowKey}
-                    onClick={(e) => handleRowClick(row, e)}
-                    className={isInteractive ? 'is-clickable' : ''}
-                  >
-                    {columns.map((col) => {
-                      const isNumeric = col.type === 'money' || col.align === 'right'
-                      return (
-                        <td
-                          key={col.key}
-                          className={`${isNumeric ? 'text-right' : ''} ${col.priority === 'low' ? 'table-col-priority-low' : ''} ${col.className || ''}`.trim()}
-                        >
-                          {renderCell(row, col)}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                )
-              })
-            ) : (
+      <div className="data-table-frame">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={ariaLabel || `${title || 'Data'} table, scrollable`}
+          className={`table-wrap density-${density}`}
+        >
+          <table>
+            <thead>
               <tr>
-                <td colSpan={columns.length}>
-                  <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
-                </td>
+                {columns.map((col) => {
+                  const isNumeric = col.type === 'money' || col.type === 'number' || col.align === 'right'
+                  const isSortable = Boolean(onSort && col.sortable !== false)
+                  const isCurrentSort = sortColumn === col.key
+                  const sortIcon = isCurrentSort
+                    ? sortDirection === 'desc'
+                      ? ArrowDown
+                      : ArrowUp
+                    : ArrowUpDown
+
+                  return (
+                    <th
+                      key={col.key}
+                      scope="col"
+                      className={`${isNumeric ? 'text-right' : ''} ${isSortable ? 'is-sortable' : ''} ${col.priority === 'low' ? 'table-col-priority-low' : ''} ${col.className || ''}`.trim()}
+                      aria-sort={
+                        isCurrentSort ? (sortDirection === 'desc' ? 'descending' : 'ascending') : undefined
+                      }
+                    >
+                      {isSortable ? (
+                        <button
+                          type="button"
+                          onClick={() => onSort(col.key)}
+                          className="th-sort-btn"
+                          aria-label={`Sort by ${col.label}`}
+                        >
+                          <span>{col.label}</span>
+                          {React.createElement(sortIcon, {
+                            size: 12,
+                            className: 'th-sort-icon',
+                            'aria-hidden': 'true',
+                          })}
+                        </button>
+                      ) : (
+                        <span>{col.label}</span>
+                      )}
+                    </th>
+                  )
+                })}
               </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, rIdx) => (
+                  <tr key={`skeleton-${rIdx}`}>
+                    {columns.map((col, cIdx) => (
+                      <td
+                        key={`sk-${cIdx}`}
+                        className={`${col.priority === 'low' ? 'table-col-priority-low' : ''} ${col.className || ''}`.trim()}
+                      >
+                        <Skeleton variant="text" width={cIdx === 0 ? '70%' : '50%'} height={14} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : rows.length > 0 ? (
+                rows.map((row, rIdx) => {
+                  const rowKey = row.id !== undefined && row.id !== null ? `row-${row.id}` : `idx-${rIdx}`
+                  return (
+                    <tr
+                      key={rowKey}
+                      onClick={(e) => handleRowClick(row, e)}
+                      className={isInteractive ? 'is-clickable' : ''}
+                    >
+                      {columns.map((col) => {
+                        const isNumeric =
+                          col.type === 'money' || col.type === 'number' || col.align === 'right'
+                        return (
+                          <td
+                            key={col.key}
+                            className={`${isNumeric ? 'text-right' : ''} ${col.priority === 'low' ? 'table-col-priority-low' : ''} ${col.className || ''}`.trim()}
+                          >
+                            {renderCell(row, col)}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })
+              ) : (
+                <tr>
+                  <td colSpan={columns.length}>
+                    <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {showFooter && (
+          <div className="data-table-footer">
+            <span className="data-table-count">
+              {rows.length.toLocaleString()} {rows.length === 1 ? 'row' : 'rows'}
+              {pagination?.total > rows.length ? ` of ${pagination.total.toLocaleString()}` : ''}
+            </span>
+            {showDensityToggle && (
+              <IconButton
+                icon={AlignJustify}
+                label={density === 'compact' ? 'Switch to comfortable density' : 'Switch to compact density'}
+                variant="ghost"
+                size="sm"
+                onClick={() => setDensity(density === 'compact' ? 'default' : 'compact')}
+              />
             )}
-          </tbody>
-        </table>
+          </div>
+        )}
       </div>
 
       {pagination && (

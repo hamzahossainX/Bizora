@@ -44,8 +44,9 @@ import {
   Tabs,
 } from '@/components/ui'
 import { businessPath, businessApiPath, WRITER_ROLES } from '@/lib/catalog'
-import { money, dateTime, relativeTime } from '@/lib/format'
+import { money, dateTime, relativeTime, enumLabel } from '@/lib/format'
 import { clientApi } from '@/lib/clientApi'
+import { Avatar } from '@/components/ui/Avatar'
 import RetargetingContext from './RetargetingContext'
 import CustomerAiSummary from './CustomerAiSummary'
 
@@ -257,29 +258,12 @@ export default function Customers({
           row.name ||
           `${row.first_name || ''} ${row.last_name || ''}`.trim() ||
           `Customer #${row.id}`
-        const initial = displayName.charAt(0).toUpperCase()
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <div
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 'var(--radius-full)',
-                background: 'var(--color-primary-subtle)',
-                color: 'var(--color-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 600,
-                fontSize: 12,
-                flexShrink: 0,
-              }}
-            >
-              {initial}
-            </div>
-            <div>
-              <span className="font-semibold text-body">{displayName}</span>
-              <span className="font-mono text-caption text-muted ml-2">#{row.id}</span>
+          <div className="entity-cell">
+            <Avatar name={displayName} size="sm" />
+            <div className="entity-cell-text">
+              <span className="entity-cell-title">{displayName}</span>
+              <span className="entity-cell-meta">Customer #{row.id}</span>
             </div>
           </div>
         )
@@ -291,7 +275,7 @@ export default function Customers({
       render: (row) => {
         const contact = row.phone || row.email || row.primary_contact
         return contact ? (
-          <span className="text-secondary font-mono text-caption">{contact}</span>
+          <span className="text-secondary tabular-nums">{contact}</span>
         ) : (
           <span className="text-muted">—</span>
         )
@@ -429,7 +413,7 @@ export default function Customers({
                   className={`domain-chip-btn ${statusFilter === st ? 'is-active' : ''}`}
                   aria-pressed={statusFilter === st}
                 >
-                  {st === 'ALL' ? 'All Customers' : st}
+                  {st === 'ALL' ? 'All customers' : enumLabel(st)}
                 </button>
               ))}
             </div>
@@ -681,7 +665,7 @@ export default function Customers({
                         label: 'Priority',
                         render: (row) => (
                           <span className="badge badge-outline text-caption font-mono">
-                            {row.priority || 'NORMAL'}
+                            {enumLabel(row.priority || 'NORMAL')}
                           </span>
                         ),
                       },
@@ -924,11 +908,9 @@ export default function Customers({
                     ))}
                   </div>
                 ) : (
-                  <div className="empty-state" style={{ padding: 'var(--space-3)' }}>
-                    <CheckCircle2 size={20} className="text-success" aria-hidden="true" />
-                    <span className="text-caption text-secondary" style={{ marginTop: 4 }}>
-                      No open integrity issues detected for this customer.
-                    </span>
+                  <div className="inline-success-state">
+                    <CheckCircle2 size={18} className="text-success" aria-hidden="true" />
+                    <span>No open integrity issues detected for this customer.</span>
                   </div>
                 )}
               </section>

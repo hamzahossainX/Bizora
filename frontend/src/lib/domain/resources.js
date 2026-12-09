@@ -115,7 +115,7 @@ export const RESOURCE_CONFIGS = {
       { key: 'transaction_reference', label: 'Ref', type: 'mono' },
       { key: 'order', label: 'Order #', type: 'entity_link', linkResource: 'orders' },
       { key: 'amount', label: 'Amount', type: 'money' },
-      { key: 'payment_method', label: 'Method', type: 'text' },
+      { key: 'payment_method', label: 'Method', type: 'enum' },
       { key: 'status', label: 'Status', type: 'status' },
       { key: 'created_at', label: 'Recorded At', type: 'datetime' },
     ],
@@ -154,7 +154,7 @@ export const RESOURCE_CONFIGS = {
     columns: [
       { key: 'tracking_code', label: 'Tracking Code', type: 'mono' },
       { key: 'order', label: 'Order #', type: 'entity_link', linkResource: 'orders' },
-      { key: 'provider', label: 'Courier', type: 'text' },
+      { key: 'provider', label: 'Courier', type: 'enum' },
       { key: 'status', label: 'Status', type: 'status' },
       { key: 'created_at', label: 'Created At', type: 'datetime' },
     ],
@@ -258,7 +258,7 @@ export const RESOURCE_CONFIGS = {
     allowedFilters: ['customer', 'channel', 'status', 'priority'],
     columns: [
       { key: 'subject', label: 'Subject', type: 'text' },
-      { key: 'channel', label: 'Channel', type: 'text' },
+      { key: 'channel', label: 'Channel', type: 'enum' },
       { key: 'priority', label: 'Priority', type: 'text' },
       { key: 'status', label: 'Status', type: 'status' },
       { key: 'started_at', label: 'Started', type: 'datetime' },
@@ -295,7 +295,7 @@ export const RESOURCE_CONFIGS = {
     allowedFilters: ['conversation', 'customer', 'direction'],
     columns: [
       { key: 'content', label: 'Message', type: 'untrusted_text' },
-      { key: 'direction', label: 'Direction', type: 'text' },
+      { key: 'direction', label: 'Direction', type: 'enum' },
       { key: 'delivery_status', label: 'Delivery', type: 'status' },
       { key: 'created_at', label: 'Sent At', type: 'datetime' },
     ],
@@ -345,7 +345,7 @@ export const RESOURCE_CONFIGS = {
     hasLifecycle: true,
     allowedFilters: ['customer', 'conversation', 'order', 'direction', 'status'],
     columns: [
-      { key: 'direction', label: 'Direction', type: 'text' },
+      { key: 'direction', label: 'Direction', type: 'enum' },
       { key: 'customer', label: 'Customer', type: 'entity_link', linkResource: 'customers' },
       { key: 'status', label: 'Status', type: 'status' },
       { key: 'started_at', label: 'Started', type: 'datetime' },
@@ -379,7 +379,7 @@ export const RESOURCE_CONFIGS = {
     hasLifecycle: false,
     allowedFilters: ['provider'],
     columns: [
-      { key: 'provider', label: 'Provider', type: 'text' },
+      { key: 'provider', label: 'Provider', type: 'enum' },
       { key: 'created_at', label: 'Recorded', type: 'datetime' },
     ],
   },
