@@ -35,9 +35,10 @@ The optional Steadfast browser test needs a signed test connection in the isolat
 
 The current endpoint coverage and remaining work are recorded in [`frontend-progress.md`](../docs/implementations/frontend-progress.md).
 
-The layout uses the font stacks in `src/styles/tokens.css`, including installed-font and system
-fallbacks. Production builds do not download Google Fonts. Exact typography depends on fonts
-installed on the client; bundled fonts can be added later if identical typography is required.
+The layout uses Inter (UI) and JetBrains Mono (code) bundled from the `@fontsource-variable`
+packages, so typography is identical on every client and nothing is fetched from Google Fonts at build
+or run time. The font stacks and all colour, spacing, radius and elevation tokens live in
+`src/styles/tokens.css`; every text/background pair there meets WCAG 2.2 AA in both themes.
 
 `python tests/run_full_stack.py` from the repository root creates disposable manager/viewer,
 commerce, courier, and identity-review fixtures, builds Next.js, and runs the browser suite.
