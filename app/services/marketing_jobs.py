@@ -29,7 +29,7 @@ def run_quality_checks(business: Business, draft: MarketingDraft) -> dict[str, A
         failures.append('Product name missing from caption.')
     if str(product.price) not in (draft.caption or ''):
         failures.append('Product price missing from caption.')
-    if int(getattr(product, 'stock_quantity', 0) or 0) <= 0:
+    if int(getattr(product, 'inventory_quantity', 0) or 0) <= 0:
         failures.append('Product is out of stock.')
     for word in banned:
         if word in caption_lower:

@@ -21,8 +21,8 @@ class AutopilotPhase4Tests(TestCase):
             sku='P4-VID',
             name='Video Product',
             price=Decimal('2499.00'),
-            stock_quantity=20,
-            is_active=True,
+            inventory_quantity=20,
+            status='ACTIVE',
         )
 
     def test_render_video_produces_playable_mp4(self):

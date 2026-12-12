@@ -26,18 +26,16 @@ class AutopilotPhase2Tests(TestCase):
             sku='SKU-DEAD',
             name='Heritage Jamdani',
             price=Decimal('4500.00'),
-            cost_price=Decimal('2500.00'),
-            stock_quantity=40,
-            is_active=True,
+            inventory_quantity=40,
+            status='ACTIVE',
         )
         self.p_low = m.Product.objects.create(
             business=self.biz,
             sku='SKU-LOW',
             name='Basic Scarf',
             price=Decimal('500.00'),
-            cost_price=Decimal('400.00'),
-            stock_quantity=2,
-            is_active=True,
+            inventory_quantity=2,
+            status='ACTIVE',
         )
 
     def test_scoring_ranks_dead_stock_with_margin_higher(self):

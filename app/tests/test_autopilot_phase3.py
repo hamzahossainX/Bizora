@@ -29,8 +29,8 @@ class AutopilotPhase3Tests(TestCase):
             sku='P3-SKU',
             name='P3 Kurta',
             price=Decimal('1990.00'),
-            stock_quantity=15,
-            is_active=True,
+            inventory_quantity=15,
+            status='ACTIVE',
         )
         self.draft = m.MarketingDraft.objects.create(
             business=self.biz_a,

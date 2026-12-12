@@ -28,7 +28,7 @@ def score_products_for_business(business: Business, limit: int = 10) -> list[dic
     since_30d = now - timedelta(days=30)
     since_7d = now - timedelta(days=7)
 
-    products = list(Product.objects.filter(business=business, is_active=True))
+    products = list(Product.objects.filter(business=business, status='ACTIVE'))
     if not products:
         return []
 
@@ -63,7 +63,7 @@ def score_products_for_business(business: Business, limit: int = 10) -> list[dic
     scored = []
     for prod in products:
         reasons: list[str] = []
-        stock = int(getattr(prod, 'stock_quantity', 0) or 0)
+        stock = int(getattr(prod, 'inventory_quantity', 0) or 0)
         qty_30 = int(sales_30d.get(prod.id, 0) or 0)
         qty_7 = int(sales_7d.get(prod.id, 0) or 0)
 
