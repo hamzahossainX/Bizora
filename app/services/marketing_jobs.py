@@ -60,50 +60,65 @@ def run_generate_drafts_job(business: Business, payload: dict[str, Any]) -> dict
     if count <= 0:
         return {'created': 0, 'reason': 'Daily draft cap reached'}
 
-    today = timezone.localdate()
-    already_today = set(
-        MarketingDraft.objects.filter(business=business, created_at__date=today)
-        .values_list('product_id', flat=True)
-    )
+    product_ids = payload.get('product_ids')
+    requested_kinds = payload.get('kinds') or []
+    options = payload.get('options') or {}
 
-    scored = score_products_for_business(business, limit=count * 3)
+    if product_ids:
+        target_products = list(Product.objects.filter(business=business, pk__in=product_ids, status='ACTIVE'))
+        items_to_process = [
+            {'product': p, 'score': 100.0, 'reasons': [options.get('note') or 'On-demand product selection'], 'signals': {}}
+            for p in target_products
+        ]
+    else:
+        today = timezone.localdate()
+        already_today = set(
+            MarketingDraft.objects.filter(business=business, created_at__date=today)
+            .values_list('product_id', flat=True)
+        )
+        scored = score_products_for_business(business, limit=count * 3)
+        items_to_process = [it for it in scored if it['product'].id not in already_today]
+
     created_ids: list[int] = []
-
     video_on = feature_enabled(business, 'video_posts')
     v_usage = get_usage_summary(business)['metrics']['videos']
     v_remaining = max(0, int(v_usage['cap']) - int(v_usage['used']))
 
-    for item in scored:
-        if len(created_ids) >= count:
+    for item in items_to_process:
+        if len(created_ids) >= count and not product_ids:
             break
         prod = item['product']
-        if prod.id in already_today:
-            continue
-
         img_count = ProductImage.objects.filter(product=prod).count()
-        kind = 'video' if (video_on and v_remaining > 0 and img_count >= 2) else 'image'
-        if kind == 'video':
-            v_remaining -= 1
 
-        cap_res = generate_product_caption(business, prod, item['reasons'])
-        draft = MarketingDraft.objects.create(
-            business=business,
-            product=prod,
-            kind=kind,
-            status='draft',
-            caption=cap_res['caption'],
-            brief={'signals': item['signals']},
-            score=item['score'],
-            reasons=item['reasons'],
-            generated_with=cap_res['generated_with'],
-        )
-        BackgroundJob.objects.create(
-            business=business,
-            kind='render_media',
-            payload={'draft_id': draft.id},
-        )
-        created_ids.append(draft.id)
-        already_today.add(prod.id)
+        if requested_kinds:
+            kinds_for_prod = [k for k in requested_kinds if k in ('image', 'video')] or ['image']
+        else:
+            kinds_for_prod = ['video' if (video_on and v_remaining > 0 and img_count >= 2) else 'image']
+
+        for kind in kinds_for_prod:
+            if kind == 'video':
+                if not video_on or v_remaining <= 0:
+                    continue
+                v_remaining -= 1
+
+            cap_res = generate_product_caption(business, prod, item['reasons'])
+            draft = MarketingDraft.objects.create(
+                business=business,
+                product=prod,
+                kind=kind,
+                status='draft',
+                caption=cap_res['caption'],
+                brief={'signals': item['signals'], 'options': options},
+                score=item['score'],
+                reasons=item['reasons'],
+                generated_with=cap_res['generated_with'],
+            )
+            BackgroundJob.objects.create(
+                business=business,
+                kind='render_media',
+                payload={'draft_id': draft.id},
+            )
+            created_ids.append(draft.id)
 
     return {'created': len(created_ids), 'draft_ids': created_ids}
 

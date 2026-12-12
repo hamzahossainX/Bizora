@@ -133,11 +133,19 @@ class MarketingDraftGenerateView(DomainAPIView):
             'FEATURE_DISABLED',
             'marketing_drafts module is disabled for this workspace.',
         )
-        count = int(request.data.get('count') or 3)
+        product_ids = request.data.get('product_ids')
+        kinds = request.data.get('kinds')
+        options = request.data.get('options') or {}
+        count = int(request.data.get('count') or (len(product_ids) if isinstance(product_ids, list) and product_ids else 3))
         job = BackgroundJob.objects.create(
             business=business,
             kind='generate_drafts',
-            payload={'count': max(1, min(count, 10))},
+            payload={
+                'count': max(1, min(count, 10)),
+                'product_ids': product_ids if isinstance(product_ids, list) else None,
+                'kinds': kinds if isinstance(kinds, list) else None,
+                'options': options if isinstance(options, dict) else {},
+            },
         )
         run_due_jobs(limit=15)
         return Response({'queued': True, 'job_id': job.id}, status=202)
