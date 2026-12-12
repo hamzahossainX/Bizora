@@ -148,6 +148,12 @@ urlpatterns.append(path('businesses/<int:business_id>/contracts/<slug:owner>/<sl
 
 from app import dialyra_views as dialyra
 from app import messenger_views as messenger_api
+from app import autopilot_views as autopilot_api
+
+urlpatterns += [
+    path('businesses/<int:business_id>/settings/features/', autopilot_api.FeatureSettingsView.as_view(), name='feature-settings'),
+    path('businesses/<int:business_id>/settings/usage/', autopilot_api.UsageSummaryView.as_view(), name='usage-summary'),
+]
 
 urlpatterns += [
     path('businesses/<int:business_id>/conversations/<int:conversation_id>/messenger/reply/', messenger_api.MessengerReplyView.as_view(), name='messenger-reply'),
