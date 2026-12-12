@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.utils import timezone
 
 from app.domains.common import DomainError
@@ -22,7 +23,7 @@ from app.services.messenger_crypto import decrypt_token
 from app.services.messenger_service import get_graph_api_version
 
 
-def _encode_multipart(fields: dict[str, str], file_field: str, file_path: Path, mime_type: str) -> tuple[bytes, str]:
+def _encode_multipart(fields: dict[str, str], file_field: str, filename: str, file_bytes: bytes, mime_type: str) -> tuple[bytes, str]:
     boundary = f'----BizoraBoundary{uuid.uuid4().hex}'
     parts: list[bytes] = []
     for key, val in fields.items():
@@ -31,13 +32,12 @@ def _encode_multipart(fields: dict[str, str], file_field: str, file_path: Path, 
         parts.append(str(val).encode('utf-8'))
         parts.append(b'\r\n')
 
-    filename = file_path.name
     parts.append(f'--{boundary}\r\n'.encode())
     parts.append(
         f'Content-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'.encode()
     )
     parts.append(f'Content-Type: {mime_type}\r\n\r\n'.encode())
-    parts.append(file_path.read_bytes())
+    parts.append(file_bytes)
     parts.append(b'\r\n')
     parts.append(f'--{boundary}--\r\n'.encode())
     return b''.join(parts), f'multipart/form-data; boundary={boundary}'
@@ -78,12 +78,15 @@ def publish_marketing_draft(business: Business, draft: MarketingDraft) -> dict[s
         return {'published': False, 'error': draft.error}
 
     page_token = decrypt_token(enc_token)
-    abs_path = Path(settings.MEDIA_ROOT) / draft.media_file
-    if not draft.media_file or not abs_path.exists():
+    if not draft.media_file or not default_storage.exists(draft.media_file):
         draft.status = 'failed'
         draft.error = 'Rendered media file not found.'
         draft.save(update_fields=['status', 'error', 'updated_at'])
         return {'published': False, 'error': draft.error}
+
+    with default_storage.open(draft.media_file, 'rb') as f:
+        file_bytes = f.read()
+    filename = Path(draft.media_file).name
 
     draft.status = 'publishing'
     draft.save(update_fields=['status', 'updated_at'])
@@ -97,9 +100,9 @@ def publish_marketing_draft(business: Business, draft: MarketingDraft) -> dict[s
     else:
         endpoint = f'https://graph.facebook.com/{version}/{page_id}/photos'
         fields = {'caption': draft.caption, 'access_token': page_token}
-        mime_type = draft.media_type or mimetypes.guess_type(str(abs_path))[0] or 'image/jpeg'
+        mime_type = draft.media_type or mimetypes.guess_type(filename)[0] or 'image/jpeg'
 
-    body, content_type = _encode_multipart(fields, 'source', abs_path, mime_type)
+    body, content_type = _encode_multipart(fields, 'source', filename, file_bytes, mime_type)
     req = urllib.request.Request(
         endpoint,
         data=body,

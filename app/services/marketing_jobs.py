@@ -36,8 +36,8 @@ def run_quality_checks(business: Business, draft: MarketingDraft) -> dict[str, A
             failures.append(f'Caption contains banned word: {word}')
 
     if draft.media_file:
-        abs_path = Path(settings.MEDIA_ROOT) / draft.media_file
-        if not abs_path.exists() or abs_path.stat().st_size < 2048:
+        from django.core.files.storage import default_storage
+        if not default_storage.exists(draft.media_file) or default_storage.size(draft.media_file) < 2048:
             failures.append('Rendered media file is missing or too small.')
     else:
         failures.append('No media file rendered yet.')

@@ -10,6 +10,8 @@ from io import BytesIO
 from pathlib import Path
 
 from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from PIL import Image, ImageDraw, ImageFont
 
 from app.models import Business, Product, ProductImage
@@ -44,9 +46,10 @@ def _load_product_photo(product: Product) -> Image.Image | None:
             req = urllib.request.Request(url, headers={'User-Agent': 'BizoraAutopilot/1.0'})
             with urllib.request.urlopen(req, timeout=5) as resp:
                 return Image.open(BytesIO(resp.read())).convert('RGB')
-        local_path = Path(settings.MEDIA_ROOT) / url.lstrip('/')
-        if local_path.exists():
-            return Image.open(local_path).convert('RGB')
+        clean_key = url.lstrip('/')
+        if default_storage.exists(clean_key):
+            with default_storage.open(clean_key, 'rb') as f:
+                return Image.open(BytesIO(f.read())).convert('RGB')
     except Exception:
         return None
     return None
@@ -100,11 +103,12 @@ def render_marketing_image(business: Business, product: Product, draft_id: int) 
     draw.rounded_rectangle([(700, 895), (1032, 965)], radius=16, fill='#0F172A')
     draw.text((735, 912), cta_text[:20], fill='#FFFFFF', font=cta_font)
 
-    out_dir = Path(settings.MEDIA_ROOT) / 'marketing' / str(business.id)
-    out_dir.mkdir(parents=True, exist_ok=True)
     rel_path = f'marketing/{business.id}/draft_{draft_id}.jpg'
-    abs_path = Path(settings.MEDIA_ROOT) / rel_path
-    canvas.save(abs_path, format='JPEG', quality=90)
+    if default_storage.exists(rel_path):
+        default_storage.delete(rel_path)
+    buf = BytesIO()
+    canvas.save(buf, format='JPEG', quality=90)
+    saved_path = default_storage.save(rel_path, ContentFile(buf.getvalue()))
 
     increment_usage(business, 'images', 1)
-    return rel_path
+    return saved_path

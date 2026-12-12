@@ -224,12 +224,11 @@ class MarketingMediaView(DomainAPIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id, rel_path):
+        from django.core.files.storage import default_storage
         business = self.business(request, business_id, write=False)
         expected_prefix = f'marketing/{business.id}/'
         if not rel_path.startswith(expected_prefix) or '..' in rel_path:
             raise Http404('Media not found.')
-        abs_path = (Path(settings.MEDIA_ROOT) / rel_path).resolve()
-        media_root = Path(settings.MEDIA_ROOT).resolve()
-        if not str(abs_path).startswith(str(media_root)) or not abs_path.exists():
+        if not default_storage.exists(rel_path):
             raise Http404('Media not found.')
-        return FileResponse(open(abs_path, 'rb'))
+        return FileResponse(default_storage.open(rel_path, 'rb'))

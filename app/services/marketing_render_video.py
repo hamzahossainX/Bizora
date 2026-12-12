@@ -4,10 +4,12 @@ Produces 8-10s 1080x1080 H.264 (yuv420p, faststart) MP4 in MEDIA_ROOT/marketing/
 """
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 import numpy as np
-from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from moviepy import ImageClip, concatenate_videoclips
 from PIL import Image, ImageDraw
 
@@ -54,20 +56,22 @@ def render_marketing_video(business: Business, product: Product, draft_id: int) 
     clips = [ImageClip(f).with_duration(per_slide) for f in frames]
     final_clip = concatenate_videoclips(clips, method='compose')
 
-    out_dir = Path(settings.MEDIA_ROOT) / 'marketing' / str(business.id)
-    out_dir.mkdir(parents=True, exist_ok=True)
     rel_path = f'marketing/{business.id}/draft_{draft_id}.mp4'
-    abs_path = Path(settings.MEDIA_ROOT) / rel_path
+    if default_storage.exists(rel_path):
+        default_storage.delete(rel_path)
 
-    final_clip.write_videofile(
-        str(abs_path),
-        fps=12,
-        codec='libx264',
-        audio=False,
-        ffmpeg_params=['-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
-        logger=None,
-    )
-    final_clip.close()
+    with tempfile.NamedTemporaryFile(suffix='.mp4', delete=True) as tmp:
+        final_clip.write_videofile(
+            tmp.name,
+            fps=12,
+            codec='libx264',
+            audio=False,
+            ffmpeg_params=['-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
+            logger=None,
+        )
+        final_clip.close()
+        tmp.seek(0)
+        saved_path = default_storage.save(rel_path, ContentFile(tmp.read()))
 
     increment_usage(business, 'videos', 1)
-    return rel_path
+    return saved_path
