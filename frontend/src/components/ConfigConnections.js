@@ -146,10 +146,18 @@ export default function ConfigConnections({ businessId, role, timezone }) {
         >
           <div>
             {messengerStatus?.connected ? (
-              <span className="text-caption font-mono">
-                Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID:{' '}
-                {messengerStatus.page_id})
-              </span>
+              <div className="stack-xs">
+                <span className="text-caption font-mono">
+                  Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID:{' '}
+                  {messengerStatus.page_id})
+                </span>
+                <span className="text-caption text-secondary">
+                  Token: {messengerStatus.token_health || 'VALID'}
+                  {messengerStatus.last_webhook_at
+                    ? ` · Last webhook: ${new Date(messengerStatus.last_webhook_at).toLocaleString()}`
+                    : ' · No webhook received yet'}
+                </span>
+              </div>
             ) : (
               <span className="text-caption text-secondary">
                 No active Facebook Page connected. Exactly zero or one Page can be active per workspace.
@@ -157,18 +165,32 @@ export default function ConfigConnections({ businessId, role, timezone }) {
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {messengerStatus?.connected ? (
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={handleDisconnectMessenger}
-                loading={messengerActionLoading}
-                disabled={!canManage || messengerActionLoading}
-                title={!canManage ? 'Requires Manager role' : 'Disconnect Page'}
-              >
-                Disconnect Page
-              </Button>
+              <>
+                {Array.isArray(messengerStatus.missing_publish_scopes) &&
+                  messengerStatus.missing_publish_scopes.length > 0 && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleConnectOAuth}
+                      loading={messengerActionLoading}
+                      disabled={!canManage || messengerActionLoading}
+                    >
+                      Reconnect to grant publishing permission
+                    </Button>
+                  )}
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={handleDisconnectMessenger}
+                  loading={messengerActionLoading}
+                  disabled={!canManage || messengerActionLoading}
+                  title={!canManage ? 'Requires Manager role' : 'Disconnect Page'}
+                >
+                  Disconnect Page
+                </Button>
+              </>
             ) : (
               <Button
                 variant="primary"

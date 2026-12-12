@@ -82,15 +82,45 @@ class MessengerStatusView(DomainAPIView):
                 'status': conn.status if conn else 'NOT_CONFIGURED',
                 'page_id': None,
                 'page_name': None,
+                'token_health': 'NONE',
+                'last_webhook_at': None,
+                'missing_publish_scopes': [],
             })
 
         cfg = conn.config or {}
+        token_health = 'VALID' if cfg.get('page_access_token_enc') else 'MISSING_TOKEN'
+        missing_publish_scopes = []
+
+        if request.query_params.get('check_permissions') == '1' and cfg.get('page_access_token_enc'):
+            try:
+                from app.services.messenger_crypto import decrypt_token
+                page_token = decrypt_token(cfg['page_access_token_enc'])
+                perm_resp = ms.call_meta_graph_api(
+                    endpoint='me/permissions',
+                    method='GET',
+                    data={},
+                    token=page_token,
+                )
+                granted = {
+                    p.get('permission')
+                    for p in perm_resp.get('data', [])
+                    if p.get('status') == 'granted'
+                }
+                for req_scope in ('pages_manage_posts', 'pages_read_engagement'):
+                    if req_scope not in granted:
+                        missing_publish_scopes.append(req_scope)
+            except Exception:
+                token_health = 'CHECK_FAILED'
+
         return Response({
             'connected': True,
             'status': conn.status,
             'page_id': conn.external_account_id,
             'page_name': cfg.get('page_name') or conn.name,
             'connected_at': cfg.get('connected_at'),
+            'last_webhook_at': cfg.get('last_webhook_at'),
+            'token_health': token_health,
+            'missing_publish_scopes': missing_publish_scopes,
         })
 
 
@@ -137,8 +167,12 @@ class MessengerOAuthStartView(DomainAPIView):
             # Facebook Login for Business (FLfB) configuration template
             params['config_id'] = config_id
         else:
-            # Classic OAuth scopes fallback
-            params['scope'] = 'pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata'
+            # Classic OAuth scopes read from settings/env
+            params['scope'] = getattr(
+                settings,
+                'META_OAUTH_SCOPES',
+                'pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata,pages_manage_posts',
+            )
 
         oauth_url = f"https://www.facebook.com/{version}/dialog/oauth?{urllib.parse.urlencode(params)}"
         return Response({

@@ -66,6 +66,10 @@ META_APP_ID = os.environ.get("META_APP_ID")
 META_APP_SECRET = os.environ.get("META_APP_SECRET")
 META_VERIFY_TOKEN = os.environ.get("META_VERIFY_TOKEN")
 META_OAUTH_CONFIG_ID = os.environ.get("META_OAUTH_CONFIG_ID")
+META_OAUTH_SCOPES = os.environ.get(
+    "META_OAUTH_SCOPES",
+    "pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata,pages_manage_posts",
+)
 MESSENGER_ENCRYPTION_KEY = os.environ.get("MESSENGER_ENCRYPTION_KEY")
 
 INSTALLED_APPS = [
