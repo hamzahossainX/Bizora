@@ -10,6 +10,7 @@ Facebook Messenger API endpoints:
 import os
 import urllib.parse
 from django.conf import settings
+from django.http import HttpResponseRedirect
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -303,6 +304,11 @@ class MessengerOAuthCallbackView(DomainAPIView):
 
         request.session['messenger_page_handles'] = page_handles
         request.session.modified = True
+
+        if 'text/html' in request.META.get('HTTP_ACCEPT', ''):
+            return HttpResponseRedirect(
+                f"/business/{business_id}/admin/integrations?messenger_oauth=1"
+            )
 
         return Response({
             'pages': pages,
