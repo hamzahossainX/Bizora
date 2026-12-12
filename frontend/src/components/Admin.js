@@ -1010,8 +1010,10 @@ export default function Admin({
             />
           )}
           {configView === 'connections' && (
-            <ConfigConnections businessId={businessId} role={business?.role} timezone={business?.timezone} />
-            <BrainSettings businessId={businessId} role={business?.role} />
+            <>
+              <ConfigConnections businessId={businessId} role={business?.role} timezone={business?.timezone} />
+              <BrainSettings businessId={businessId} role={business?.role} />
+            </>
           )}
           {configView === 'history' && (
             <ConfigHistory businessId={businessId} timezone={business?.timezone} />
