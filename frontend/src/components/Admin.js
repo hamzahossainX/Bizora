@@ -65,6 +65,7 @@ import ConfigSectionsEditor from './ConfigSectionsEditor'
 import ConfigRulesPolicies from './ConfigRulesPolicies'
 import ConfigHistory from './ConfigHistory'
 import ConfigConnections from './ConfigConnections'
+import BrainSettings from './BrainSettings'
 
 const CONFIG_VIEWS = [
   { key: 'effective', label: 'Effective settings' },
@@ -1010,6 +1011,7 @@ export default function Admin({
           )}
           {configView === 'connections' && (
             <ConfigConnections businessId={businessId} role={business?.role} timezone={business?.timezone} />
+            <BrainSettings businessId={businessId} role={business?.role} />
           )}
           {configView === 'history' && (
             <ConfigHistory businessId={businessId} timezone={business?.timezone} />
