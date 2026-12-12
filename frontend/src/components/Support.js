@@ -215,7 +215,9 @@ export default function Support({
     setLoadingContext(true)
     setContextError('')
 
-    clientApi(`businesses/${businessId}/conversations/${selectedConvId}/context`)
+    clientApi(`businesses/${businessId}/conversations/${selectedConvId}/context/`, {
+      timeoutMs: 15000,
+    })
       .then((data) => {
         setConvContext(data)
       })
@@ -508,7 +510,9 @@ export default function Support({
       setIdempotencyKey(newIdempotencyKey())
 
       // Refresh context
-      clientApi(`businesses/${businessId}/conversations/${activeConversation.id}/context`)
+      clientApi(`businesses/${businessId}/conversations/${activeConversation.id}/context/`, {
+        timeoutMs: 15000,
+      })
         .then((data) => setConvContext(data))
         .catch(() => {})
     } catch (err) {
