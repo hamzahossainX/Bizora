@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { clientApi } from '@/lib/clientApi'
-import { Banner, Badge, Button, ConfirmDialog, Input } from '@/components/ui'
+import { Banner, Button, ConfirmDialog, Input } from '@/components/ui'
 
 export default function BrainSettings({ businessId, role }) {
   const [modules, setModules] = useState([])
@@ -119,9 +119,9 @@ export default function BrainSettings({ businessId, role }) {
           <div key={mod.module_key} className="card" style={{ padding: 'var(--space-4)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
               <span className="font-semibold text-body">{mod.label}</span>
-              <Badge variant={mod.enabled ? 'success' : 'neutral'}>
+              <span className={`badge ${mod.enabled ? 'badge-success' : 'badge-outline'}`}>
                 {mod.enabled ? 'ON' : 'OFF'}
-              </Badge>
+              </span>
             </div>
 
             {mod.module_key === 'publishing' && (
@@ -211,13 +211,13 @@ export default function BrainSettings({ businessId, role }) {
               >
                 <div>
                   <span className="font-semibold text-caption">{cred.label}</span>{' '}
-                  <Badge variant={cred.configured ? 'success' : cred.using_platform_default ? 'neutral' : 'warning'}>
+                  <span className={`badge ${cred.configured ? 'badge-success' : cred.using_platform_default ? 'badge-outline' : 'badge-warning'}`}>
                     {cred.configured
                       ? `Custom (••••${cred.last4})`
                       : cred.using_platform_default
                         ? 'Platform Default'
                         : 'Not Configured'}
-                  </Badge>
+                  </span>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                   <Input

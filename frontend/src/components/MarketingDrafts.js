@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { clientApi } from '@/lib/clientApi'
-import { Banner, Badge, Button, Drawer, EmptyState, Textarea } from '@/components/ui'
+import { Banner, Button, Drawer, EmptyState, Textarea } from '@/components/ui'
 
 const STATUS_FILTERS = ['ALL', 'draft', 'needs_attention', 'approved', 'published', 'rejected', 'failed']
 
@@ -156,9 +156,9 @@ export default function MarketingDrafts({ businessId, role }) {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                 <span className="font-semibold text-body truncate">{d.product_name}</span>
-                <Badge variant={d.status === 'published' ? 'success' : d.status === 'needs_attention' ? 'warning' : 'neutral'}>
+                <span className={`badge ${d.status === 'published' ? 'badge-success' : d.status === 'needs_attention' ? 'badge-warning' : 'badge-outline'}`}>
                   {d.status}
-                </Badge>
+                </span>
               </div>
               <div className="text-caption text-secondary" style={{ marginBottom: '6px' }}>
                 {d.kind.toUpperCase()} · Score: {d.score} · ৳{d.product_price}
@@ -179,7 +179,7 @@ export default function MarketingDrafts({ businessId, role }) {
         {selectedDraft && (
           <div className="stack-md">
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <Badge variant="neutral">{selectedDraft.status}</Badge>
+              <span className="badge badge-outline">{selectedDraft.status}</span>
               <span className="text-caption font-mono">Score: {selectedDraft.score}</span>
             </div>
 

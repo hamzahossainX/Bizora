@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { clientApi } from '@/lib/clientApi'
-import { Badge } from '@/components/ui'
 
 export default function SetupChecklist({ businessId, productCount = 0 }) {
   const [status, setStatus] = useState({
@@ -54,9 +53,9 @@ export default function SetupChecklist({ businessId, productCount = 0 }) {
         <h3 className="text-section font-semibold" style={{ margin: 0 }}>
           Workspace Setup
         </h3>
-        <Badge variant={doneCount === steps.length ? 'success' : 'neutral'}>
+        <span className={`badge ${doneCount === steps.length ? 'badge-success' : 'badge-outline'}`}>
           {doneCount} / {steps.length} complete
-        </Badge>
+        </span>
       </div>
       <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
         {steps.map((step) => {
