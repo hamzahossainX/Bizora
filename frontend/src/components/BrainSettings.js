@@ -7,6 +7,9 @@ import { Banner, Badge, Button, ConfirmDialog, Input } from '@/components/ui'
 export default function BrainSettings({ businessId, role }) {
   const [modules, setModules] = useState([])
   const [usage, setUsage] = useState(null)
+  const [credentials, setCredentials] = useState([])
+  const [keyDrafts, setKeyDrafts] = useState({})
+  const [keyStatusMsg, setKeyStatusMsg] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [savingKey, setSavingKey] = useState('')
@@ -19,12 +22,16 @@ export default function BrainSettings({ businessId, role }) {
     setLoading(true)
     setError('')
     try {
-      const [featRes, usageRes] = await Promise.all([
+      const [featRes, usageRes, credRes] = await Promise.all([
         clientApi(`businesses/${businessId}/settings/features`),
         clientApi(`businesses/${businessId}/settings/usage`),
+        role === 'OWNER'
+          ? clientApi(`businesses/${businessId}/settings/credentials`).catch(() => ({ credentials: [] }))
+          : Promise.resolve({ credentials: [] }),
       ])
       setModules(featRes?.modules || [])
       setUsage(usageRes || null)
+      setCredentials(credRes?.credentials || [])
     } catch (err) {
       setError(err?.message || 'Failed to load Brain Settings.')
     } finally {
@@ -174,6 +181,102 @@ export default function BrainSettings({ businessId, role }) {
         variant="primary"
         isLoading={savingKey === 'publishing'}
       />
+
+      {role === 'OWNER' && credentials.length > 0 && (
+        <div className="card stack-sm" style={{ padding: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
+          <h4 className="text-body font-semibold" style={{ margin: 0 }}>
+            Integrations &amp; Keys (Optional BYO Key)
+          </h4>
+          <p className="text-caption text-secondary" style={{ margin: 0 }}>
+            Platform defaults are used automatically. Optionally override with your own encrypted workspace key.
+          </p>
+          {keyStatusMsg && (
+            <Banner variant="info" title="Credential status">
+              {keyStatusMsg}
+            </Banner>
+          )}
+          <div className="stack-sm">
+            {credentials.map((cred) => (
+              <div
+                key={cred.provider}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                  padding: '8px 0',
+                  borderBottom: '1px solid var(--color-border)',
+                }}
+              >
+                <div>
+                  <span className="font-semibold text-caption">{cred.label}</span>{' '}
+                  <Badge variant={cred.configured ? 'success' : cred.using_platform_default ? 'neutral' : 'warning'}>
+                    {cred.configured
+                      ? `Custom (••••${cred.last4})`
+                      : cred.using_platform_default
+                        ? 'Platform Default'
+                        : 'Not Configured'}
+                  </Badge>
+                </div>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <Input
+                    type="password"
+                    placeholder={`Enter ${cred.provider} key...`}
+                    value={keyDrafts[cred.provider] || ''}
+                    onChange={(e) => setKeyDrafts({ ...keyDrafts, [cred.provider]: e.target.value })}
+                    aria-label={`${cred.label} key`}
+                  />
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={!keyDrafts[cred.provider]}
+                    onClick={async () => {
+                      await clientApi(`businesses/${businessId}/settings/credentials`, {
+                        method: 'PUT',
+                        body: { provider: cred.provider, value: keyDrafts[cred.provider] },
+                      })
+                      setKeyDrafts({ ...keyDrafts, [cred.provider]: '' })
+                      setKeyStatusMsg(`Saved ${cred.label} key.`)
+                      loadData()
+                    }}
+                  >
+                    {cred.configured ? 'Replace' : 'Save'}
+                  </Button>
+                  {cred.configured && (
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onClick={async () => {
+                        await clientApi(`businesses/${businessId}/settings/credentials?provider=${cred.provider}`, {
+                          method: 'DELETE',
+                        })
+                        setKeyStatusMsg(`Removed ${cred.label} key.`)
+                        loadData()
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={async () => {
+                      const res = await clientApi(`businesses/${businessId}/settings/credentials/test`, {
+                        method: 'POST',
+                        body: { provider: cred.provider },
+                      })
+                      setKeyStatusMsg(res.ok ? `${cred.label}: Connected (••••${res.last4})` : res.message)
+                    }}
+                  >
+                    Test
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

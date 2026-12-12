@@ -206,3 +206,30 @@ def record_audit(
         target_id=str(target_id),
         details=details or {},
     )
+
+
+def resolve_credential(business: Business, provider: str, env_var_name: str = '') -> str | None:
+    """
+    Resolution order:
+    1. Active WorkspaceCredential for (business, provider)
+    2. Platform environment variable default
+    3. None (graceful not-configured state)
+    """
+    import os
+    from app.models import WorkspaceCredential
+    from app.services.messenger_crypto import decrypt_token
+
+    cred = WorkspaceCredential.objects.filter(
+        business=business,
+        provider=provider,
+        is_active=True,
+    ).first()
+    if cred and cred.encrypted_value:
+        val = decrypt_token(cred.encrypted_value)
+        if val:
+            return val
+    if env_var_name:
+        env_val = os.environ.get(env_var_name, '').strip()
+        if env_val:
+            return env_val
+    return None

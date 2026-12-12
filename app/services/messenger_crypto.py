@@ -1,11 +1,8 @@
 """
-Vetted authenticated encryption and state signing for Messenger credentials.
-Uses OpenSSL 3's libcrypto EVP_aes_256_gcm (AES-256-GCM) standard library FIPS-capable C library
-via ctypes with zero external Python package dependencies, providing industry-standard AEAD.
+Vetted authenticated encryption and state signing for Messenger & Workspace credentials.
+Uses cryptography.hazmat.primitives.ciphers.aead.AESGCM (AES-256-GCM).
 """
 import base64
-import ctypes
-import ctypes.util
 import hashlib
 import hmac
 import json
@@ -14,50 +11,9 @@ import secrets
 import time
 from typing import Optional
 
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-
-# Load libcrypto
-_lib_name = ctypes.util.find_library('crypto') or 'libcrypto.so.3'
-try:
-    _lib = ctypes.CDLL(_lib_name)
-except OSError as err:
-    raise ImproperlyConfigured(f"OpenSSL libcrypto could not be loaded: {err}")
-
-# Ctypes prototypes for OpenSSL EVP
-c_void_p = ctypes.c_void_p
-c_char_p = ctypes.c_char_p
-c_int = ctypes.c_int
-byref = ctypes.byref
-
-_lib.EVP_CIPHER_CTX_new.restype = c_void_p
-_lib.EVP_CIPHER_CTX_free.argtypes = [c_void_p]
-_lib.EVP_aes_256_gcm.restype = c_void_p
-
-_lib.EVP_EncryptInit_ex.argtypes = [c_void_p, c_void_p, c_void_p, c_char_p, c_char_p]
-_lib.EVP_EncryptInit_ex.restype = c_int
-
-_lib.EVP_CIPHER_CTX_ctrl.argtypes = [c_void_p, c_int, c_int, c_void_p]
-_lib.EVP_CIPHER_CTX_ctrl.restype = c_int
-
-_lib.EVP_EncryptUpdate.argtypes = [c_void_p, c_char_p, ctypes.POINTER(c_int), c_char_p, c_int]
-_lib.EVP_EncryptUpdate.restype = c_int
-
-_lib.EVP_EncryptFinal_ex.argtypes = [c_void_p, c_char_p, ctypes.POINTER(c_int)]
-_lib.EVP_EncryptFinal_ex.restype = c_int
-
-_lib.EVP_DecryptInit_ex.argtypes = [c_void_p, c_void_p, c_void_p, c_char_p, c_char_p]
-_lib.EVP_DecryptInit_ex.restype = c_int
-
-_lib.EVP_DecryptUpdate.argtypes = [c_void_p, c_char_p, ctypes.POINTER(c_int), c_char_p, c_int]
-_lib.EVP_DecryptUpdate.restype = c_int
-
-_lib.EVP_DecryptFinal_ex.argtypes = [c_void_p, c_char_p, ctypes.POINTER(c_int)]
-_lib.EVP_DecryptFinal_ex.restype = c_int
-
-EVP_CTRL_GCM_SET_IVLEN = 0x9
-EVP_CTRL_GCM_GET_TAG = 0x10
-EVP_CTRL_GCM_SET_TAG = 0x11
 
 
 def get_messenger_encryption_key() -> bytes:
@@ -98,42 +54,14 @@ def encrypt_token(plain_text: str) -> str:
     key = get_messenger_encryption_key()
     data = plain_text.encode('utf-8')
     iv = secrets.token_bytes(12)  # Standard NIST SP 800-38D 96-bit nonce for GCM
+    ct_and_tag = AESGCM(key).encrypt(iv, data, None)
+    cipher_bytes = ct_and_tag[:-16]
+    tag_bytes = ct_and_tag[-16:]
 
-    ctx = _lib.EVP_CIPHER_CTX_new()
-    try:
-        if not _lib.EVP_EncryptInit_ex(ctx, _lib.EVP_aes_256_gcm(), None, None, None):
-            raise RuntimeError("EVP_EncryptInit_ex failed")
-        if not _lib.EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, len(iv), None):
-            raise RuntimeError("EVP_CIPHER_CTX_ctrl set IVLEN failed")
-        if not _lib.EVP_EncryptInit_ex(ctx, None, None, key, iv):
-            raise RuntimeError("EVP_EncryptInit_ex with key/iv failed")
-
-        ciphertext = ctypes.create_string_buffer(len(data) + 16)
-        out_len = c_int(0)
-        if not _lib.EVP_EncryptUpdate(ctx, ciphertext, byref(out_len), data, len(data)):
-            raise RuntimeError("EVP_EncryptUpdate failed")
-        total_len = out_len.value
-
-        final_len = c_int(0)
-        dest_ptr = ctypes.cast(ctypes.addressof(ciphertext) + total_len, c_char_p)
-        if not _lib.EVP_EncryptFinal_ex(ctx, dest_ptr, byref(final_len)):
-            raise RuntimeError("EVP_EncryptFinal_ex failed")
-        total_len += final_len.value
-
-        tag = ctypes.create_string_buffer(16)
-        if not _lib.EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, 16, tag):
-            raise RuntimeError("EVP_CIPHER_CTX_ctrl get tag failed")
-
-        cipher_bytes = ciphertext.raw[:total_len]
-        tag_bytes = tag.raw[:16]
-
-        iv_b64 = base64.urlsafe_b64encode(iv).decode('utf-8')
-        ct_b64 = base64.urlsafe_b64encode(cipher_bytes).decode('utf-8')
-        tag_b64 = base64.urlsafe_b64encode(tag_bytes).decode('utf-8')
-
-        return f"v2.gcm.{iv_b64}.{ct_b64}.{tag_b64}"
-    finally:
-        _lib.EVP_CIPHER_CTX_free(ctx)
+    iv_b64 = base64.urlsafe_b64encode(iv).decode('utf-8')
+    ct_b64 = base64.urlsafe_b64encode(cipher_bytes).decode('utf-8')
+    tag_b64 = base64.urlsafe_b64encode(tag_bytes).decode('utf-8')
+    return f"v2.gcm.{iv_b64}.{ct_b64}.{tag_b64}"
 
 
 def decrypt_token(encrypted_str: str) -> Optional[str]:
@@ -151,35 +79,8 @@ def decrypt_token(encrypted_str: str) -> Optional[str]:
             iv = base64.urlsafe_b64decode(parts[2])
             cipher_bytes = base64.urlsafe_b64decode(parts[3])
             tag_bytes = base64.urlsafe_b64decode(parts[4])
-
-            dctx = _lib.EVP_CIPHER_CTX_new()
-            try:
-                if not _lib.EVP_DecryptInit_ex(dctx, _lib.EVP_aes_256_gcm(), None, None, None):
-                    return None
-                if not _lib.EVP_CIPHER_CTX_ctrl(dctx, EVP_CTRL_GCM_SET_IVLEN, len(iv), None):
-                    return None
-                if not _lib.EVP_DecryptInit_ex(dctx, None, None, key, iv):
-                    return None
-
-                decrypted = ctypes.create_string_buffer(len(cipher_bytes) + 16)
-                dout_len = c_int(0)
-                if not _lib.EVP_DecryptUpdate(dctx, decrypted, byref(dout_len), cipher_bytes, len(cipher_bytes)):
-                    return None
-                dtotal_len = dout_len.value
-
-                if not _lib.EVP_CIPHER_CTX_ctrl(dctx, EVP_CTRL_GCM_SET_TAG, len(tag_bytes), tag_bytes):
-                    return None
-
-                dfinal_len = c_int(0)
-                dest_ptr = ctypes.cast(ctypes.addressof(decrypted) + dtotal_len, c_char_p)
-                ret = _lib.EVP_DecryptFinal_ex(dctx, dest_ptr, byref(dfinal_len))
-                if ret != 1:
-                    # Tag verification failed: invalid key or tampered ciphertext
-                    return None
-                dtotal_len += dfinal_len.value
-                return decrypted.raw[:dtotal_len].decode('utf-8')
-            finally:
-                _lib.EVP_CIPHER_CTX_free(dctx)
+            plaintext = AESGCM(key).decrypt(iv, cipher_bytes + tag_bytes, None)
+            return plaintext.decode('utf-8')
         except Exception:
             return None
 

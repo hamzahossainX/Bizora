@@ -1990,6 +1990,27 @@ class MarketingDraft(models.Model):
         ]
 
 
+class WorkspaceCredential(models.Model):
+    PROVIDER_CHOICES = [
+        ('groq', 'Groq LLM'),
+        ('cloudinary', 'Cloudinary'),
+    ]
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='workspace_credentials')
+    provider = models.CharField(max_length=40, choices=PROVIDER_CHOICES)
+    encrypted_value = models.TextField()
+    last4 = models.CharField(max_length=8, blank=True, default='')
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'workspace_credentials'
+        constraints = [
+            models.UniqueConstraint(fields=['business', 'provider'], name='uniq_wcred_biz_provider'),
+        ]
+
+
 from app.configuration.models import (  # noqa: E402,F401
     ConfigurationEvent, ConfigurationRecord, ConfigurationRevision, KnowledgeReprocessingRequest,
 )

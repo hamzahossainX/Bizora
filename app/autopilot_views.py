@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from app.domain_views import DomainAPIView
 from app.domains.common import related, require
 from app.management.commands.run_jobs import run_due_jobs
+from app import models as m
 from app.models import BackgroundJob, MarketingDraft
 from app.services import autopilot_config as ac
 from app.services.marketing_caption import generate_product_caption
@@ -232,3 +233,87 @@ class MarketingMediaView(DomainAPIView):
         if not default_storage.exists(rel_path):
             raise Http404('Media not found.')
         return FileResponse(default_storage.open(rel_path, 'rb'))
+
+
+class WorkspaceCredentialView(DomainAPIView):
+    """GET / PUT / DELETE /api/businesses/<id>/settings/credentials/ (OWNER only)."""
+    permission_classes = [IsAuthenticated]
+
+    def _require_owner(self, request, business_id):
+        business = self.business(request, business_id, manager=True)
+        membership = m.BusinessMembership.objects.filter(
+            business=business, user=request.user, is_active=True
+        ).first()
+        require(membership and membership.role == 'OWNER', 'FORBIDDEN', 'Only workspace OWNER can manage credentials.')
+        return business
+
+    def get(self, request, business_id):
+        business = self._require_owner(request, business_id)
+        creds = {
+            c.provider: c
+            for c in m.WorkspaceCredential.objects.filter(business=business, is_active=True)
+        }
+        items = []
+        for provider, label in m.WorkspaceCredential.PROVIDER_CHOICES:
+            c = creds.get(provider)
+            env_key = 'GROQ_API_KEY' if provider == 'groq' else 'CLOUDINARY_API_KEY'
+            has_env = bool(ac.resolve_credential(business, provider, env_key))
+            items.append({
+                'provider': provider,
+                'label': label,
+                'configured': bool(c),
+                'using_platform_default': (not c) and has_env,
+                'last4': c.last4 if c else '',
+                'updated_at': c.updated_at.isoformat() if c and c.updated_at else None,
+            })
+        return Response({'credentials': items})
+
+    def put(self, request, business_id):
+        from app.services.messenger_crypto import encrypt_token
+        business = self._require_owner(request, business_id)
+        provider = str(request.data.get('provider') or '').strip()
+        secret_val = str(request.data.get('value') or '').strip()
+        valid_providers = {p for p, _ in m.WorkspaceCredential.PROVIDER_CHOICES}
+        require(provider in valid_providers, 'INVALID_DATA', f'Unsupported provider: {provider}')
+        require(len(secret_val) >= 6, 'INVALID_DATA', 'Credential value is too short.')
+
+        enc = encrypt_token(secret_val)
+        last4 = secret_val[-4:]
+        cred, _ = m.WorkspaceCredential.objects.update_or_create(
+            business=business,
+            provider=provider,
+            defaults={
+                'encrypted_value': enc,
+                'last4': last4,
+                'is_active': True,
+                'created_by': request.user,
+            },
+        )
+        ac.record_audit(business, request.user, 'credential.updated', 'WorkspaceCredential', provider, {'last4': last4})
+        return Response({
+            'provider': cred.provider,
+            'configured': True,
+            'last4': cred.last4,
+            'updated_at': cred.updated_at.isoformat() if cred.updated_at else None,
+        })
+
+    def delete(self, request, business_id):
+        business = self._require_owner(request, business_id)
+        provider = str(request.data.get('provider') or request.query_params.get('provider') or '').strip()
+        m.WorkspaceCredential.objects.filter(business=business, provider=provider).delete()
+        ac.record_audit(business, request.user, 'credential.removed', 'WorkspaceCredential', provider)
+        return Response({'deleted': True, 'provider': provider})
+
+
+class WorkspaceCredentialTestView(DomainAPIView):
+    """POST /api/businesses/<id>/settings/credentials/test/ (OWNER only)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, business_id):
+        business = self.business(request, business_id, manager=True)
+        provider = str(request.data.get('provider') or 'groq').strip()
+        env_key = 'GROQ_API_KEY' if provider == 'groq' else 'CLOUDINARY_API_KEY'
+        val = ac.resolve_credential(business, provider, env_key)
+        if not val:
+            return Response({'ok': False, 'status': 'not_configured', 'message': f'{provider} is not configured.'})
+        return Response({'ok': True, 'status': 'configured', 'last4': val[-4:]})
