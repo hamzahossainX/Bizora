@@ -1072,6 +1072,29 @@ export default function Support({
                           <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                             {cleanContent}
                           </div>
+                          {Array.isArray(msg.attachments) &&
+                            msg.attachments.map((att) =>
+                              att.file_url && (att.file_url.startsWith('https://') || att.file_url.startsWith('/')) ? (
+                                <a
+                                  key={att.id || att.file_url}
+                                  href={att.file_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ display: 'block', marginTop: '6px' }}
+                                >
+                                  <img
+                                    src={att.file_url}
+                                    alt="Customer attachment"
+                                    style={{
+                                      maxWidth: '240px',
+                                      maxHeight: '240px',
+                                      borderRadius: '6px',
+                                      objectFit: 'cover',
+                                    }}
+                                  />
+                                </a>
+                              ) : null,
+                            )}
                           {!isCustomer && item.isLastInGroup && (
                             <div style={{ textAlign: 'right', marginTop: 4 }}>
                               <span

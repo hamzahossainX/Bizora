@@ -255,6 +255,8 @@ def ingest_messenger_text_message(
     message_id: str,
     text: str,
     timestamp_ms: int | None = None,
+    is_echo: bool = False,
+    attachments: Optional[list] = None,
 ) -> tuple[m.Message, bool]:
     """
     Persist an inbound Messenger text message into canonical records.
@@ -334,20 +336,35 @@ def ingest_messenger_text_message(
 
     try:
         # Message.clean() automatically encapsulates text with <untrusted_customer_data>
+        direction = 'OUTGOING' if is_echo else 'INCOMING'
+        sender_type = 'AGENT' if is_echo else 'CUSTOMER'
+        delivery_status = 'SENT' if is_echo else 'DELIVERED'
+        read_status = 'READ' if is_echo else 'UNREAD'
+        msg_type = 'IMAGE' if (not text and attachments) else 'TEXT'
         message = m.Message.objects.create(
             conversation=conversation,
             customer=conversation.customer,
             integration_connection=connection,
             external_message_id=str(message_id),
-            direction='INCOMING',
-            sender_type='CUSTOMER',
-            message_type='TEXT',
-            content=text,
-            delivery_status='DELIVERED',
-            read_status='UNREAD',
+            direction=direction,
+            sender_type=sender_type,
+            message_type=msg_type,
+            content=text or ('[Attachment]' if attachments else ''),
+            delivery_status=delivery_status,
+            read_status=read_status,
             sent_at=sent_at,
             delivered_at=sent_at,
         )
+        for att in attachments or []:
+            att_type = str(att.get('type') or 'FILE').upper()[:20]
+            payload = att.get('payload') or {}
+            file_url = str(payload.get('url') or '').strip()
+            if file_url:
+                m.MessageAttachment.objects.create(
+                    message=message,
+                    attachment_type=att_type,
+                    file_url=file_url,
+                )
         return message, True
     except IntegrityError:
         # Concurrency race: another worker created the message simultaneously
@@ -399,39 +416,46 @@ def process_messenger_webhook_payload(payload: dict) -> dict:
 
             message = event.get('message')
             sender = event.get('sender', {})
+            recipient = event.get('recipient', {})
             sender_id = str(sender.get('id', '')).strip()
+            recipient_id = str(recipient.get('id', '')).strip()
 
-            # Filter out:
-            # - Missing message object (e.g. read receipts, delivery receipts, postbacks without message)
-            # - Echo messages (is_echo is True)
-            # - Empty or missing text (attachments or non-text in Phase 1)
-            # - Missing sender ID or message ID
             if not message or not isinstance(message, dict):
                 ignored_count += 1
                 continue
 
-            if message.get('is_echo') is True:
-                ignored_count += 1
-                continue
+            is_echo = message.get('is_echo') is True
+            # For echoes sent from the Page, the customer PSID is in recipient.id
+            customer_psid = recipient_id if is_echo else sender_id
 
-            text = message.get('text')
+            text = message.get('text') or ''
+            attachments = message.get('attachments') or []
             message_id = str(message.get('mid', '')).strip()
             timestamp = event.get('timestamp')
 
-            if not text or not message_id or not sender_id:
+            if (not text and not attachments) or not message_id or not customer_psid:
                 ignored_count += 1
                 continue
 
-            # Ingest message
+            # Ingest message (inbound or echo)
             ingest_messenger_text_message(
                 connection=connection,
-                sender_id=sender_id,
+                sender_id=customer_psid,
                 page_id=page_id,
                 message_id=message_id,
                 text=text,
                 timestamp_ms=timestamp,
+                is_echo=is_echo,
+                attachments=attachments,
             )
             processed_count += 1
+
+        if processed_count > 0:
+            cfg = dict(connection.config or {})
+            cfg['last_webhook_at'] = timezone.now().isoformat()
+            connection.config = cfg
+            connection.last_synced_at = timezone.now()
+            connection.save(update_fields=['config', 'last_synced_at', 'updated_at'])
 
     return {
         'processed': processed_count,
@@ -574,11 +598,11 @@ def send_messenger_reply(conversation: m.Conversation, text: str, user, idempote
 
 
 def subscribe_page_to_webhooks(page_id: str, page_token: str) -> bool:
-    """Subscribes the Page to webhook messages: POST /{PAGE_ID}/subscribed_apps."""
+    """Subscribes the Page to webhook fields: POST /{PAGE_ID}/subscribed_apps."""
     resp = call_meta_graph_api(
         endpoint=f"{page_id}/subscribed_apps",
         method='POST',
-        data={'subscribed_fields': ['messages']},
+        data={'subscribed_fields': ['messages', 'message_echoes', 'messaging_postbacks']},
         token=page_token,
     )
     return bool(resp.get('success', False) or resp.get('data'))
