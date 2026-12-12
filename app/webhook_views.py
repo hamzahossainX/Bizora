@@ -54,8 +54,15 @@ class MetaMessengerWebhookView(View):
         signature_header = request.headers.get('X-Hub-Signature-256')
         raw_body = request.body
 
+        from django.core.cache import cache
+        from django.utils import timezone
+
         if not verify_hub_signature(raw_body, signature_header):
+            cache.set('meta_webhook:signature_failures', int(cache.get('meta_webhook:signature_failures') or 0) + 1, timeout=None)
             return HttpResponse('Invalid signature.', content_type='text/plain', status=401)
+
+        cache.set('meta_webhook:last_received_at', timezone.now().isoformat(), timeout=None)
+        cache.set('meta_webhook:total_events', int(cache.get('meta_webhook:total_events') or 0) + 1, timeout=None)
 
         try:
             payload = json.loads(raw_body.decode('utf-8'))

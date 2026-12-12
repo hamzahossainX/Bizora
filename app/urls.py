@@ -169,6 +169,7 @@ urlpatterns += [
     path('businesses/<int:business_id>/integrations/messenger/oauth/callback/', messenger_api.MessengerOAuthCallbackView.as_view(), name='messenger-oauth-callback'),
     path('businesses/<int:business_id>/integrations/messenger/connect/', messenger_api.MessengerConnectView.as_view(), name='messenger-connect'),
     path('businesses/<int:business_id>/integrations/messenger/disconnect/', messenger_api.MessengerDisconnectView.as_view(), name='messenger-disconnect'),
+    path('platform/messenger/webhook-status/', messenger_api.MessengerPlatformWebhookStatusView.as_view(), name='messenger-platform-webhook-status'),
 ]
 
 

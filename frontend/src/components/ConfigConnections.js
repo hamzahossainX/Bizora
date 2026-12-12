@@ -179,9 +179,46 @@ export default function ConfigConnections({ businessId, role, timezone }) {
                   <div key={pg.page_id} className="stack-xs">
                     <span className="text-caption font-mono">
                       Active Page: <strong>{pg.page_name || pg.page_id}</strong> (ID: {pg.page_id})
+                      {' · '}
+                      <span
+                        className={`badge ${
+                          pg.health === 'NEEDS_RECONNECT'
+                            ? 'badge-danger'
+                            : pg.health === 'MISSING_PERMISSION'
+                              ? 'badge-warning'
+                              : 'badge-success'
+                        }`}
+                      >
+                        {pg.health === 'NEEDS_RECONNECT'
+                          ? 'Needs reconnect'
+                          : pg.health === 'MISSING_PERMISSION'
+                            ? 'Missing permission'
+                            : 'Healthy'}
+                      </span>
                     </span>
+                    {pg.last_error && (
+                      <span className="text-caption text-danger">{pg.last_error}</span>
+                    )}
+                    {Array.isArray(pg.missing_publish_scopes) && pg.missing_publish_scopes.length > 0 && (
+                      <span className="text-caption text-warning">
+                        Missing permissions: {pg.missing_publish_scopes.join(', ')}
+                      </span>
+                    )}
                     <span className="text-caption text-secondary">
                       Token: {pg.token_health || 'VALID'}
+                      {pg.health === 'NEEDS_RECONNECT' && (
+                        <>
+                          {' · '}
+                          <button
+                            type="button"
+                            className="text-primary underline"
+                            onClick={handleConnectOAuth}
+                            disabled={!canManage || messengerActionLoading}
+                          >
+                            Reconnect
+                          </button>
+                        </>
+                      )}
                       {pg.last_webhook_at
                         ? ` · Last webhook: ${new Date(pg.last_webhook_at).toLocaleString()}`
                         : ' · No webhook received yet'}

@@ -1040,3 +1040,133 @@ class SupportUnreadCountAndMarkReadTests(TestCase):
 
 
 
+
+
+from app.services import messenger_service as ms
+
+
+class MessengerZeroSetupLifecycleTests(TestCase):
+    """Tests for zero-setup Page subscription, verification, self-heal, disconnect, and platform webhook status."""
+
+    def setUp(self):
+        self.client = APIClient()
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.user = User.objects.create_user(username='owner_zs', email='owner_zs@example.com', password='pw')
+        self.staff = User.objects.create_user(username='staff_zs', email='staff_zs@example.com', password='pw', is_staff=True)
+        self.business = m.Business.objects.create(name='ZeroSetup Biz')
+        m.BusinessMembership.objects.create(business=self.business, user=self.user, role='OWNER')
+
+    @patch('app.services.messenger_service.call_meta_graph_api')
+    def test_auto_subscribe_and_verify_success(self, mock_graph):
+        mock_graph.side_effect = [
+            {'success': True},
+            {'data': [{'id': 'APP123', 'subscribed_fields': ['messages', 'message_echoes', 'messaging_postbacks']}]},
+        ]
+        with self.settings(META_APP_ID='APP123'):
+            conn = ms.connect_messenger_page(
+                business=self.business,
+                page_id='PAGE_ZS_1',
+                page_name='ZeroSetup Page',
+                page_token='tok_zs_1',
+                user=self.user,
+            )
+        self.assertTrue(conn.config.get('subscribed'))
+        self.assertFalse(conn.config.get('needs_reconnect'))
+        self.assertIsNone(conn.config.get('last_error'))
+        self.assertIn('messages', conn.config.get('subscribed_fields', []))
+
+    @patch('app.services.messenger_service.call_meta_graph_api')
+    def test_auto_subscribe_failure_records_error(self, mock_graph):
+        mock_graph.side_effect = RuntimeError('Graph error 200: Missing Permission')
+        conn = ms.connect_messenger_page(
+            business=self.business,
+            page_id='PAGE_ZS_2',
+            page_name='Fail Page',
+            page_token='tok_zs_2',
+            user=self.user,
+        )
+        self.assertFalse(conn.config.get('subscribed'))
+        self.assertIn('Missing Permission', conn.config.get('last_error', ''))
+
+    @patch('app.services.messenger_service.call_meta_graph_api')
+    def test_status_reports_missing_permission(self, mock_graph):
+        mock_graph.side_effect = [
+            {'success': True},
+            {'data': [{'subscribed_fields': ['messages', 'message_echoes', 'messaging_postbacks']}]},
+            {'data': [{'permission': 'pages_messaging', 'status': 'granted'}]},
+        ]
+        ms.connect_messenger_page(
+            business=self.business,
+            page_id='PAGE_ZS_3',
+            page_name='Perm Page',
+            page_token='tok_zs_3',
+            user=self.user,
+        )
+        self.client.force_login(self.user)
+        res = self.client.get(f'/api/businesses/{self.business.pk}/integrations/messenger/status/?check_permissions=1')
+        self.assertEqual(res.status_code, 200)
+        page = res.json()['pages'][0]
+        self.assertEqual(page['health'], 'MISSING_PERMISSION')
+        self.assertIn('pages_manage_posts', page['missing_publish_scopes'])
+
+    @patch('app.services.messenger_service.call_meta_graph_api')
+    def test_self_heal_resubscribes_and_marks_expired_token(self, mock_graph):
+        mock_graph.side_effect = [
+            {'success': False},
+            {'data': []},
+            {'success': True},
+            {'data': [{'subscribed_fields': ['messages', 'message_echoes', 'messaging_postbacks']}]},
+        ]
+        conn = ms.connect_messenger_page(
+            business=self.business,
+            page_id='PAGE_ZS_4',
+            page_name='Heal Page',
+            page_token='tok_zs_4',
+            user=self.user,
+        )
+        self.assertFalse(conn.config.get('subscribed'))
+
+        summary = ms.self_heal_messenger_connections()
+        self.assertEqual(summary['healed'], 1)
+        conn.refresh_from_db()
+        self.assertTrue(conn.config.get('subscribed'))
+
+        # Now simulate expired token (code 190)
+        mock_graph.side_effect = RuntimeError('OAuthException 190: Session has expired')
+        summary2 = ms.self_heal_messenger_connections()
+        self.assertEqual(summary2['needs_reconnect'], 1)
+        conn.refresh_from_db()
+        self.assertTrue(conn.config.get('needs_reconnect'))
+        self.assertFalse(conn.config.get('subscribed'))
+
+    @patch('app.services.messenger_service.call_meta_graph_api')
+    def test_disconnect_unsubscribes_and_forgets_token(self, mock_graph):
+        mock_graph.side_effect = [
+            {'success': True},
+            {'data': [{'subscribed_fields': ['messages', 'message_echoes', 'messaging_postbacks']}]},
+            {'success': True},
+        ]
+        conn = ms.connect_messenger_page(
+            business=self.business,
+            page_id='PAGE_ZS_5',
+            page_name='Disc Page',
+            page_token='tok_zs_5',
+            user=self.user,
+        )
+        ms.disconnect_messenger_page(business=self.business, user=self.user, page_id='PAGE_ZS_5')
+        conn.refresh_from_db()
+        self.assertEqual(conn.status, 'DISABLED')
+        self.assertNotIn('page_access_token_enc', conn.config or {})
+        self.assertEqual(mock_graph.call_args_list[-1].kwargs['method'], 'DELETE')
+
+    def test_platform_admin_webhook_status_permissions(self):
+        self.client.force_login(self.user)
+        res_non_staff = self.client.get('/api/platform/messenger/webhook-status/')
+        self.assertEqual(res_non_staff.status_code, 403)
+
+        self.client.force_login(self.staff)
+        res_staff = self.client.get('/api/platform/messenger/webhook-status/')
+        self.assertEqual(res_staff.status_code, 200)
+        self.assertIn('signature_failures', res_staff.json())
+        self.assertIn('last_received_at', res_staff.json())

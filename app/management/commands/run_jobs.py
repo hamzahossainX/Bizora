@@ -103,6 +103,7 @@ class Command(BaseCommand):
             return
 
         self.stdout.write('Starting BackgroundJob runner...')
+        last_messenger_heal_ts = 0.0
         while True:
             if with_scheduler:
                 try:
@@ -110,5 +111,12 @@ class Command(BaseCommand):
                     enqueue_scheduled_drafts()
                 except Exception as exc:
                     logger.warning('Scheduler tick error: %s', str(exc))
+                if time.time() - last_messenger_heal_ts >= 21600:
+                    try:
+                        from app.services.messenger_service import self_heal_messenger_connections
+                        self_heal_messenger_connections()
+                        last_messenger_heal_ts = time.time()
+                    except Exception as exc:
+                        logger.warning('Messenger self-heal tick error: %s', str(exc))
             run_due_jobs()
             time.sleep(sleep_s)

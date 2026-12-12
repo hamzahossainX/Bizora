@@ -597,15 +597,45 @@ def send_messenger_reply(conversation: m.Conversation, text: str, user, idempote
         raise
 
 
+def get_configured_subscribed_fields() -> list[str]:
+    fields = getattr(settings, 'META_SUBSCRIBED_FIELDS', None)
+    if fields:
+        return list(fields)
+    return ['messages', 'message_echoes', 'messaging_postbacks']
+
+
 def subscribe_page_to_webhooks(page_id: str, page_token: str) -> bool:
-    """Subscribes the Page to webhook fields: POST /{PAGE_ID}/subscribed_apps."""
+    """Subscribes the Page to configured webhook fields: POST /{PAGE_ID}/subscribed_apps."""
+    fields = get_configured_subscribed_fields()
     resp = call_meta_graph_api(
         endpoint=f"{page_id}/subscribed_apps",
         method='POST',
-        data={'subscribed_fields': ['messages', 'message_echoes', 'messaging_postbacks']},
+        data={'subscribed_fields': fields},
         token=page_token,
     )
     return bool(resp.get('success', False) or resp.get('data'))
+
+
+def verify_page_subscription(page_id: str, page_token: str) -> tuple[bool, list[str]]:
+    """Verifies GET /{PAGE_ID}/subscribed_apps contains our app and required fields."""
+    resp = call_meta_graph_api(
+        endpoint=f"{page_id}/subscribed_apps",
+        method='GET',
+        data={},
+        token=page_token,
+    )
+    apps = resp.get('data', []) if isinstance(resp, dict) else []
+    app_id = str(getattr(settings, 'META_APP_ID', '') or '')
+    required = set(get_configured_subscribed_fields())
+
+    for entry in apps:
+        entry_id = str(entry.get('id', '') or '')
+        if app_id and entry_id and entry_id != app_id:
+            continue
+        fields = [str(f) for f in (entry.get('subscribed_fields') or [])]
+        if required.issubset(set(fields)):
+            return True, fields
+    return False, []
 
 
 def unsubscribe_page_from_webhooks(page_id: str, page_token: str) -> bool:
@@ -702,12 +732,31 @@ def connect_messenger_page(business: m.Business, page_id: str, page_name: str, p
                 },
             )
 
-    # Subscribe Page to webhook messages
+    # Subscribe Page to webhook messages and verify subscription
+    cfg = dict(conn.config or {})
+    cfg['last_checked_at'] = timezone.now().isoformat()
     try:
-        subscribe_page_to_webhooks(page_id, page_token)
+        sub_ok = subscribe_page_to_webhooks(page_id, page_token)
+        if sub_ok:
+            verified, fields = verify_page_subscription(page_id, page_token)
+            cfg['subscribed'] = verified
+            cfg['subscribed_fields'] = fields if verified else []
+            cfg['needs_reconnect'] = False
+            cfg['last_error'] = None if verified else 'Webhook subscription verification failed.'
+        else:
+            cfg['subscribed'] = False
+            cfg['subscribed_fields'] = []
+            cfg['needs_reconnect'] = False
+            cfg['last_error'] = 'Webhook subscription returned false.'
     except Exception as exc:
         logger.warning("Failed to subscribe page %s to webhooks during connection: %s", page_id, str(exc))
+        cfg['subscribed'] = False
+        cfg['subscribed_fields'] = []
+        cfg['needs_reconnect'] = False
+        cfg['last_error'] = str(exc)[:300]
 
+    conn.config = cfg
+    conn.save(update_fields=['config', 'updated_at'])
     return conn
 
 
@@ -750,4 +799,84 @@ def disconnect_messenger_page(
     conn.status = 'DISABLED'
     conn.save(update_fields=['config', 'status', 'updated_at'])
     return conn
+
+
+def self_heal_messenger_connections() -> dict:
+    """
+    Periodic self-heal for active Messenger Page connections:
+    - Re-checks token validity & webhook subscription via GET /{page_id}/subscribed_apps.
+    - Re-subscribes if missing.
+    - Marks needs_reconnect=True if token is invalid/expired.
+    """
+    conns = m.IntegrationConnection.objects.filter(
+        channel='MESSENGER',
+        status='CONNECTED',
+    ).order_by('id')
+
+    checked = 0
+    healed = 0
+    needs_reconnect = 0
+
+    for conn in conns:
+        checked += 1
+        cfg = dict(conn.config or {})
+        page_id = str(conn.external_account_id or cfg.get('page_id') or '').strip()
+        enc_token = cfg.get('page_access_token_enc')
+        cfg['last_checked_at'] = timezone.now().isoformat()
+
+        if not page_id or not enc_token:
+            cfg['subscribed'] = False
+            cfg['needs_reconnect'] = True
+            cfg['last_error'] = 'Missing Page ID or encrypted token.'
+            conn.config = cfg
+            conn.save(update_fields=['config', 'updated_at'])
+            needs_reconnect += 1
+            continue
+
+        try:
+            page_token = decrypt_token(enc_token)
+        except Exception:
+            cfg['subscribed'] = False
+            cfg['needs_reconnect'] = True
+            cfg['last_error'] = 'Stored token could not be decrypted.'
+            conn.config = cfg
+            conn.save(update_fields=['config', 'updated_at'])
+            needs_reconnect += 1
+            continue
+
+        try:
+            verified, fields = verify_page_subscription(page_id, page_token)
+            if verified:
+                cfg['subscribed'] = True
+                cfg['subscribed_fields'] = fields
+                cfg['needs_reconnect'] = False
+                cfg['last_error'] = None
+            else:
+                sub_ok = subscribe_page_to_webhooks(page_id, page_token)
+                if sub_ok:
+                    verified2, fields2 = verify_page_subscription(page_id, page_token)
+                    cfg['subscribed'] = verified2
+                    cfg['subscribed_fields'] = fields2 if verified2 else []
+                    cfg['needs_reconnect'] = False
+                    cfg['last_error'] = None if verified2 else 'Re-subscription verification failed.'
+                    if verified2:
+                        healed += 1
+                else:
+                    cfg['subscribed'] = False
+                    cfg['subscribed_fields'] = []
+                    cfg['last_error'] = 'Re-subscription failed.'
+        except Exception as exc:
+            err_msg = str(exc)
+            lower = err_msg.lower()
+            is_auth_err = '190' in err_msg or 'oauthexception' in lower or 'expired' in lower or 'invalid' in lower or '401' in err_msg
+            cfg['subscribed'] = False
+            cfg['needs_reconnect'] = is_auth_err
+            cfg['last_error'] = err_msg[:300]
+            if is_auth_err:
+                needs_reconnect += 1
+
+        conn.config = cfg
+        conn.save(update_fields=['config', 'updated_at'])
+
+    return {'checked': checked, 'healed': healed, 'needs_reconnect': needs_reconnect}
 

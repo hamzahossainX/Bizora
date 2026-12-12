@@ -70,6 +70,14 @@ META_OAUTH_SCOPES = os.environ.get(
     "META_OAUTH_SCOPES",
     "pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata,pages_manage_posts",
 )
+META_SUBSCRIBED_FIELDS = [
+    f.strip()
+    for f in os.environ.get(
+        "META_SUBSCRIBED_FIELDS",
+        "messages,message_echoes,messaging_postbacks",
+    ).split(",")
+    if f.strip()
+]
 MESSENGER_ENCRYPTION_KEY = os.environ.get("MESSENGER_ENCRYPTION_KEY")
 
 INSTALLED_APPS = [

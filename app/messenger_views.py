@@ -152,6 +152,15 @@ class MessengerStatusView(DomainAPIView):
                 except Exception:
                     token_health = 'CHECK_FAILED'
 
+            if cfg.get('needs_reconnect') or token_health != 'VALID':
+                health = 'NEEDS_RECONNECT'
+            elif missing_publish_scopes:
+                health = 'MISSING_PERMISSION'
+            elif not cfg.get('subscribed', True):
+                health = 'NEEDS_RECONNECT'
+            else:
+                health = 'HEALTHY'
+
             pages.append({
                 'id': conn.id,
                 'page_id': conn.external_account_id,
@@ -160,6 +169,12 @@ class MessengerStatusView(DomainAPIView):
                 'last_webhook_at': cfg.get('last_webhook_at'),
                 'token_health': token_health,
                 'missing_publish_scopes': missing_publish_scopes,
+                'subscribed': cfg.get('subscribed', True),
+                'subscribed_fields': cfg.get('subscribed_fields', []),
+                'last_checked_at': cfg.get('last_checked_at'),
+                'last_error': cfg.get('last_error'),
+                'needs_reconnect': bool(cfg.get('needs_reconnect', False)),
+                'health': health,
             })
 
         primary = pages[0]
@@ -391,3 +406,21 @@ class MessengerDisconnectView(DomainAPIView):
             'status': 'DISCONNECTED',
             'disconnected': conn is not None,
         }, status=200)
+
+
+class MessengerPlatformWebhookStatusView(APIView):
+    """
+    Platform-admin-only webhook health & telemetry endpoint.
+    Never exposes secrets, verify tokens, signatures, or customer text.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not (request.user.is_staff or request.user.is_superuser):
+            return Response({'detail': 'Platform admin access required.'}, status=403)
+        from django.core.cache import cache
+        return Response({
+            'last_received_at': cache.get('meta_webhook:last_received_at'),
+            'signature_failures': int(cache.get('meta_webhook:signature_failures') or 0),
+            'total_events': int(cache.get('meta_webhook:total_events') or 0),
+        })
