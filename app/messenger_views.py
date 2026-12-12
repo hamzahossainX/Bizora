@@ -307,7 +307,7 @@ class MessengerOAuthCallbackView(DomainAPIView):
 
         if (
             'text/html' in request.META.get('HTTP_ACCEPT', '')
-            or request.META.get('HTTP_USER_AGENT', '').startswith('Mozilla/')
+            or bool(request.META.get('HTTP_USER_AGENT'))
         ):
             return HttpResponseRedirect(
                 f"/business/{business_id}/admin/integrations?messenger_oauth=1"
