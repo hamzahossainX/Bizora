@@ -21,6 +21,30 @@ from app.services import messenger_service as ms
 from app.services.messenger_crypto import generate_oauth_state, verify_oauth_state, encrypt_token, decrypt_token
 
 
+def _build_messenger_oauth_redirect_uri(request, business_id):
+    """Build the OAuth redirect_uri matching the browser-facing origin when proxied."""
+    configured = getattr(settings, 'META_OAUTH_REDIRECT_URI', None) or os.environ.get('META_OAUTH_REDIRECT_URI')
+    if configured:
+        return configured.format(business_id=business_id)
+
+    origin = request.META.get('HTTP_ORIGIN') or ''
+    if not origin:
+        referer = request.META.get('HTTP_REFERER') or ''
+        if referer:
+            parsed = urllib.parse.urlsplit(referer)
+            if parsed.scheme and parsed.netloc:
+                origin = f"{parsed.scheme}://{parsed.netloc}"
+
+    if origin and request.get_host().startswith(('127.0.0.1:', 'localhost:')):
+        parsed_origin = urllib.parse.urlsplit(origin)
+        if parsed_origin.scheme in ('http', 'https') and parsed_origin.netloc:
+            return f"{parsed_origin.scheme}://{parsed_origin.netloc}/api/backend/businesses/{business_id}/integrations/messenger/oauth/callback/"
+
+    return request.build_absolute_uri(
+        f"/api/businesses/{business_id}/integrations/messenger/oauth/callback/"
+    )
+
+
 class MessengerReplyView(DomainAPIView):
     """
     Dedicated authenticated Messenger reply action scoped to business and conversation.
@@ -169,9 +193,7 @@ class MessengerOAuthStartView(DomainAPIView):
         request.session['messenger_oauth_states'] = valid_states[-10:]
         request.session.modified = True
 
-        redirect_uri = request.build_absolute_uri(
-            f"/api/businesses/{business_id}/integrations/messenger/oauth/callback/"
-        )
+        redirect_uri = _build_messenger_oauth_redirect_uri(request, business_id)
 
         config_id = getattr(settings, 'META_OAUTH_CONFIG_ID', None) or os.environ.get('META_OAUTH_CONFIG_ID')
         version = ms.get_graph_api_version()
@@ -233,9 +255,7 @@ class MessengerOAuthCallbackView(DomainAPIView):
         app_secret = getattr(settings, 'META_APP_SECRET', None) or os.environ.get('META_APP_SECRET')
         require(bool(app_id and app_secret), 'CONFIGURATION_ERROR', 'Meta app credentials missing.')
 
-        redirect_uri = request.build_absolute_uri(
-            f"/api/businesses/{business_id}/integrations/messenger/oauth/callback/"
-        )
+        redirect_uri = _build_messenger_oauth_redirect_uri(request, business_id)
 
         # 1. Exchange code for user access token with exact matching parameters
         token_params = {
