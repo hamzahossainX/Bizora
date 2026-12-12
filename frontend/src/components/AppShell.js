@@ -228,6 +228,7 @@ export default function AppShell({ session, business, children }) {
   const [theme, setTheme] = useState('light')
   const [mounted, setMounted] = useState(false)
   const [supportBadgeCount, setSupportBadgeCount] = useState(0)
+  const [growthBadgeCount, setGrowthBadgeCount] = useState(0)
 
   useEffect(() => {
     if (!business?.id) return
@@ -246,6 +247,7 @@ export default function AppShell({ session, business, children }) {
         if (cancelled) return
         const count = Number(data?.unread_conversations) || 0
         setSupportBadgeCount(count)
+        setGrowthBadgeCount(Number(data?.pending_marketing_drafts) || 0)
         backoffMs = 7000
       } catch {
         // Exponential backoff on errors up to 60s
@@ -526,7 +528,11 @@ export default function AppShell({ session, business, children }) {
                         ? supportBadgeCount > 0
                           ? String(supportBadgeCount)
                           : null
-                        : item.badge
+                        : item.key === 'growth'
+                          ? growthBadgeCount > 0
+                            ? String(growthBadgeCount)
+                            : null
+                          : item.badge
                     const tooltipText = badge ? `${item.label} (${badge})` : item.label
 
                     const navLink = (

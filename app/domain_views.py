@@ -257,6 +257,10 @@ class SupportUnreadCountView(DomainAPIView):
         return Response({
             'unread_conversations': unread_qs.values('conversation_id').distinct().count(),
             'unread_messages': unread_qs.count(),
+            'pending_marketing_drafts': m.MarketingDraft.objects.filter(
+                business=business,
+                status__in=['draft', 'needs_attention'],
+            ).count(),
         })
 
 
