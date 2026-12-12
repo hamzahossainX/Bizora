@@ -1951,6 +1951,49 @@ class AuditLog(models.Model):
         ]
 
 
+class MarketingDraft(models.Model):
+    KIND_CHOICES = [
+        ('image', 'Image Post'),
+        ('video', 'Video Post'),
+    ]
+    STATUS_CHOICES = [
+        ('draft', 'Draft'),
+        ('needs_attention', 'Needs Attention'),
+        ('approved', 'Approved'),
+        ('scheduled', 'Scheduled'),
+        ('publishing', 'Publishing'),
+        ('published', 'Published'),
+        ('rejected', 'Rejected'),
+        ('failed', 'Failed'),
+    ]
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='marketing_drafts')
+    product = models.ForeignKey('Product', models.CASCADE, related_name='marketing_drafts')
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default='image')
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='draft', db_index=True)
+    caption = models.TextField(blank=True, default='')
+    brief = models.JSONField(default=dict, blank=True)
+    media_file = models.CharField(max_length=500, blank=True, default='')
+    media_type = models.CharField(max_length=50, blank=True, default='')
+    score = models.FloatField(default=0.0)
+    reasons = models.JSONField(default=list, blank=True)
+    quality_checks = models.JSONField(default=dict, blank=True)
+    generated_with = models.JSONField(default=dict, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    facebook_post_id = models.CharField(max_length=120, blank=True, default='')
+    error = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'marketing_drafts'
+        indexes = [
+            models.Index(fields=['business', 'status', 'created_at'], name='idx_mdraft_biz_status_dt'),
+        ]
+
+
 from app.configuration.models import (  # noqa: E402,F401
     ConfigurationEvent, ConfigurationRecord, ConfigurationRevision, KnowledgeReprocessingRequest,
 )

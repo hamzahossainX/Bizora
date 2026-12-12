@@ -5,3 +5,4 @@ psycopg[binary]==3.2.13
 pytz==2025.2
 networkx==3.4.2
 whitenoise==6.12.0
+Pillow>=10.0.0
