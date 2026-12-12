@@ -79,6 +79,23 @@ export default function ConfigConnections({ businessId, role, timezone }) {
     }
   }
 
+  const handleConnectPendingPage = async (page) => {
+    setMessengerActionLoading(true)
+    setMessengerBanner({ type: '', text: '' })
+    try {
+      await clientApi(`businesses/${businessId}/integrations/messenger/connect/`, {
+        method: 'POST',
+        body: { page_id: page.id, page_name: page.name },
+      })
+      setMessengerBanner({ type: 'success', text: `Connected Facebook Page: ${page.name}` })
+      await loadMessengerStatus()
+    } catch (err) {
+      setMessengerBanner({ type: 'danger', text: err.detail || err.message || 'Failed to connect Page.' })
+    } finally {
+      setMessengerActionLoading(false)
+    }
+  }
+
   const handleConnectOAuth = async () => {
     setMessengerActionLoading(true)
     setMessengerBanner({ type: '', text: '' })
@@ -215,16 +232,34 @@ export default function ConfigConnections({ businessId, role, timezone }) {
                 </Button>
               </>
             ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleConnectOAuth}
-                loading={messengerActionLoading}
-                disabled={!canManage || messengerActionLoading}
-                title={!canManage ? 'Requires Manager role' : 'Connect Facebook Page'}
-              >
-                Connect Facebook Page
-              </Button>
+              <>
+                {Array.isArray(messengerStatus?.pending_pages) && messengerStatus.pending_pages.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {messengerStatus.pending_pages.map((p) => (
+                      <Button
+                        key={p.id}
+                        variant="primary"
+                        size="sm"
+                        onClick={() => handleConnectPendingPage(p)}
+                        loading={messengerActionLoading}
+                        disabled={!canManage || messengerActionLoading}
+                      >
+                        Connect {p.name}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                <Button
+                  variant={messengerStatus?.pending_pages?.length ? 'secondary' : 'primary'}
+                  size="sm"
+                  onClick={handleConnectOAuth}
+                  loading={messengerActionLoading}
+                  disabled={!canManage || messengerActionLoading}
+                  title={!canManage ? 'Requires Manager role' : 'Connect Facebook Page'}
+                >
+                  Connect Facebook Page
+                </Button>
+              </>
             )}
           </div>
         </div>

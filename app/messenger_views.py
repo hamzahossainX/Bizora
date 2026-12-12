@@ -104,6 +104,13 @@ class MessengerStatusView(DomainAPIView):
             ).order_by('id')
         )
 
+        prefix = f"{business.id}:"
+        pending_pages = [
+            {'id': val['page_id'], 'name': val.get('page_name') or val['page_id']}
+            for key, val in (request.session.get('messenger_page_handles') or {}).items()
+            if key.startswith(prefix) and val.get('page_id')
+        ]
+
         if not conns:
             return Response({
                 'connected': False,
@@ -114,6 +121,7 @@ class MessengerStatusView(DomainAPIView):
                 'last_webhook_at': None,
                 'missing_publish_scopes': [],
                 'pages': [],
+                'pending_pages': pending_pages,
             })
 
         check_perms = request.query_params.get('check_permissions') == '1'
