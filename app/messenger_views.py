@@ -209,10 +209,10 @@ class MessengerOAuthStartView(DomainAPIView):
             params['config_id'] = config_id
         else:
             # Classic OAuth scopes read from settings/env
-            params['scope'] = getattr(
-                settings,
-                'META_OAUTH_SCOPES',
-                'pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata,pages_manage_posts',
+            params['scope'] = (
+                getattr(settings, 'META_OAUTH_SCOPES', None)
+                or os.environ.get('META_OAUTH_SCOPES')
+                or 'pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata,pages_manage_posts'
             )
 
         oauth_url = f"https://www.facebook.com/{version}/dialog/oauth?{urllib.parse.urlencode(params)}"
