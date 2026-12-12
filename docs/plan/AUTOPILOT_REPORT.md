@@ -14,4 +14,11 @@
 - `order_calls`: **OFF** by default (`MockVoiceProvider` creates `Call` records; `DialyraVoiceProvider` raises `NotImplementedError`).
 
 ## Out of Scope Follow-Ups
-Celery/Redis, S3/Supabase cloud media storage, billing/quotas, Meta App Review submission, `ecommerce/` legacy cleanup, replacing `openssl` CLI crypto, real order confirmation calls, and paid ad campaigns.
+Celery/Redis, S3/Supabase cloud media storage, billing/quotas, Meta App Review submission, `ecommerce/` legacy cleanup, real order confirmation calls, and paid ad campaigns.
+
+## Addendum (A1–A8) Implemented
+- **A1 Multiple Pages:** Removed single-active-Page-per-business constraint (`0016`), added `MarketingDraft.connection` FK, multi-Page `MessengerStatusView`, and `"Connect another Page"` UI.
+- **A2 Pluggable Storage:** All media reads/writes/serving use Django `default_storage` (verified with `InMemoryFakeStorage`); see [STORAGE.md](STORAGE.md).
+- **A3 `cryptography` & BYO Keys:** Replaced `ctypes` OpenSSL with `cryptography.hazmat.primitives.ciphers.aead.AESGCM` (backward-compatible `v2.gcm.` format), added `WorkspaceCredential` (`0017`) + `Integrations & Keys` UI.
+- **A4 On-Demand Generation:** `POST /marketing/drafts/generate/` supports `{product_ids, kinds, options}`.
+- **A5 Self-Serve Setup:** Added [SetupChecklist.js](../../frontend/src/components/SetupChecklist.js) on workspace Overview.

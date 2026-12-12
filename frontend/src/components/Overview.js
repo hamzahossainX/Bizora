@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
+import SetupChecklist from './SetupChecklist'
 import {
   Activity,
   Layers,
