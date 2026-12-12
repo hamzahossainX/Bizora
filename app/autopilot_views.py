@@ -1,12 +1,22 @@
 """
-API views for per-workspace Brain Settings (feature toggles, config, usage).
+API views for per-workspace Brain Settings (feature toggles, config, usage)
+and Marketing Autopilot Drafts.
 """
+from pathlib import Path
+
+from django.conf import settings
+from django.http import FileResponse, Http404
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from app.domain_views import DomainAPIView
-from app.domains.common import require
+from app.domains.common import related, require
+from app.management.commands.run_jobs import run_due_jobs
+from app.models import BackgroundJob, MarketingDraft
 from app.services import autopilot_config as ac
+from app.services.marketing_caption import generate_product_caption
+from app.services.marketing_jobs import run_quality_checks
 
 
 class FeatureSettingsView(DomainAPIView):
@@ -57,3 +67,157 @@ class UsageSummaryView(DomainAPIView):
     def get(self, request, business_id):
         business = self.business(request, business_id, write=False)
         return Response(ac.get_usage_summary(business))
+
+
+def _serialize_draft(draft: MarketingDraft) -> dict:
+    return {
+        'id': draft.id,
+        'business_id': draft.business_id,
+        'product_id': draft.product_id,
+        'product_name': draft.product.name if draft.product_id else '',
+        'product_price': str(draft.product.price) if draft.product_id else '',
+        'kind': draft.kind,
+        'status': draft.status,
+        'caption': draft.caption,
+        'media_file': draft.media_file,
+        'media_url': (
+            f'/api/businesses/{draft.business_id}/marketing/media/{draft.media_file}'
+            if draft.media_file else ''
+        ),
+        'media_type': draft.media_type,
+        'score': draft.score,
+        'reasons': draft.reasons or [],
+        'quality_checks': draft.quality_checks or {},
+        'generated_with': draft.generated_with or {},
+        'facebook_post_id': draft.facebook_post_id,
+        'error': draft.error,
+        'reviewed_at': draft.reviewed_at.isoformat() if draft.reviewed_at else None,
+        'published_at': draft.published_at.isoformat() if draft.published_at else None,
+        'created_at': draft.created_at.isoformat() if draft.created_at else None,
+    }
+
+
+class MarketingDraftListView(DomainAPIView):
+    """GET /api/businesses/<id>/marketing/drafts/."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, business_id):
+        business = self.business(request, business_id, write=False)
+        qs = MarketingDraft.objects.filter(business=business).select_related('product').order_by('-created_at', '-id')
+        status_filter = request.query_params.get('status')
+        if status_filter and status_filter != 'ALL':
+            qs = qs.filter(status=status_filter)
+        drafts = list(qs[:50])
+        jobs_running = BackgroundJob.objects.filter(
+            business=business,
+            kind__in=['generate_drafts', 'render_media', 'publish_draft'],
+            status__in=['queued', 'running'],
+        ).exists()
+        return Response({
+            'count': len(drafts),
+            'jobs_running': jobs_running,
+            'results': [_serialize_draft(d) for d in drafts],
+        })
+
+
+class MarketingDraftGenerateView(DomainAPIView):
+    """POST /api/businesses/<id>/marketing/drafts/generate/."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, business_id):
+        business = self.business(request, business_id, manager=True)
+        require(
+            ac.feature_enabled(business, 'marketing_drafts'),
+            'FEATURE_DISABLED',
+            'marketing_drafts module is disabled for this workspace.',
+        )
+        count = int(request.data.get('count') or 3)
+        job = BackgroundJob.objects.create(
+            business=business,
+            kind='generate_drafts',
+            payload={'count': max(1, min(count, 10))},
+        )
+        run_due_jobs(limit=15)
+        return Response({'queued': True, 'job_id': job.id}, status=202)
+
+
+class MarketingDraftDetailView(DomainAPIView):
+    """PATCH /api/businesses/<id>/marketing/drafts/<pk>/."""
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, business_id, pk):
+        business = self.business(request, business_id, manager=True)
+        draft = related(MarketingDraft, pk, business)
+        action = request.data.get('action')
+
+        if action == 'reject':
+            draft.status = 'rejected'
+            draft.reviewed_by = request.user
+            draft.reviewed_at = timezone.now()
+            draft.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+            ac.record_audit(business, request.user, 'marketing_draft.rejected', 'MarketingDraft', draft.id)
+        elif action == 'regenerate':
+            cap_res = generate_product_caption(business, draft.product, draft.reasons or [])
+            draft.caption = cap_res['caption']
+            draft.generated_with = cap_res['generated_with']
+            draft.quality_checks = run_quality_checks(business, draft)
+            draft.status = 'draft' if draft.quality_checks.get('passed') else 'needs_attention'
+            draft.save(update_fields=['caption', 'generated_with', 'quality_checks', 'status', 'updated_at'])
+        elif 'caption' in request.data:
+            draft.caption = str(request.data['caption'])
+            draft.quality_checks = run_quality_checks(business, draft)
+            if draft.status in ('draft', 'needs_attention'):
+                draft.status = 'draft' if draft.quality_checks.get('passed') else 'needs_attention'
+            draft.save(update_fields=['caption', 'quality_checks', 'status', 'updated_at'])
+
+        return Response(_serialize_draft(draft))
+
+
+class MarketingDraftApproveView(DomainAPIView):
+    """POST /api/businesses/<id>/marketing/drafts/<pk>/approve/."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, business_id, pk):
+        business = self.business(request, business_id, manager=True)
+        require(
+            ac.feature_enabled(business, 'publishing'),
+            'FEATURE_DISABLED',
+            'Page publishing is turned OFF in Brain Settings.',
+        )
+        draft = related(MarketingDraft, pk, business)
+        override = bool(request.data.get('override'))
+        if draft.status == 'needs_attention' and not override:
+            require(False, 'NEEDS_ATTENTION', 'Draft has quality warnings. Confirm override to publish.')
+        require(
+            draft.status in ('draft', 'needs_attention', 'failed'),
+            'INVALID_STATE',
+            f'Cannot approve draft in status {draft.status}.',
+        )
+        draft.status = 'approved'
+        draft.reviewed_by = request.user
+        draft.reviewed_at = timezone.now()
+        draft.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+
+        job = BackgroundJob.objects.create(
+            business=business,
+            kind='publish_draft',
+            payload={'draft_id': draft.id},
+        )
+        ac.record_audit(business, request.user, 'marketing_draft.approved', 'MarketingDraft', draft.id)
+        return Response({'approved': True, 'job_id': job.id, 'draft': _serialize_draft(draft)}, status=202)
+
+
+class MarketingMediaView(DomainAPIView):
+    """GET /api/businesses/<id>/marketing/media/<path:rel_path>."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, business_id, rel_path):
+        business = self.business(request, business_id, write=False)
+        expected_prefix = f'marketing/{business.id}/'
+        if not rel_path.startswith(expected_prefix) or '..' in rel_path:
+            raise Http404('Media not found.')
+        abs_path = (Path(settings.MEDIA_ROOT) / rel_path).resolve()
+        media_root = Path(settings.MEDIA_ROOT).resolve()
+        if not str(abs_path).startswith(str(media_root)) or not abs_path.exists():
+            raise Http404('Media not found.')
+        return FileResponse(open(abs_path, 'rb'))

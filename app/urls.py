@@ -153,6 +153,11 @@ from app import autopilot_views as autopilot_api
 urlpatterns += [
     path('businesses/<int:business_id>/settings/features/', autopilot_api.FeatureSettingsView.as_view(), name='feature-settings'),
     path('businesses/<int:business_id>/settings/usage/', autopilot_api.UsageSummaryView.as_view(), name='usage-summary'),
+    path('businesses/<int:business_id>/marketing/drafts/', autopilot_api.MarketingDraftListView.as_view(), name='marketing-drafts-list'),
+    path('businesses/<int:business_id>/marketing/drafts/generate/', autopilot_api.MarketingDraftGenerateView.as_view(), name='marketing-drafts-generate'),
+    path('businesses/<int:business_id>/marketing/drafts/<int:pk>/', autopilot_api.MarketingDraftDetailView.as_view(), name='marketing-draft-detail'),
+    path('businesses/<int:business_id>/marketing/drafts/<int:pk>/approve/', autopilot_api.MarketingDraftApproveView.as_view(), name='marketing-draft-approve'),
+    path('businesses/<int:business_id>/marketing/media/<path:rel_path>', autopilot_api.MarketingMediaView.as_view(), name='marketing-media'),
 ]
 
 urlpatterns += [
