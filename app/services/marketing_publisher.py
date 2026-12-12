@@ -50,11 +50,20 @@ def publish_marketing_draft(business: Business, draft: MarketingDraft) -> dict[s
         draft.save(update_fields=['status', 'error', 'updated_at'])
         return {'published': False, 'error': draft.error}
 
-    conn = IntegrationConnection.objects.filter(
-        business=business,
-        channel='MESSENGER',
-        status='CONNECTED',
-    ).first()
+    conn = None
+    if draft.connection_id:
+        conn = IntegrationConnection.objects.filter(
+            pk=draft.connection_id,
+            business=business,
+            channel='MESSENGER',
+            status='CONNECTED',
+        ).first()
+    if not conn:
+        conn = IntegrationConnection.objects.filter(
+            business=business,
+            channel='MESSENGER',
+            status='CONNECTED',
+        ).order_by('id').first()
     if not conn or not conn.external_account_id:
         draft.status = 'failed'
         draft.error = 'No connected Facebook Page found for this workspace.'

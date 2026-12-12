@@ -665,10 +665,11 @@ def connect_messenger_page(business: m.Business, page_id: str, page_name: str, p
                 f"Page '{page_name or page_id}' is already connected to another workspace."
             )
 
-        # Check existing connection for this business
+        # Check existing connection for this (business, page_id)
         existing = m.IntegrationConnection.objects.filter(
             business=business,
             channel='MESSENGER',
+            external_account_id=str(page_id),
         ).first()
 
         if existing:
@@ -710,30 +711,43 @@ def connect_messenger_page(business: m.Business, page_id: str, page_name: str, p
     return conn
 
 
-def disconnect_messenger_page(business: m.Business, user=None) -> Optional[m.IntegrationConnection]:
+def disconnect_messenger_page(
+    business: m.Business,
+    user=None,
+    page_id: Optional[str] = None,
+    connection_id: Optional[int] = None,
+) -> Optional[m.IntegrationConnection]:
     """
-    Disconnects the active Facebook Page for a business.
-    Unsubscribes from Meta webhooks and marks connection DISABLED.
+    Disconnects an active Facebook Page for a business.
+    Unsubscribes from Meta webhooks, forgets the stored token, and marks connection DISABLED.
     Preserves historical threads.
     """
-    conn = m.IntegrationConnection.objects.filter(
+    qs = m.IntegrationConnection.objects.filter(
         business=business,
         channel='MESSENGER',
         status='CONNECTED',
-    ).first()
+    )
+    if connection_id:
+        qs = qs.filter(pk=connection_id)
+    elif page_id:
+        qs = qs.filter(external_account_id=str(page_id))
+    conn = qs.first()
 
     if not conn:
         return None
 
-    page_id = conn.external_account_id
-    enc_token = (conn.config or {}).get('page_access_token_enc')
+    target_page_id = conn.external_account_id
+    cfg = dict(conn.config or {})
+    enc_token = cfg.get('page_access_token_enc')
     page_token = decrypt_token(enc_token) if enc_token else None
 
     # Unsubscribe from Meta webhooks if token is available
-    if page_id and page_token:
-        unsubscribe_page_from_webhooks(page_id, page_token)
+    if target_page_id and page_token:
+        unsubscribe_page_from_webhooks(target_page_id, page_token)
 
+    cfg.pop('page_access_token_enc', None)
+    conn.config = cfg
     conn.status = 'DISABLED'
-    conn.save(update_fields=['status', 'updated_at'])
+    conn.save(update_fields=['config', 'status', 'updated_at'])
     return conn
 

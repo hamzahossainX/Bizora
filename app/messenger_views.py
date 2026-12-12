@@ -71,56 +71,75 @@ class MessengerStatusView(DomainAPIView):
 
     def get(self, request, business_id):
         business = self.business(request, business_id, write=False)
-        conn = m.IntegrationConnection.objects.filter(
-            business=business,
-            channel='MESSENGER',
-        ).first()
+        conns = list(
+            m.IntegrationConnection.objects.filter(
+                business=business,
+                channel='MESSENGER',
+                status='CONNECTED',
+            ).order_by('id')
+        )
 
-        if not conn or conn.status != 'CONNECTED':
+        if not conns:
             return Response({
                 'connected': False,
-                'status': conn.status if conn else 'NOT_CONFIGURED',
+                'status': 'NOT_CONFIGURED',
                 'page_id': None,
                 'page_name': None,
                 'token_health': 'NONE',
                 'last_webhook_at': None,
                 'missing_publish_scopes': [],
+                'pages': [],
             })
 
-        cfg = conn.config or {}
-        token_health = 'VALID' if cfg.get('page_access_token_enc') else 'MISSING_TOKEN'
-        missing_publish_scopes = []
+        check_perms = request.query_params.get('check_permissions') == '1'
+        pages = []
+        for conn in conns:
+            cfg = conn.config or {}
+            token_health = 'VALID' if cfg.get('page_access_token_enc') else 'MISSING_TOKEN'
+            missing_publish_scopes = []
 
-        if request.query_params.get('check_permissions') == '1' and cfg.get('page_access_token_enc'):
-            try:
-                from app.services.messenger_crypto import decrypt_token
-                page_token = decrypt_token(cfg['page_access_token_enc'])
-                perm_resp = ms.call_meta_graph_api(
-                    endpoint='me/permissions',
-                    method='GET',
-                    data={},
-                    token=page_token,
-                )
-                granted = {
-                    p.get('permission')
-                    for p in perm_resp.get('data', [])
-                    if p.get('status') == 'granted'
-                }
-                for req_scope in ('pages_manage_posts', 'pages_read_engagement'):
-                    if req_scope not in granted:
-                        missing_publish_scopes.append(req_scope)
-            except Exception:
-                token_health = 'CHECK_FAILED'
+            if check_perms and cfg.get('page_access_token_enc'):
+                try:
+                    from app.services.messenger_crypto import decrypt_token
+                    page_token = decrypt_token(cfg['page_access_token_enc'])
+                    perm_resp = ms.call_meta_graph_api(
+                        endpoint='me/permissions',
+                        method='GET',
+                        data={},
+                        token=page_token,
+                    )
+                    granted = {
+                        p.get('permission')
+                        for p in perm_resp.get('data', [])
+                        if p.get('status') == 'granted'
+                    }
+                    for req_scope in ('pages_manage_posts', 'pages_read_engagement'):
+                        if req_scope not in granted:
+                            missing_publish_scopes.append(req_scope)
+                except Exception:
+                    token_health = 'CHECK_FAILED'
 
+            pages.append({
+                'id': conn.id,
+                'page_id': conn.external_account_id,
+                'page_name': cfg.get('page_name') or conn.name,
+                'connected_at': cfg.get('connected_at'),
+                'last_webhook_at': cfg.get('last_webhook_at'),
+                'token_health': token_health,
+                'missing_publish_scopes': missing_publish_scopes,
+            })
+
+        primary = pages[0]
         return Response({
             'connected': True,
-            'status': conn.status,
-            'page_id': conn.external_account_id,
-            'page_name': cfg.get('page_name') or conn.name,
-            'connected_at': cfg.get('connected_at'),
-            'last_webhook_at': cfg.get('last_webhook_at'),
-            'token_health': token_health,
-            'missing_publish_scopes': missing_publish_scopes,
+            'status': 'CONNECTED',
+            'page_id': primary['page_id'],
+            'page_name': primary['page_name'],
+            'connected_at': primary['connected_at'],
+            'last_webhook_at': primary['last_webhook_at'],
+            'token_health': primary['token_health'],
+            'missing_publish_scopes': primary['missing_publish_scopes'],
+            'pages': pages,
         })
 
 
@@ -324,7 +343,12 @@ class MessengerDisconnectView(DomainAPIView):
 
     def post(self, request, business_id):
         business = self.business(request, business_id, manager=True)
-        conn = ms.disconnect_messenger_page(business=business, user=request.user)
+        conn = ms.disconnect_messenger_page(
+            business=business,
+            user=request.user,
+            page_id=request.data.get('page_id'),
+            connection_id=request.data.get('connection_id'),
+        )
 
         return Response({
             'status': 'DISCONNECTED',

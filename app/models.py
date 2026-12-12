@@ -177,11 +177,6 @@ class IntegrationConnection(models.Model):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=['business', 'channel'],
-                condition=models.Q(status='CONNECTED', channel='MESSENGER'),
-                name='uniq_active_messenger_per_business',
-            ),
-            models.UniqueConstraint(
                 fields=['channel', 'external_account_id'],
                 condition=models.Q(status='CONNECTED', channel='MESSENGER', external_account_id__isnull=False),
                 name='uniq_active_messenger_page',
@@ -1969,6 +1964,7 @@ class MarketingDraft(models.Model):
     id = models.BigAutoField(primary_key=True)
     business = models.ForeignKey('Business', models.CASCADE, related_name='marketing_drafts')
     product = models.ForeignKey('Product', models.CASCADE, related_name='marketing_drafts')
+    connection = models.ForeignKey('IntegrationConnection', models.SET_NULL, null=True, blank=True, related_name='marketing_drafts')
     kind = models.CharField(max_length=20, choices=KIND_CHOICES, default='image')
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='draft', db_index=True)
     caption = models.TextField(blank=True, default='')

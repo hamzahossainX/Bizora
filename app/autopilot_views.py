@@ -74,6 +74,7 @@ def _serialize_draft(draft: MarketingDraft) -> dict:
         'id': draft.id,
         'business_id': draft.business_id,
         'product_id': draft.product_id,
+        'connection_id': draft.connection_id,
         'product_name': draft.product.name if draft.product_id else '',
         'product_price': str(draft.product.price) if draft.product_id else '',
         'kind': draft.kind,
@@ -193,10 +194,21 @@ class MarketingDraftApproveView(DomainAPIView):
             'INVALID_STATE',
             f'Cannot approve draft in status {draft.status}.',
         )
+        connection_id = request.data.get('connection_id')
+        if connection_id:
+            from app.models import IntegrationConnection
+            conn = IntegrationConnection.objects.filter(
+                pk=connection_id,
+                business=business,
+                channel='MESSENGER',
+                status='CONNECTED',
+            ).first()
+            require(conn is not None, 'INVALID_DATA', 'Target Facebook Page connection not found.')
+            draft.connection = conn
         draft.status = 'approved'
         draft.reviewed_by = request.user
         draft.reviewed_at = timezone.now()
-        draft.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+        draft.save(update_fields=['connection', 'status', 'reviewed_by', 'reviewed_at', 'updated_at'])
 
         job = BackgroundJob.objects.create(
             business=business,

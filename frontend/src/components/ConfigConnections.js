@@ -147,20 +147,34 @@ export default function ConfigConnections({ businessId, role, timezone }) {
           <div>
             {messengerStatus?.connected ? (
               <div className="stack-xs">
-                <span className="text-caption font-mono">
-                  Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID:{' '}
-                  {messengerStatus.page_id})
-                </span>
-                <span className="text-caption text-secondary">
-                  Token: {messengerStatus.token_health || 'VALID'}
-                  {messengerStatus.last_webhook_at
-                    ? ` · Last webhook: ${new Date(messengerStatus.last_webhook_at).toLocaleString()}`
-                    : ' · No webhook received yet'}
-                </span>
+                {(messengerStatus.pages && messengerStatus.pages.length > 0
+                  ? messengerStatus.pages
+                  : [
+                      {
+                        id: 'primary',
+                        page_id: messengerStatus.page_id,
+                        page_name: messengerStatus.page_name,
+                        token_health: messengerStatus.token_health,
+                        last_webhook_at: messengerStatus.last_webhook_at,
+                      },
+                    ]
+                ).map((pg) => (
+                  <div key={pg.page_id} className="stack-xs">
+                    <span className="text-caption font-mono">
+                      Active Page: <strong>{pg.page_name || pg.page_id}</strong> (ID: {pg.page_id})
+                    </span>
+                    <span className="text-caption text-secondary">
+                      Token: {pg.token_health || 'VALID'}
+                      {pg.last_webhook_at
+                        ? ` · Last webhook: ${new Date(pg.last_webhook_at).toLocaleString()}`
+                        : ' · No webhook received yet'}
+                    </span>
+                  </div>
+                ))}
               </div>
             ) : (
               <span className="text-caption text-secondary">
-                No active Facebook Page connected. Exactly zero or one Page can be active per workspace.
+                No active Facebook Page connected. Connect one or more Pages from this panel.
               </span>
             )}
           </div>
@@ -168,6 +182,15 @@ export default function ConfigConnections({ businessId, role, timezone }) {
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {messengerStatus?.connected ? (
               <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleConnectOAuth}
+                  loading={messengerActionLoading}
+                  disabled={!canManage || messengerActionLoading}
+                >
+                  Connect another Page
+                </Button>
                 {Array.isArray(messengerStatus.missing_publish_scopes) &&
                   messengerStatus.missing_publish_scopes.length > 0 && (
                     <Button
