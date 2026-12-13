@@ -177,11 +177,6 @@ class IntegrationConnection(models.Model):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=['business', 'channel'],
-                condition=models.Q(status='CONNECTED', channel='MESSENGER'),
-                name='uniq_active_messenger_per_business',
-            ),
-            models.UniqueConstraint(
                 fields=['channel', 'external_account_id'],
                 condition=models.Q(status='CONNECTED', channel='MESSENGER', external_account_id__isnull=False),
                 name='uniq_active_messenger_page',
@@ -1860,6 +1855,160 @@ class ApprovedSuggestion(models.Model):
     class Meta:
         db_table = 'approved_suggestions'
         indexes = [models.Index(fields=['business', 'suggestion_type'], name='idx_as_bst_3a10cf')]
+
+
+class WorkspaceFeatureConfig(models.Model):
+    MODULE_CHOICES = [
+        ('inbox', 'Inbox'),
+        ('marketing_drafts', 'Marketing Drafts'),
+        ('image_posts', 'Image Posts'),
+        ('video_posts', 'Video Posts'),
+        ('publishing', 'Page Publishing'),
+        ('order_calls', 'Order Confirmation Calls'),
+    ]
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='feature_configs')
+    module_key = models.CharField(max_length=50, choices=MODULE_CHOICES)
+    enabled = models.BooleanField(default=False)
+    config = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'workspace_feature_configs'
+        constraints = [
+            models.UniqueConstraint(fields=['business', 'module_key'], name='uniq_wfc_business_module'),
+        ]
+
+
+class BackgroundJob(models.Model):
+    STATUS_CHOICES = [
+        ('queued', 'Queued'),
+        ('running', 'Running'),
+        ('succeeded', 'Succeeded'),
+        ('failed', 'Failed'),
+    ]
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='background_jobs')
+    kind = models.CharField(max_length=50, db_index=True)
+    payload = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='queued', db_index=True)
+    attempts = models.IntegerField(default=0)
+    max_attempts = models.IntegerField(default=3)
+    run_after = models.DateTimeField(default=timezone.now, db_index=True)
+    last_error = models.TextField(blank=True, default='')
+    result = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'background_jobs'
+        indexes = [
+            models.Index(fields=['status', 'run_after'], name='idx_bgjob_status_runafter'),
+            models.Index(fields=['business', 'kind'], name='idx_bgjob_biz_kind'),
+        ]
+
+
+class UsageCounter(models.Model):
+    METRIC_CHOICES = [
+        ('llm_calls', 'LLM Calls'),
+        ('images', 'Images Rendered'),
+        ('videos', 'Videos Rendered'),
+        ('publishes', 'Page Publishes'),
+    ]
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='usage_counters')
+    date = models.DateField(default=timezone.localdate)
+    metric = models.CharField(max_length=30, choices=METRIC_CHOICES)
+    count = models.IntegerField(default=0)
+
+    class Meta:
+        db_table = 'usage_counters'
+        constraints = [
+            models.UniqueConstraint(fields=['business', 'date', 'metric'], name='uniq_usage_biz_date_metric'),
+        ]
+
+
+class AuditLog(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='autopilot_audit_logs')
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=80, db_index=True)
+    target_type = models.CharField(max_length=60, blank=True, default='')
+    target_id = models.CharField(max_length=60, blank=True, default='')
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'autopilot_audit_logs'
+        indexes = [
+            models.Index(fields=['business', 'created_at'], name='idx_audit_biz_created'),
+        ]
+
+
+class MarketingDraft(models.Model):
+    KIND_CHOICES = [
+        ('image', 'Image Post'),
+        ('video', 'Video Post'),
+    ]
+    STATUS_CHOICES = [
+        ('draft', 'Draft'),
+        ('needs_attention', 'Needs Attention'),
+        ('approved', 'Approved'),
+        ('scheduled', 'Scheduled'),
+        ('publishing', 'Publishing'),
+        ('published', 'Published'),
+        ('rejected', 'Rejected'),
+        ('failed', 'Failed'),
+    ]
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='marketing_drafts')
+    product = models.ForeignKey('Product', models.CASCADE, related_name='marketing_drafts')
+    connection = models.ForeignKey('IntegrationConnection', models.SET_NULL, null=True, blank=True, related_name='marketing_drafts')
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default='image')
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='draft', db_index=True)
+    caption = models.TextField(blank=True, default='')
+    brief = models.JSONField(default=dict, blank=True)
+    media_file = models.CharField(max_length=500, blank=True, default='')
+    media_type = models.CharField(max_length=50, blank=True, default='')
+    score = models.FloatField(default=0.0)
+    reasons = models.JSONField(default=list, blank=True)
+    quality_checks = models.JSONField(default=dict, blank=True)
+    generated_with = models.JSONField(default=dict, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    facebook_post_id = models.CharField(max_length=120, blank=True, default='')
+    error = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'marketing_drafts'
+        indexes = [
+            models.Index(fields=['business', 'status', 'created_at'], name='idx_mdraft_biz_status_dt'),
+        ]
+
+
+class WorkspaceCredential(models.Model):
+    PROVIDER_CHOICES = [
+        ('groq', 'Groq LLM'),
+        ('cloudinary', 'Cloudinary'),
+    ]
+    id = models.BigAutoField(primary_key=True)
+    business = models.ForeignKey('Business', models.CASCADE, related_name='workspace_credentials')
+    provider = models.CharField(max_length=40, choices=PROVIDER_CHOICES)
+    encrypted_value = models.TextField()
+    last4 = models.CharField(max_length=8, blank=True, default='')
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'workspace_credentials'
+        constraints = [
+            models.UniqueConstraint(fields=['business', 'provider'], name='uniq_wcred_biz_provider'),
+        ]
 
 
 from app.configuration.models import (  # noqa: E402,F401

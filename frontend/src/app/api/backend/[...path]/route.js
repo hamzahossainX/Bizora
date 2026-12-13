@@ -79,12 +79,17 @@ async function proxy(request, context) {
         // Keep the upstream response if a nonstandard JSON payload cannot be inspected.
       }
     }
+    const responseHeaders = {
+      'content-type': contentType,
+      'cache-control': 'no-store',
+    }
+    const location = upstream.headers.get('location')
+    if (location) {
+      responseHeaders.location = location
+    }
     const response = new Response(body, {
       status: upstream.status,
-      headers: {
-        'content-type': contentType,
-        'cache-control': 'no-store',
-      },
+      headers: responseHeaders,
     })
     for (const cookie of upstream.headers.getSetCookie()) response.headers.append('set-cookie', cookie)
     return response

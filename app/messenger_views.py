@@ -10,6 +10,7 @@ Facebook Messenger API endpoints:
 import os
 import urllib.parse
 from django.conf import settings
+from django.http import HttpResponseRedirect
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -19,6 +20,30 @@ from app.domains.common import DomainError, require, authorize
 from app.domain_views import DomainAPIView
 from app.services import messenger_service as ms
 from app.services.messenger_crypto import generate_oauth_state, verify_oauth_state, encrypt_token, decrypt_token
+
+
+def _build_messenger_oauth_redirect_uri(request, business_id):
+    """Build the OAuth redirect_uri matching the browser-facing origin when proxied."""
+    configured = getattr(settings, 'META_OAUTH_REDIRECT_URI', None) or os.environ.get('META_OAUTH_REDIRECT_URI')
+    if configured:
+        return configured.format(business_id=business_id)
+
+    origin = request.META.get('HTTP_ORIGIN') or ''
+    if not origin:
+        referer = request.META.get('HTTP_REFERER') or ''
+        if referer:
+            parsed = urllib.parse.urlsplit(referer)
+            if parsed.scheme and parsed.netloc:
+                origin = f"{parsed.scheme}://{parsed.netloc}"
+
+    if origin and request.get_host().startswith(('127.0.0.1:', 'localhost:')):
+        parsed_origin = urllib.parse.urlsplit(origin)
+        if parsed_origin.scheme in ('http', 'https') and parsed_origin.netloc:
+            return f"{parsed_origin.scheme}://{parsed_origin.netloc}/api/backend/businesses/{business_id}/integrations/messenger/oauth/callback/"
+
+    return request.build_absolute_uri(
+        f"/api/businesses/{business_id}/integrations/messenger/oauth/callback/"
+    )
 
 
 class MessengerReplyView(DomainAPIView):
@@ -71,26 +96,98 @@ class MessengerStatusView(DomainAPIView):
 
     def get(self, request, business_id):
         business = self.business(request, business_id, write=False)
-        conn = m.IntegrationConnection.objects.filter(
-            business=business,
-            channel='MESSENGER',
-        ).first()
+        conns = list(
+            m.IntegrationConnection.objects.filter(
+                business=business,
+                channel='MESSENGER',
+                status='CONNECTED',
+            ).order_by('id')
+        )
 
-        if not conn or conn.status != 'CONNECTED':
+        prefix = f"{business.id}:"
+        pending_pages = [
+            {'id': val['page_id'], 'name': val.get('page_name') or val['page_id']}
+            for key, val in (request.session.get('messenger_page_handles') or {}).items()
+            if key.startswith(prefix) and val.get('page_id')
+        ]
+
+        if not conns:
             return Response({
                 'connected': False,
-                'status': conn.status if conn else 'NOT_CONFIGURED',
+                'status': 'NOT_CONFIGURED',
                 'page_id': None,
                 'page_name': None,
+                'token_health': 'NONE',
+                'last_webhook_at': None,
+                'missing_publish_scopes': [],
+                'pages': [],
+                'pending_pages': pending_pages,
             })
 
-        cfg = conn.config or {}
+        check_perms = request.query_params.get('check_permissions') == '1'
+        pages = []
+        for conn in conns:
+            cfg = conn.config or {}
+            token_health = 'VALID' if cfg.get('page_access_token_enc') else 'MISSING_TOKEN'
+            missing_publish_scopes = []
+
+            if check_perms and cfg.get('page_access_token_enc'):
+                try:
+                    from app.services.messenger_crypto import decrypt_token
+                    page_token = decrypt_token(cfg['page_access_token_enc'])
+                    perm_resp = ms.call_meta_graph_api(
+                        endpoint='me/permissions',
+                        method='GET',
+                        data={},
+                        token=page_token,
+                    )
+                    granted = {
+                        p.get('permission')
+                        for p in perm_resp.get('data', [])
+                        if p.get('status') == 'granted'
+                    }
+                    for req_scope in ('pages_manage_posts', 'pages_read_engagement'):
+                        if req_scope not in granted:
+                            missing_publish_scopes.append(req_scope)
+                except Exception:
+                    token_health = 'CHECK_FAILED'
+
+            if cfg.get('needs_reconnect') or token_health != 'VALID':
+                health = 'NEEDS_RECONNECT'
+            elif missing_publish_scopes:
+                health = 'MISSING_PERMISSION'
+            elif not cfg.get('subscribed', True):
+                health = 'NEEDS_RECONNECT'
+            else:
+                health = 'HEALTHY'
+
+            pages.append({
+                'id': conn.id,
+                'page_id': conn.external_account_id,
+                'page_name': cfg.get('page_name') or conn.name,
+                'connected_at': cfg.get('connected_at'),
+                'last_webhook_at': cfg.get('last_webhook_at'),
+                'token_health': token_health,
+                'missing_publish_scopes': missing_publish_scopes,
+                'subscribed': cfg.get('subscribed', True),
+                'subscribed_fields': cfg.get('subscribed_fields', []),
+                'last_checked_at': cfg.get('last_checked_at'),
+                'last_error': cfg.get('last_error'),
+                'needs_reconnect': bool(cfg.get('needs_reconnect', False)),
+                'health': health,
+            })
+
+        primary = pages[0]
         return Response({
             'connected': True,
-            'status': conn.status,
-            'page_id': conn.external_account_id,
-            'page_name': cfg.get('page_name') or conn.name,
-            'connected_at': cfg.get('connected_at'),
+            'status': 'CONNECTED',
+            'page_id': primary['page_id'],
+            'page_name': primary['page_name'],
+            'connected_at': primary['connected_at'],
+            'last_webhook_at': primary['last_webhook_at'],
+            'token_health': primary['token_health'],
+            'missing_publish_scopes': primary['missing_publish_scopes'],
+            'pages': pages,
         })
 
 
@@ -120,9 +217,7 @@ class MessengerOAuthStartView(DomainAPIView):
         request.session['messenger_oauth_states'] = valid_states[-10:]
         request.session.modified = True
 
-        redirect_uri = request.build_absolute_uri(
-            f"/api/businesses/{business_id}/integrations/messenger/oauth/callback/"
-        )
+        redirect_uri = _build_messenger_oauth_redirect_uri(request, business_id)
 
         config_id = getattr(settings, 'META_OAUTH_CONFIG_ID', None) or os.environ.get('META_OAUTH_CONFIG_ID')
         version = ms.get_graph_api_version()
@@ -137,8 +232,12 @@ class MessengerOAuthStartView(DomainAPIView):
             # Facebook Login for Business (FLfB) configuration template
             params['config_id'] = config_id
         else:
-            # Classic OAuth scopes fallback
-            params['scope'] = 'pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata'
+            # Classic OAuth scopes read from settings/env
+            params['scope'] = (
+                getattr(settings, 'META_OAUTH_SCOPES', None)
+                or os.environ.get('META_OAUTH_SCOPES')
+                or 'pages_show_list,pages_messaging,pages_read_engagement,pages_manage_metadata,pages_manage_posts'
+            )
 
         oauth_url = f"https://www.facebook.com/{version}/dialog/oauth?{urllib.parse.urlencode(params)}"
         return Response({
@@ -180,9 +279,7 @@ class MessengerOAuthCallbackView(DomainAPIView):
         app_secret = getattr(settings, 'META_APP_SECRET', None) or os.environ.get('META_APP_SECRET')
         require(bool(app_id and app_secret), 'CONFIGURATION_ERROR', 'Meta app credentials missing.')
 
-        redirect_uri = request.build_absolute_uri(
-            f"/api/businesses/{business_id}/integrations/messenger/oauth/callback/"
-        )
+        redirect_uri = _build_messenger_oauth_redirect_uri(request, business_id)
 
         # 1. Exchange code for user access token with exact matching parameters
         token_params = {
@@ -230,6 +327,14 @@ class MessengerOAuthCallbackView(DomainAPIView):
 
         request.session['messenger_page_handles'] = page_handles
         request.session.modified = True
+
+        if (
+            'text/html' in request.META.get('HTTP_ACCEPT', '')
+            or bool(request.META.get('HTTP_USER_AGENT'))
+        ):
+            return HttpResponseRedirect(
+                f"/business/{business_id}/admin/integrations?messenger_oauth=1"
+            )
 
         return Response({
             'pages': pages,
@@ -290,9 +395,32 @@ class MessengerDisconnectView(DomainAPIView):
 
     def post(self, request, business_id):
         business = self.business(request, business_id, manager=True)
-        conn = ms.disconnect_messenger_page(business=business, user=request.user)
+        conn = ms.disconnect_messenger_page(
+            business=business,
+            user=request.user,
+            page_id=request.data.get('page_id'),
+            connection_id=request.data.get('connection_id'),
+        )
 
         return Response({
             'status': 'DISCONNECTED',
             'disconnected': conn is not None,
         }, status=200)
+
+
+class MessengerPlatformWebhookStatusView(APIView):
+    """
+    Platform-admin-only webhook health & telemetry endpoint.
+    Never exposes secrets, verify tokens, signatures, or customer text.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not (request.user.is_staff or request.user.is_superuser):
+            return Response({'detail': 'Platform admin access required.'}, status=403)
+        from django.core.cache import cache
+        return Response({
+            'last_received_at': cache.get('meta_webhook:last_received_at'),
+            'signature_failures': int(cache.get('meta_webhook:signature_failures') or 0),
+            'total_events': int(cache.get('meta_webhook:total_events') or 0),
+        })

@@ -215,7 +215,9 @@ export default function Support({
     setLoadingContext(true)
     setContextError('')
 
-    clientApi(`businesses/${businessId}/conversations/${selectedConvId}/context`)
+    clientApi(`businesses/${businessId}/conversations/${selectedConvId}/context/`, {
+      timeoutMs: 15000,
+    })
       .then((data) => {
         setConvContext(data)
       })
@@ -508,7 +510,9 @@ export default function Support({
       setIdempotencyKey(newIdempotencyKey())
 
       // Refresh context
-      clientApi(`businesses/${businessId}/conversations/${activeConversation.id}/context`)
+      clientApi(`businesses/${businessId}/conversations/${activeConversation.id}/context/`, {
+        timeoutMs: 15000,
+      })
         .then((data) => setConvContext(data))
         .catch(() => {})
     } catch (err) {
@@ -1072,6 +1076,29 @@ export default function Support({
                           <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                             {cleanContent}
                           </div>
+                          {Array.isArray(msg.attachments) &&
+                            msg.attachments.map((att) =>
+                              att.file_url && (att.file_url.startsWith('https://') || att.file_url.startsWith('/')) ? (
+                                <a
+                                  key={att.id || att.file_url}
+                                  href={att.file_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ display: 'block', marginTop: '6px' }}
+                                >
+                                  <img
+                                    src={att.file_url}
+                                    alt="Customer attachment"
+                                    style={{
+                                      maxWidth: '240px',
+                                      maxHeight: '240px',
+                                      borderRadius: '6px',
+                                      objectFit: 'cover',
+                                    }}
+                                  />
+                                </a>
+                              ) : null,
+                            )}
                           {!isCustomer && item.isLastInGroup && (
                             <div style={{ textAlign: 'right', marginTop: 4 }}>
                               <span

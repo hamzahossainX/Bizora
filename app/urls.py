@@ -148,6 +148,19 @@ urlpatterns.append(path('businesses/<int:business_id>/contracts/<slug:owner>/<sl
 
 from app import dialyra_views as dialyra
 from app import messenger_views as messenger_api
+from app import autopilot_views as autopilot_api
+
+urlpatterns += [
+    path('businesses/<int:business_id>/settings/features/', autopilot_api.FeatureSettingsView.as_view(), name='feature-settings'),
+    path('businesses/<int:business_id>/settings/usage/', autopilot_api.UsageSummaryView.as_view(), name='usage-summary'),
+    path('businesses/<int:business_id>/settings/credentials/', autopilot_api.WorkspaceCredentialView.as_view(), name='workspace-credentials'),
+    path('businesses/<int:business_id>/settings/credentials/test/', autopilot_api.WorkspaceCredentialTestView.as_view(), name='workspace-credentials-test'),
+    path('businesses/<int:business_id>/marketing/drafts/', autopilot_api.MarketingDraftListView.as_view(), name='marketing-drafts-list'),
+    path('businesses/<int:business_id>/marketing/drafts/generate/', autopilot_api.MarketingDraftGenerateView.as_view(), name='marketing-drafts-generate'),
+    path('businesses/<int:business_id>/marketing/drafts/<int:pk>/', autopilot_api.MarketingDraftDetailView.as_view(), name='marketing-draft-detail'),
+    path('businesses/<int:business_id>/marketing/drafts/<int:pk>/approve/', autopilot_api.MarketingDraftApproveView.as_view(), name='marketing-draft-approve'),
+    path('businesses/<int:business_id>/marketing/media/<path:rel_path>', autopilot_api.MarketingMediaView.as_view(), name='marketing-media'),
+]
 
 urlpatterns += [
     path('businesses/<int:business_id>/conversations/<int:conversation_id>/messenger/reply/', messenger_api.MessengerReplyView.as_view(), name='messenger-reply'),
@@ -156,6 +169,7 @@ urlpatterns += [
     path('businesses/<int:business_id>/integrations/messenger/oauth/callback/', messenger_api.MessengerOAuthCallbackView.as_view(), name='messenger-oauth-callback'),
     path('businesses/<int:business_id>/integrations/messenger/connect/', messenger_api.MessengerConnectView.as_view(), name='messenger-connect'),
     path('businesses/<int:business_id>/integrations/messenger/disconnect/', messenger_api.MessengerDisconnectView.as_view(), name='messenger-disconnect'),
+    path('platform/messenger/webhook-status/', messenger_api.MessengerPlatformWebhookStatusView.as_view(), name='messenger-platform-webhook-status'),
 ]
 
 

@@ -79,6 +79,23 @@ export default function ConfigConnections({ businessId, role, timezone }) {
     }
   }
 
+  const handleConnectPendingPage = async (page) => {
+    setMessengerActionLoading(true)
+    setMessengerBanner({ type: '', text: '' })
+    try {
+      await clientApi(`businesses/${businessId}/integrations/messenger/connect/`, {
+        method: 'POST',
+        body: { page_id: page.id, page_name: page.name },
+      })
+      setMessengerBanner({ type: 'success', text: `Connected Facebook Page: ${page.name}` })
+      await loadMessengerStatus()
+    } catch (err) {
+      setMessengerBanner({ type: 'danger', text: err.detail || err.message || 'Failed to connect Page.' })
+    } finally {
+      setMessengerActionLoading(false)
+    }
+  }
+
   const handleConnectOAuth = async () => {
     setMessengerActionLoading(true)
     setMessengerBanner({ type: '', text: '' })
@@ -146,40 +163,140 @@ export default function ConfigConnections({ businessId, role, timezone }) {
         >
           <div>
             {messengerStatus?.connected ? (
-              <span className="text-caption font-mono">
-                Active Page: <strong>{messengerStatus.page_name || messengerStatus.page_id}</strong> (ID:{' '}
-                {messengerStatus.page_id})
-              </span>
+              <div className="stack-xs">
+                {(messengerStatus.pages && messengerStatus.pages.length > 0
+                  ? messengerStatus.pages
+                  : [
+                      {
+                        id: 'primary',
+                        page_id: messengerStatus.page_id,
+                        page_name: messengerStatus.page_name,
+                        token_health: messengerStatus.token_health,
+                        last_webhook_at: messengerStatus.last_webhook_at,
+                      },
+                    ]
+                ).map((pg) => (
+                  <div key={pg.page_id} className="stack-xs">
+                    <span className="text-caption font-mono">
+                      Active Page: <strong>{pg.page_name || pg.page_id}</strong> (ID: {pg.page_id})
+                      {' · '}
+                      <span
+                        className={`badge ${
+                          pg.health === 'NEEDS_RECONNECT'
+                            ? 'badge-danger'
+                            : pg.health === 'MISSING_PERMISSION'
+                              ? 'badge-warning'
+                              : 'badge-success'
+                        }`}
+                      >
+                        {pg.health === 'NEEDS_RECONNECT'
+                          ? 'Needs reconnect'
+                          : pg.health === 'MISSING_PERMISSION'
+                            ? 'Missing permission'
+                            : 'Healthy'}
+                      </span>
+                    </span>
+                    {pg.last_error && (
+                      <span className="text-caption text-danger">{pg.last_error}</span>
+                    )}
+                    {Array.isArray(pg.missing_publish_scopes) && pg.missing_publish_scopes.length > 0 && (
+                      <span className="text-caption text-warning">
+                        Missing permissions: {pg.missing_publish_scopes.join(', ')}
+                      </span>
+                    )}
+                    <span className="text-caption text-secondary">
+                      Token: {pg.token_health || 'VALID'}
+                      {pg.health === 'NEEDS_RECONNECT' && (
+                        <>
+                          {' · '}
+                          <button
+                            type="button"
+                            className="text-primary underline"
+                            onClick={handleConnectOAuth}
+                            disabled={!canManage || messengerActionLoading}
+                          >
+                            Reconnect
+                          </button>
+                        </>
+                      )}
+                      {pg.last_webhook_at
+                        ? ` · Last webhook: ${new Date(pg.last_webhook_at).toLocaleString()}`
+                        : ' · No webhook received yet'}
+                    </span>
+                  </div>
+                ))}
+              </div>
             ) : (
               <span className="text-caption text-secondary">
-                No active Facebook Page connected. Exactly zero or one Page can be active per workspace.
+                No active Facebook Page connected. Connect one or more Pages from this panel.
               </span>
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {messengerStatus?.connected ? (
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={handleDisconnectMessenger}
-                loading={messengerActionLoading}
-                disabled={!canManage || messengerActionLoading}
-                title={!canManage ? 'Requires Manager role' : 'Disconnect Page'}
-              >
-                Disconnect Page
-              </Button>
+              <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleConnectOAuth}
+                  loading={messengerActionLoading}
+                  disabled={!canManage || messengerActionLoading}
+                >
+                  Connect another Page
+                </Button>
+                {Array.isArray(messengerStatus.missing_publish_scopes) &&
+                  messengerStatus.missing_publish_scopes.length > 0 && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleConnectOAuth}
+                      loading={messengerActionLoading}
+                      disabled={!canManage || messengerActionLoading}
+                    >
+                      Reconnect to grant publishing permission
+                    </Button>
+                  )}
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={handleDisconnectMessenger}
+                  loading={messengerActionLoading}
+                  disabled={!canManage || messengerActionLoading}
+                  title={!canManage ? 'Requires Manager role' : 'Disconnect Page'}
+                >
+                  Disconnect Page
+                </Button>
+              </>
             ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleConnectOAuth}
-                loading={messengerActionLoading}
-                disabled={!canManage || messengerActionLoading}
-                title={!canManage ? 'Requires Manager role' : 'Connect Facebook Page'}
-              >
-                Connect Facebook Page
-              </Button>
+              <>
+                {Array.isArray(messengerStatus?.pending_pages) && messengerStatus.pending_pages.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {messengerStatus.pending_pages.map((p) => (
+                      <Button
+                        key={p.id}
+                        variant="primary"
+                        size="sm"
+                        onClick={() => handleConnectPendingPage(p)}
+                        loading={messengerActionLoading}
+                        disabled={!canManage || messengerActionLoading}
+                      >
+                        Connect {p.name}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                <Button
+                  variant={messengerStatus?.pending_pages?.length ? 'secondary' : 'primary'}
+                  size="sm"
+                  onClick={handleConnectOAuth}
+                  loading={messengerActionLoading}
+                  disabled={!canManage || messengerActionLoading}
+                  title={!canManage ? 'Requires Manager role' : 'Connect Facebook Page'}
+                >
+                  Connect Facebook Page
+                </Button>
+              </>
             )}
           </div>
         </div>

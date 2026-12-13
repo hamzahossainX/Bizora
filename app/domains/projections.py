@@ -116,12 +116,24 @@ def serialize(obj):
     base = {f.name: getattr(obj, f.attname) for f in obj._meta.fields if f.name not in excluded}
     if isinstance(obj, m.Conversation):
         return serialize_conversation(obj, base)
+    if isinstance(obj, m.Message):
+        base['attachments'] = [
+            {
+                'id': a.pk,
+                'attachment_type': a.attachment_type,
+                'file_url': a.file_url,
+                'mime_type': a.mime_type,
+            }
+            for a in obj.messageattachment_set.all()
+        ]
     return base
 
 
 def section(queryset, limit=50, ordering="pk"):
     if getattr(queryset, 'model', None) == m.Conversation:
         queryset = queryset.select_related('customer').prefetch_related('conversationparticipant_set', 'message_set')
+    elif getattr(queryset, 'model', None) == m.Message:
+        queryset = queryset.prefetch_related('messageattachment_set')
     count = queryset.count()
     return {'count': count, 'results': [serialize(x) for x in queryset.order_by(ordering)[:limit]],
             'truncated': count > limit}

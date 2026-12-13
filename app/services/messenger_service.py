@@ -255,6 +255,8 @@ def ingest_messenger_text_message(
     message_id: str,
     text: str,
     timestamp_ms: int | None = None,
+    is_echo: bool = False,
+    attachments: Optional[list] = None,
 ) -> tuple[m.Message, bool]:
     """
     Persist an inbound Messenger text message into canonical records.
@@ -334,20 +336,35 @@ def ingest_messenger_text_message(
 
     try:
         # Message.clean() automatically encapsulates text with <untrusted_customer_data>
+        direction = 'OUTGOING' if is_echo else 'INCOMING'
+        sender_type = 'AGENT' if is_echo else 'CUSTOMER'
+        delivery_status = 'SENT' if is_echo else 'DELIVERED'
+        read_status = 'READ' if is_echo else 'UNREAD'
+        msg_type = 'IMAGE' if (not text and attachments) else 'TEXT'
         message = m.Message.objects.create(
             conversation=conversation,
             customer=conversation.customer,
             integration_connection=connection,
             external_message_id=str(message_id),
-            direction='INCOMING',
-            sender_type='CUSTOMER',
-            message_type='TEXT',
-            content=text,
-            delivery_status='DELIVERED',
-            read_status='UNREAD',
+            direction=direction,
+            sender_type=sender_type,
+            message_type=msg_type,
+            content=text or ('[Attachment]' if attachments else ''),
+            delivery_status=delivery_status,
+            read_status=read_status,
             sent_at=sent_at,
             delivered_at=sent_at,
         )
+        for att in attachments or []:
+            att_type = str(att.get('type') or 'FILE').upper()[:20]
+            payload = att.get('payload') or {}
+            file_url = str(payload.get('url') or '').strip()
+            if file_url:
+                m.MessageAttachment.objects.create(
+                    message=message,
+                    attachment_type=att_type,
+                    file_url=file_url,
+                )
         return message, True
     except IntegrityError:
         # Concurrency race: another worker created the message simultaneously
@@ -399,39 +416,46 @@ def process_messenger_webhook_payload(payload: dict) -> dict:
 
             message = event.get('message')
             sender = event.get('sender', {})
+            recipient = event.get('recipient', {})
             sender_id = str(sender.get('id', '')).strip()
+            recipient_id = str(recipient.get('id', '')).strip()
 
-            # Filter out:
-            # - Missing message object (e.g. read receipts, delivery receipts, postbacks without message)
-            # - Echo messages (is_echo is True)
-            # - Empty or missing text (attachments or non-text in Phase 1)
-            # - Missing sender ID or message ID
             if not message or not isinstance(message, dict):
                 ignored_count += 1
                 continue
 
-            if message.get('is_echo') is True:
-                ignored_count += 1
-                continue
+            is_echo = message.get('is_echo') is True
+            # For echoes sent from the Page, the customer PSID is in recipient.id
+            customer_psid = recipient_id if is_echo else sender_id
 
-            text = message.get('text')
+            text = message.get('text') or ''
+            attachments = message.get('attachments') or []
             message_id = str(message.get('mid', '')).strip()
             timestamp = event.get('timestamp')
 
-            if not text or not message_id or not sender_id:
+            if (not text and not attachments) or not message_id or not customer_psid:
                 ignored_count += 1
                 continue
 
-            # Ingest message
+            # Ingest message (inbound or echo)
             ingest_messenger_text_message(
                 connection=connection,
-                sender_id=sender_id,
+                sender_id=customer_psid,
                 page_id=page_id,
                 message_id=message_id,
                 text=text,
                 timestamp_ms=timestamp,
+                is_echo=is_echo,
+                attachments=attachments,
             )
             processed_count += 1
+
+        if processed_count > 0:
+            cfg = dict(connection.config or {})
+            cfg['last_webhook_at'] = timezone.now().isoformat()
+            connection.config = cfg
+            connection.last_synced_at = timezone.now()
+            connection.save(update_fields=['config', 'last_synced_at', 'updated_at'])
 
     return {
         'processed': processed_count,
@@ -573,15 +597,45 @@ def send_messenger_reply(conversation: m.Conversation, text: str, user, idempote
         raise
 
 
+def get_configured_subscribed_fields() -> list[str]:
+    fields = getattr(settings, 'META_SUBSCRIBED_FIELDS', None)
+    if fields:
+        return list(fields)
+    return ['messages', 'message_echoes', 'messaging_postbacks']
+
+
 def subscribe_page_to_webhooks(page_id: str, page_token: str) -> bool:
-    """Subscribes the Page to webhook messages: POST /{PAGE_ID}/subscribed_apps."""
+    """Subscribes the Page to configured webhook fields: POST /{PAGE_ID}/subscribed_apps."""
+    fields = get_configured_subscribed_fields()
     resp = call_meta_graph_api(
         endpoint=f"{page_id}/subscribed_apps",
         method='POST',
-        data={'subscribed_fields': ['messages']},
+        data={'subscribed_fields': fields},
         token=page_token,
     )
     return bool(resp.get('success', False) or resp.get('data'))
+
+
+def verify_page_subscription(page_id: str, page_token: str) -> tuple[bool, list[str]]:
+    """Verifies GET /{PAGE_ID}/subscribed_apps contains our app and required fields."""
+    resp = call_meta_graph_api(
+        endpoint=f"{page_id}/subscribed_apps",
+        method='GET',
+        data={},
+        token=page_token,
+    )
+    apps = resp.get('data', []) if isinstance(resp, dict) else []
+    app_id = str(getattr(settings, 'META_APP_ID', '') or '')
+    required = set(get_configured_subscribed_fields())
+
+    for entry in apps:
+        entry_id = str(entry.get('id', '') or '')
+        if app_id and entry_id and entry_id != app_id:
+            continue
+        fields = [str(f) for f in (entry.get('subscribed_fields') or [])]
+        if required.issubset(set(fields)):
+            return True, fields
+    return False, []
 
 
 def unsubscribe_page_from_webhooks(page_id: str, page_token: str) -> bool:
@@ -641,10 +695,11 @@ def connect_messenger_page(business: m.Business, page_id: str, page_name: str, p
                 f"Page '{page_name or page_id}' is already connected to another workspace."
             )
 
-        # Check existing connection for this business
+        # Check existing connection for this (business, page_id)
         existing = m.IntegrationConnection.objects.filter(
             business=business,
             channel='MESSENGER',
+            external_account_id=str(page_id),
         ).first()
 
         if existing:
@@ -677,39 +732,151 @@ def connect_messenger_page(business: m.Business, page_id: str, page_name: str, p
                 },
             )
 
-    # Subscribe Page to webhook messages
+    # Subscribe Page to webhook messages and verify subscription
+    cfg = dict(conn.config or {})
+    cfg['last_checked_at'] = timezone.now().isoformat()
     try:
-        subscribe_page_to_webhooks(page_id, page_token)
+        sub_ok = subscribe_page_to_webhooks(page_id, page_token)
+        if sub_ok:
+            verified, fields = verify_page_subscription(page_id, page_token)
+            cfg['subscribed'] = verified
+            cfg['subscribed_fields'] = fields if verified else []
+            cfg['needs_reconnect'] = False
+            cfg['last_error'] = None if verified else 'Webhook subscription verification failed.'
+        else:
+            cfg['subscribed'] = False
+            cfg['subscribed_fields'] = []
+            cfg['needs_reconnect'] = False
+            cfg['last_error'] = 'Webhook subscription returned false.'
     except Exception as exc:
         logger.warning("Failed to subscribe page %s to webhooks during connection: %s", page_id, str(exc))
+        cfg['subscribed'] = False
+        cfg['subscribed_fields'] = []
+        cfg['needs_reconnect'] = False
+        cfg['last_error'] = str(exc)[:300]
 
+    conn.config = cfg
+    conn.save(update_fields=['config', 'updated_at'])
     return conn
 
 
-def disconnect_messenger_page(business: m.Business, user=None) -> Optional[m.IntegrationConnection]:
+def disconnect_messenger_page(
+    business: m.Business,
+    user=None,
+    page_id: Optional[str] = None,
+    connection_id: Optional[int] = None,
+) -> Optional[m.IntegrationConnection]:
     """
-    Disconnects the active Facebook Page for a business.
-    Unsubscribes from Meta webhooks and marks connection DISABLED.
+    Disconnects an active Facebook Page for a business.
+    Unsubscribes from Meta webhooks, forgets the stored token, and marks connection DISABLED.
     Preserves historical threads.
     """
-    conn = m.IntegrationConnection.objects.filter(
+    qs = m.IntegrationConnection.objects.filter(
         business=business,
         channel='MESSENGER',
         status='CONNECTED',
-    ).first()
+    )
+    if connection_id:
+        qs = qs.filter(pk=connection_id)
+    elif page_id:
+        qs = qs.filter(external_account_id=str(page_id))
+    conn = qs.first()
 
     if not conn:
         return None
 
-    page_id = conn.external_account_id
-    enc_token = (conn.config or {}).get('page_access_token_enc')
+    target_page_id = conn.external_account_id
+    cfg = dict(conn.config or {})
+    enc_token = cfg.get('page_access_token_enc')
     page_token = decrypt_token(enc_token) if enc_token else None
 
     # Unsubscribe from Meta webhooks if token is available
-    if page_id and page_token:
-        unsubscribe_page_from_webhooks(page_id, page_token)
+    if target_page_id and page_token:
+        unsubscribe_page_from_webhooks(target_page_id, page_token)
 
+    cfg.pop('page_access_token_enc', None)
+    conn.config = cfg
     conn.status = 'DISABLED'
-    conn.save(update_fields=['status', 'updated_at'])
+    conn.save(update_fields=['config', 'status', 'updated_at'])
     return conn
+
+
+def self_heal_messenger_connections() -> dict:
+    """
+    Periodic self-heal for active Messenger Page connections:
+    - Re-checks token validity & webhook subscription via GET /{page_id}/subscribed_apps.
+    - Re-subscribes if missing.
+    - Marks needs_reconnect=True if token is invalid/expired.
+    """
+    conns = m.IntegrationConnection.objects.filter(
+        channel='MESSENGER',
+        status='CONNECTED',
+    ).order_by('id')
+
+    checked = 0
+    healed = 0
+    needs_reconnect = 0
+
+    for conn in conns:
+        checked += 1
+        cfg = dict(conn.config or {})
+        page_id = str(conn.external_account_id or cfg.get('page_id') or '').strip()
+        enc_token = cfg.get('page_access_token_enc')
+        cfg['last_checked_at'] = timezone.now().isoformat()
+
+        if not page_id or not enc_token:
+            cfg['subscribed'] = False
+            cfg['needs_reconnect'] = True
+            cfg['last_error'] = 'Missing Page ID or encrypted token.'
+            conn.config = cfg
+            conn.save(update_fields=['config', 'updated_at'])
+            needs_reconnect += 1
+            continue
+
+        try:
+            page_token = decrypt_token(enc_token)
+        except Exception:
+            cfg['subscribed'] = False
+            cfg['needs_reconnect'] = True
+            cfg['last_error'] = 'Stored token could not be decrypted.'
+            conn.config = cfg
+            conn.save(update_fields=['config', 'updated_at'])
+            needs_reconnect += 1
+            continue
+
+        try:
+            verified, fields = verify_page_subscription(page_id, page_token)
+            if verified:
+                cfg['subscribed'] = True
+                cfg['subscribed_fields'] = fields
+                cfg['needs_reconnect'] = False
+                cfg['last_error'] = None
+            else:
+                sub_ok = subscribe_page_to_webhooks(page_id, page_token)
+                if sub_ok:
+                    verified2, fields2 = verify_page_subscription(page_id, page_token)
+                    cfg['subscribed'] = verified2
+                    cfg['subscribed_fields'] = fields2 if verified2 else []
+                    cfg['needs_reconnect'] = False
+                    cfg['last_error'] = None if verified2 else 'Re-subscription verification failed.'
+                    if verified2:
+                        healed += 1
+                else:
+                    cfg['subscribed'] = False
+                    cfg['subscribed_fields'] = []
+                    cfg['last_error'] = 'Re-subscription failed.'
+        except Exception as exc:
+            err_msg = str(exc)
+            lower = err_msg.lower()
+            is_auth_err = '190' in err_msg or 'oauthexception' in lower or 'expired' in lower or 'invalid' in lower or '401' in err_msg
+            cfg['subscribed'] = False
+            cfg['needs_reconnect'] = is_auth_err
+            cfg['last_error'] = err_msg[:300]
+            if is_auth_err:
+                needs_reconnect += 1
+
+        conn.config = cfg
+        conn.save(update_fields=['config', 'updated_at'])
+
+    return {'checked': checked, 'healed': healed, 'needs_reconnect': needs_reconnect}
 

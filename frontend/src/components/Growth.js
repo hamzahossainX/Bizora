@@ -50,6 +50,7 @@ import { Timeline } from './ui/Timeline'
 import { money, dateTime, relativeTime, duration } from '../lib/format/index.js'
 import { clientApi } from '../lib/clientApi'
 import WebsiteAnalytics from './WebsiteAnalytics'
+import MarketingDrafts from './MarketingDrafts'
 
 // Verified role sets
 const WRITER_ROLES = new Set(['OPERATOR', 'MANAGER', 'OWNER'])
@@ -1247,6 +1248,7 @@ export default function Growth({
           <button type="submit" style={{ display: 'none' }} aria-hidden="true" />
         </form>
       </Dialog>
+      <MarketingDrafts businessId={businessId} role={business?.role} />
     </div>
   )
 }
